@@ -1,0 +1,9 @@
+# frontend
+/frontend/node_modules/
+.env
+
+# backend
+/backend/target/*
+
+# wb's todo file
+TODO
