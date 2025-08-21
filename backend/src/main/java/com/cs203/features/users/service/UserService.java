@@ -1,15 +1,15 @@
 package com.cs203.features.users.service;
 
-import com.cs203.features.users.dto.UserRegistrationRequest;
-import com.cs203.features.users.dto.UserRegistrationResponse;
-import com.cs203.features.users.User;
-import com.cs203.features.users.UserRepository;
-import com.cs203.common.exception.DuplicateResourceException;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.cs203.exceptions.DuplicateResourceException;
+import com.cs203.features.users.User;
+import com.cs203.features.users.UserRepository;
+import com.cs203.features.users.dto.UserRegistrationRequest;
+import com.cs203.features.users.dto.UserRegistrationResponse;
 
 @Service
 @Transactional
