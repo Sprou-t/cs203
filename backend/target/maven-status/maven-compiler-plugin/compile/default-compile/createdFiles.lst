@@ -2,7 +2,6 @@ com\cs203\features\users\service\UserService.class
 com\cs203\features\users\dto\UserRegistrationResponse.class
 com\cs203\security\UserDetailsServiceImpl.class
 com\cs203\features\todos\dto\TodoResponse.class
-com\cs203\common\exception\DuplicateResourceException.class
 com\cs203\features\todos\service\TodoService.class
 com\cs203\features\auth\dto\AuthResponse.class
 com\cs203\features\todos\dto\CreateTodoRequest.class
