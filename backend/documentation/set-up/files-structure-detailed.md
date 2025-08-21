@@ -9,17 +9,60 @@ src/main/java/com/cs203/
 ├── Application.java              # Main application entry point
 ├── config/                       # Global configuration classes
 ├── exceptions/                   # Global exception handling
-├── features/                     # Feature-based modules
+├── features/                     # Feature-based modules (each feature follows same structure pattern)
 │   ├── auth/                    # Authentication feature
-│   ├── products/                # Product management feature
+│   │   ├── controller/          # Auth REST endpoints
+│   │   ├── dto/                 # Auth request/response objects
+│   │   ├── service/             # Auth business logic (optional)
+│   │   └── exceptions/          # Auth-specific exceptions (optional)
 │   ├── todos/                   # Todo management feature
-│   └── users/                   # User management feature
-├── security/                     # Security-related components
-├── test/                        # Test controllers
-├── utility/                     # Shared utilities
-└── service/                     # Shared services(uses external APIs)
+│   │   ├── Todo.java            # Todo entity
+│   │   ├── TodoRepository.java  # Todo data access
+│   │   ├── controller/          # Todo REST endpoints
+│   │   ├── dto/                 # Todo request/response objects
+│   │   ├── service/             # Todo business logic
+│   │   └── utility/             # Todo-specific utilities (optional)
+│   ├── users/                   # User management feature
+│   │   ├── User.java            # User entity
+│   │   ├── UserRepository.java  # User data access
+│   │   ├── controller/          # User REST endpoints
+│   │   ├── dto/                 # User request/response objects
+│   │   └── service/             # User business logic
+│   └── products/                # Product management feature (example expansion)
+│       ├── Product.java         # Product entity
+│       ├── ProductRepository.java # Product data access
+│       ├── controller/          # Product REST endpoints
+│       ├── dto/                 # Product request/response objects
+│       ├── service/             # Product business logic
+│       └── config/              # Product-specific config (optional)
+├── security/                     # Security-related components (global)
+├── test/                        # Test controllers (global)
+├── utility/                     # Shared utilities (global)
+└── service/                     # Shared services (global - business logic & external APIs)
 
 ```
+
+## 🎯 **Extensible Structure Pattern**
+
+**Key Insight**: Both the root `cs203/` folder and individual `features/` follow the same organizational pattern, making the structure highly extensible and consistent.
+
+### **Pattern Consistency**:
+
+| Folder Type   | Global Level (`cs203/`) | Feature Level (`features/todo/`) | Purpose                  |
+| ------------- | ----------------------- | -------------------------------- | ------------------------ |
+| `config/`     | ✅ Global configuration | ✅ Feature-specific config       | Configuration classes    |
+| `controller/` | ❌ (use features)       | ✅ Feature REST endpoints        | HTTP request handlers    |
+| `dto/`        | ❌ (use features)       | ✅ Feature data transfer         | Request/response objects |
+| `service/`    | ✅ Shared services      | ✅ Feature business logic        | Business logic layer     |
+| `exceptions/` | ✅ Global exceptions    | ✅ Feature exceptions            | Error handling           |
+| `utility/`    | ✅ Shared utilities     | ✅ Feature utilities             | Helper functions         |
+
+### **Decision Rule**:
+
+- **Global**: When multiple features need it
+- **Feature**: When only that feature needs it
+
+This means your friend can create any new feature following the exact same folder structure pattern! 🚀
 
 ## Feature-Based Organization
 
