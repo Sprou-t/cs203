@@ -1,10 +1,7 @@
-package com.cs203.auth.controller;
+package com.cs203.features.auth.controller;
 
-import com.cs203.auth.dto.LoginRequest;
-import com.cs203.auth.dto.AuthResponse;
-import com.cs203.security.JwtUtils;
-import com.cs203.features.users.UserRepository;
-import com.cs203.features.users.User;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -12,11 +9,19 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.cs203.features.auth.dto.AuthResponse;
+import com.cs203.features.auth.dto.LoginRequest;
+import com.cs203.features.users.User;
+import com.cs203.features.users.UserRepository;
+import com.cs203.security.JwtUtils;
 
 import jakarta.validation.Valid;
-import java.util.HashMap;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")

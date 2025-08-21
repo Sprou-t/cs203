@@ -1,4 +1,4 @@
-package com.cs203.common.exception;
+package com.cs203.exceptions;
 
 public class DuplicateResourceException extends RuntimeException {
     
