@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: ${NEON_DB_URL}
+    url: ${NEON_DB_URL} # links to env variables
     username: ${NEON_DB_USER}
     password: ${NEON_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
@@ -18,8 +18,9 @@ spring:
       enabled: false # Disable Docker Compose for local development
 
 jwt:
+  #uses JWT_SECRET env value if defined, else value after colon is used
   secret: ${JWT_SECRET:mySecretKey123456789012345678901234567890}
-  expiration: 86400000
+  expiration: 86400000 # 86400000ms (24 hours)
 
 server:
   port: 8080
