@@ -7,7 +7,7 @@
    git fetch origin
    git merge origin/main
    ```
-2. Resolve any conflicts, then continue working on your feature branch
+2. Resolve any conflicts, then continue working on your feature branch.
 
 ## After Finishing Your Work
 
