@@ -1,5 +1,14 @@
+# frontend
 /frontend/node_modules/
-.env
+
+# backend
+/backend/target/
+*.class
+*.jar
+*.war
 
 # wb's todo file
 TODO
+
+# Environment files
+.env
