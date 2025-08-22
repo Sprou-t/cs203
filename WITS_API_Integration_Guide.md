@@ -52,7 +52,7 @@ Add these dependencies to your `pom.xml`:
 
 Create a configuration class for the WITS API WebClient:
 
-**File: `src/main/java/com/cs203/config/WitsApiConfig.java`**
+**File: `src/main/java/app/config/WitsApiConfig.java`**
 
 ```java
 package com.cs203.config;
@@ -85,7 +85,7 @@ public class WitsApiConfig {
 
 Create DTOs to handle the API responses:
 
-**File: `src/main/java/com/cs203/features/tariffs/dto/TariffResponse.java`**
+**File: `src/main/java/app/features/tariffs/dto/TariffResponse.java`**
 
 ```java
 package com.cs203.features.tariffs.dto;
@@ -103,7 +103,7 @@ public class TariffResponse {
 }
 ```
 
-**File: `src/main/java/com/cs203/features/tariffs/dto/TariffData.java`**
+**File: `src/main/java/app/features/tariffs/dto/TariffData.java`**
 
 ```java
 package com.cs203.features.tariffs.dto;
@@ -130,7 +130,7 @@ public class TariffData {
 }
 ```
 
-**File: `src/main/java/com/cs203/features/tariffs/dto/TariffRequest.java`**
+**File: `src/main/java/app/features/tariffs/dto/TariffRequest.java`**
 
 ```java
 package com.cs203.features.tariffs.dto;
@@ -160,7 +160,7 @@ public class TariffRequest {
 
 Create the service to handle WITS API calls:
 
-**File: `src/main/java/com/cs203/features/tariffs/service/WitsTariffService.java`**
+**File: `src/main/java/app/features/tariffs/service/WitsTariffService.java`**
 
 ```java
 package com.cs203.features.tariffs.service;
@@ -279,7 +279,7 @@ public class WitsTariffService {
 
 Create REST endpoints to expose the tariff data:
 
-**File: `src/main/java/com/cs203/features/tariffs/controller/TariffController.java`**
+**File: `src/main/java/app/features/tariffs/controller/TariffController.java`**
 
 ```java
 package com.cs203.features.tariffs.controller;
@@ -467,7 +467,7 @@ curl -X GET "http://localhost:8080/api/tariffs/products"
 
 Create a global exception handler for WITS API errors:
 
-**File: `src/main/java/com/cs203/common/exception/TariffApiExceptionHandler.java`**
+**File: `src/main/java/app/common/exception/TariffApiExceptionHandler.java`**
 
 ```java
 package com.cs203.common.exception;
@@ -518,7 +518,7 @@ public class TariffApiExceptionHandler {
 
 Create tests for your WITS integration:
 
-**File: `src/test/java/com/cs203/features/tariffs/WitsTariffServiceTest.java`**
+**File: `src/test/java/app/features/tariffs/WitsTariffServiceTest.java`**
 
 ```java
 package com.cs203.features.tariffs;
