@@ -8,7 +8,7 @@ This guide categorizes all backend files and folders to help new developers unde
 
 ### **🎯 Source Code (Primary Development Areas)**
 
-#### **`src/main/java/com/cs203/features/`**
+#### **`src/main/java/app/features/`**
 
 - **What it is:** Feature-based business logic organization
 - **Can touch for:** Adding new features (orders, products, notifications)
@@ -16,28 +16,28 @@ This guide categorizes all backend files and folders to help new developers unde
 - **Example:** `features/orders/`, `features/products/`
 - **Note:** Each feature's service layer can include both business logic and external API calls
 
-#### **`src/main/java/com/cs203/services/`** (Global Services)
+#### **`src/main/java/app/services/`** (Global Services)
 
 - **What it is:** Shared services used by multiple features
 - **Can touch for:** Adding services that multiple features need (external APIs, shared business logic)
 - **How to use:** Create services when you have functionality needed across features
 - **Example:** `services/WeatherApiService.java`, `services/PaymentApiService.java`
 
-#### **`src/main/java/com/cs203/utility/`**
+#### **`src/main/java/app/utility/`**
 
 - **What it is:** Shared utility classes and helper functions
 - **Can touch for:** Adding validation utils, constants, mappers, formatters
 - **How to use:** Add files to appropriate subfolders: `constants/`, `validator/`, `mapper/`
 - **Example:** `utility/validator/EmailValidator.java`
 
-#### **`src/main/java/com/cs203/exceptions/`**
+#### **`src/main/java/app/exceptions/`**
 
 - **What it is:** Custom exception classes and global error handling
 - **Can touch for:** Adding new business-specific exceptions
 - **How to use:** Create new exception classes, update `GlobalExceptionHandler.java`
 - **Example:** `exceptions/OrderNotFoundException.java`
 
-#### **`src/main/java/com/cs203/test/`**
+#### **`src/main/java/app/test/`**
 
 - **What it is:** Test controllers and development endpoints
 - **Can touch for:** Adding test endpoints for development/debugging
@@ -102,7 +102,7 @@ These files may need to be modified for certain features but require careful con
 
 ### **🔐 Security Infrastructure**
 
-#### **`src/main/java/com/cs203/security/`**
+#### **`src/main/java/app/security/`**
 
 - **What it is:** JWT authentication, security filters, token management
 - **When to touch:** Adding new security rules, modifying authentication logic, updating JWT settings
@@ -111,7 +111,7 @@ These files may need to be modified for certain features but require careful con
 
 ### **🔧 System Configuration**
 
-#### **`src/main/java/com/cs203/config/`**
+#### **`src/main/java/app/config/`**
 
 - **What it is:** Spring framework configuration classes (CORS, database, beans)
 - **When to touch:** Adding new global configurations, modifying CORS settings

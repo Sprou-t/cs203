@@ -8,7 +8,7 @@ This guide shows you exactly how to build new features (like the todo app) that 
 
 ### **Step 1: Create the Entity**
 
-**File: `src/main/java/com/cs203/features/todos/Todo.java`**
+**File: `src/main/java/app/features/todos/Todo.java`**
 
 ```java
 @Entity
@@ -55,7 +55,7 @@ public class Todo {
 
 ### **Step 2: Create the Repository**
 
-**File: `src/main/java/com/cs203/features/todos/TodoRepository.java`**
+**File: `src/main/java/app/features/todos/TodoRepository.java`**
 
 ```java
 @Repository
@@ -75,7 +75,7 @@ public interface TodoRepository extends JpaRepository<Todo, Long> {
 
 ### **Step 3: Create DTOs**
 
-**Request DTO: `src/main/java/com/cs203/features/todos/dto/CreateTodoRequest.java`**
+**Request DTO: `src/main/java/app/features/todos/dto/CreateTodoRequest.java`**
 
 ```java
 public class CreateTodoRequest {
@@ -88,7 +88,7 @@ public class CreateTodoRequest {
 }
 ```
 
-**Response DTO: `src/main/java/com/cs203/features/todos/dto/TodoResponse.java`**
+**Response DTO: `src/main/java/app/features/todos/dto/TodoResponse.java`**
 
 ```java
 public class TodoResponse {
@@ -105,7 +105,7 @@ public class TodoResponse {
 
 ### **Step 4: Create the Service (Business Logic)**
 
-**File: `src/main/java/com/cs203/features/todos/service/TodoService.java`**
+**File: `src/main/java/app/features/todos/service/TodoService.java`**
 
 ```java
 @Service
@@ -164,7 +164,7 @@ public class TodoService {
 
 ### **Step 5: Create the Controller (API Endpoints)**
 
-**File: `src/main/java/com/cs203/features/todos/controller/TodoController.java`**
+**File: `src/main/java/app/features/todos/controller/TodoController.java`**
 
 ```java
 @RestController
