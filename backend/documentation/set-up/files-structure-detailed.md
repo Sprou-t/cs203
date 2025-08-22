@@ -48,7 +48,7 @@ src/main/java/app/
 
 ### **Pattern Consistency**:
 
-| Folder Type   | Global Level (`app/`) | Feature Level (`features/todo/`) | Purpose                  |
+| Folder Type   | Global Level (`app/`)   | Feature Level (`features/todo/`) | Purpose                  |
 | ------------- | ----------------------- | -------------------------------- | ------------------------ |
 | `config/`     | ✅ Global configuration | ✅ Feature-specific config       | Configuration classes    |
 | `controller/` | ❌ (use features)       | ✅ Feature REST endpoints        | HTTP request handlers    |
