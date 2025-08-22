@@ -6,7 +6,7 @@ This guide explains how the JWT authentication system and security infrastructur
 
 ## 🔐 **JWT Authentication Infrastructure**
 
-### **File: `src/main/java/com/cs203/security/JwtUtils.java`**
+### **File: `src/main/java/app/security/JwtUtils.java`**
 
 **Purpose**: Core JWT token operations - creation, validation, and parsing.
 
@@ -19,7 +19,7 @@ This guide explains how the JWT authentication system and security infrastructur
 
 **Why Important**: This is the foundation - all token operations go through this utility.
 
-### **File: `src/main/java/com/cs203/security/JwtAuthenticationFilter.java`**
+### **File: `src/main/java/app/security/JwtAuthenticationFilter.java`**
 
 **Purpose**: Intercepts every HTTP request to check for valid JWT tokens.
 
@@ -44,7 +44,7 @@ This guide explains how the JWT authentication system and security infrastructur
 
 ## 🔒 **Security Configuration**
 
-### **File: `src/main/java/com/cs203/config/SecurityConfig.java`**
+### **File: `src/main/java/app/config/SecurityConfig.java`**
 
 **Purpose**: Configures what endpoints require authentication and how security works.
 
@@ -71,7 +71,7 @@ This guide explains how the JWT authentication system and security infrastructur
 
 ## 👤 **User Management Foundation**
 
-### **File: `src/main/java/com/cs203/features/users/User.java`**
+### **File: `src/main/java/app/features/users/User.java`**
 
 **Purpose**: User entity that represents users in the database.
 
@@ -84,7 +84,7 @@ This guide explains how the JWT authentication system and security infrastructur
 
 **Why Important**: This is linked to every user-created resource (like todos).
 
-### **File: `src/main/java/com/cs203/features/users/service/UserService.java`**
+### **File: `src/main/java/app/features/users/service/UserService.java`**
 
 **Purpose**: Handles user registration logic.
 
@@ -97,7 +97,7 @@ This guide explains how the JWT authentication system and security infrastructur
 
 **Why Important**: This creates users that can then authenticate and own resources.
 
-### **File: `src/main/java/com/cs203/features/users/UserRepository.java`**
+### **File: `src/main/java/app/features/users/UserRepository.java`**
 
 **Purpose**: Database operations for User entity (boilerplate JPA repository).
 
@@ -105,7 +105,7 @@ This guide explains how the JWT authentication system and security infrastructur
 
 ## 🔑 **Authentication Endpoints**
 
-### **File: `src/main/java/com/cs203/features/auth/controller/AuthController.java`**
+### **File: `src/main/java/app/features/auth/controller/AuthController.java`**
 
 **Purpose**: Provides `/api/auth/login`, `/api/auth/register`, `/api/auth/logout` endpoints.
 

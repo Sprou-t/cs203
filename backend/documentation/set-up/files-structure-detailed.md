@@ -5,7 +5,7 @@ This Spring Boot project follows a **feature-based architecture** that organizes
 ## Overall Project Structure
 
 ```
-src/main/java/com/cs203/
+src/main/java/app/
 ├── Application.java              # Main application entry point
 ├── config/                       # Global configuration classes
 ├── exceptions/                   # Global exception handling
@@ -48,7 +48,7 @@ src/main/java/com/cs203/
 
 ### **Pattern Consistency**:
 
-| Folder Type   | Global Level (`cs203/`) | Feature Level (`features/todo/`) | Purpose                  |
+| Folder Type   | Global Level (`app/`) | Feature Level (`features/todo/`) | Purpose                  |
 | ------------- | ----------------------- | -------------------------------- | ------------------------ |
 | `config/`     | ✅ Global configuration | ✅ Feature-specific config       | Configuration classes    |
 | `controller/` | ❌ (use features)       | ✅ Feature REST endpoints        | HTTP request handlers    |
