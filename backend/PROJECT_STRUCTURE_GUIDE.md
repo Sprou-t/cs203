@@ -5,7 +5,7 @@ This Spring Boot project follows a **feature-based architecture** that organizes
 ## Overall Project Structure
 
 ```
-src/main/java/com/cs203/
+src/main/java/app/
 ├── Application.java              # Main application entry point
 ├── config/                       # Global configuration classes
 ├── exceptions/                   # Global exception handling
@@ -150,7 +150,7 @@ public class TodoService {
 Create global services when multiple features need the same external API:
 
 ```
-src/main/java/com/cs203/services/
+src/main/java/app/services/
 ├── WeatherApiService.java       # When multiple features need weather
 ├── PaymentApiService.java       # When multiple features need payments
 └── NotificationApiService.java  # When multiple features need notifications
