@@ -51,10 +51,10 @@ Add these dependencies to your `pom.xml`:
 
 Create a configuration class for the WITS API WebClient:
 
-**File: `src/main/java/com/cs203/config/WitsApiConfig.java`**
+**File: `src/main/java/app/config/WitsApiConfig.java`**
 
 ```java
-package com.cs203.config;
+package app.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -84,10 +84,10 @@ public class WitsApiConfig {
 
 Create DTOs to handle the API responses:
 
-**File: `src/main/java/com/cs203/features/tariffs/dto/TariffResponse.java`**
+**File: `src/main/java/app/features/tariffs/dto/TariffResponse.java`**
 
 ```java
-package com.cs203.features.tariffs.dto;
+package app.features.tariffs.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
@@ -102,10 +102,10 @@ public class TariffResponse {
 }
 ```
 
-**File: `src/main/java/com/cs203/features/tariffs/dto/TariffData.java`**
+**File: `src/main/java/app/features/tariffs/dto/TariffData.java`**
 
 ```java
-package com.cs203.features.tariffs.dto;
+package app.features.tariffs.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
@@ -129,10 +129,10 @@ public class TariffData {
 }
 ```
 
-**File: `src/main/java/com/cs203/features/tariffs/dto/TariffRequest.java`**
+**File: `src/main/java/app/features/tariffs/dto/TariffRequest.java`**
 
 ```java
-package com.cs203.features.tariffs.dto;
+package app.features.tariffs.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -159,12 +159,12 @@ public class TariffRequest {
 
 Create the service to handle WITS API calls:
 
-**File: `src/main/java/com/cs203/features/tariffs/service/WitsTariffService.java`**
+**File: `src/main/java/app/features/tariffs/service/WitsTariffService.java`**
 
 ```java
-package com.cs203.features.tariffs.service;
+package app.features.tariffs.service;
 
-import com.cs203.features.tariffs.dto.TariffResponse;
+import app.features.tariffs.dto.TariffResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -278,14 +278,14 @@ public class WitsTariffService {
 
 Create REST endpoints to expose the tariff data:
 
-**File: `src/main/java/com/cs203/features/tariffs/controller/TariffController.java`**
+**File: `src/main/java/app/features/tariffs/controller/TariffController.java`**
 
 ```java
-package com.cs203.features.tariffs.controller;
+package app.features.tariffs.controller;
 
-import com.cs203.features.tariffs.dto.TariffRequest;
-import com.cs203.features.tariffs.dto.TariffResponse;
-import com.cs203.features.tariffs.service.WitsTariffService;
+import app.features.tariffs.dto.TariffRequest;
+import app.features.tariffs.dto.TariffResponse;
+import app.features.tariffs.service.WitsTariffService;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -394,7 +394,7 @@ wits.api.timeout.read=30s
 wits.api.timeout.write=30s
 
 # Logging for WITS API calls
-logging.level.com.cs203.features.tariffs.service.WitsTariffService=DEBUG
+logging.level.app.features.tariffs.service.WitsTariffService=DEBUG
 logging.level.org.springframework.web.reactive.function.client=DEBUG
 
 # WebFlux configuration
@@ -460,10 +460,10 @@ curl -X GET "http://localhost:8080/api/tariffs/products"
 
 Create a global exception handler for WITS API errors:
 
-**File: `src/main/java/com/cs203/common/exception/TariffApiExceptionHandler.java`**
+**File: `src/main/java/app/common/exception/TariffApiExceptionHandler.java`**
 
 ```java
-package com.cs203.common.exception;
+package app.common.exception;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -511,12 +511,12 @@ public class TariffApiExceptionHandler {
 
 Create tests for your WITS integration:
 
-**File: `src/test/java/com/cs203/features/tariffs/WitsTariffServiceTest.java`**
+**File: `src/test/java/app/features/tariffs/WitsTariffServiceTest.java`**
 
 ```java
-package com.cs203.features.tariffs;
+package app.features.tariffs;
 
-import com.cs203.features.tariffs.service.WitsTariffService;
+import app.features.tariffs.service.WitsTariffService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;

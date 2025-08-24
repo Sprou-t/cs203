@@ -8,7 +8,7 @@
         <version>3.5.4</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com.cs203</groupId>
+    <groupId>app</groupId>
     <artifactId>cs203</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>cs203</name>
