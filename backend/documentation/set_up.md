@@ -41,6 +41,16 @@ Or run directly with Maven wrapper:
 ./mvnw clean compile spring-boot:run
 ```
 
+**When the application starts successfully, you'll see:**
+```
+🔥 Starting CS203 Application...
+🔥🔥🔥 CS203 APPLICATION IS RUNNING! 🔥🔥🔥
+🚀 Ready to accept requests!
+📍 Available at: http://localhost:8080
+🔧 Live reload is active - code changes will auto-restart
+💡 Try: curl http://localhost:8080/api/test/health
+```
+
 ## 5. Verify the Application
 
 Open a separate terminal and run:
