@@ -3,10 +3,16 @@
 ## Before Writing New Code
 
 1. Fetch and merge the latest changes from **main** whie in your own branch:
+
+   ```bash
+   git pull origin main
+   ```
+
    ```bash
    git fetch origin
    git merge origin/main
    ```
+
 2. Resolve any conflicts, then continue working on your feature branch.
 
 ## After Finishing Your Work
