@@ -18,7 +18,7 @@ public class Application {
             System.setProperty(entry.getKey(), entry.getValue())
         );
         
-        System.out.println("🔥 Starting CS203 Application...");
+        System.out.println(">>> Starting CS203 Application...");
         SpringApplication.run(Application.class, args);
     }
     
