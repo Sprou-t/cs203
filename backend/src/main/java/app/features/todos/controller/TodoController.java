@@ -30,7 +30,7 @@ import app.features.users.UserRepository;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/todos")
+@RequestMapping("/todos")
 @Validated
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class TodoController {

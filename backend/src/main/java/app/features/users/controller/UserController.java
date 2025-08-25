@@ -11,7 +11,7 @@ import app.features.users.service.UserService;
 @RestController
 
 // Maps HTTP requests starting with "/api/users" to methods in this controller
-@RequestMapping("/api/users")
+@RequestMapping("/users")
 
 // Allows cross-origin requests from any domain, with a maximum age of 3600 seconds for preflight requests
 @CrossOrigin(origins = "*", maxAge = 3600)
