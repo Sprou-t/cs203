@@ -5,7 +5,7 @@ This guide will help team members connect to the CS203 project's AWS RDS Postgre
 ## 🗄️ **Database Information**
 
 - **Provider:** AWS RDS (Amazon Relational Database Service)
-- **Engine:** PostgreSQL 
+- **Engine:** PostgreSQL
 - **Instance:** `cs203db-dev.cp6i6qi4sy8c.ap-southeast-1.rds.amazonaws.com`
 - **Port:** `5432`
 - **Database Name:** `cs203db_dev`
@@ -13,20 +13,11 @@ This guide will help team members connect to the CS203 project's AWS RDS Postgre
 ## 🔐 **Getting Access**
 
 ### **Step 1: Get Database Credentials**
-Contact the project administrator (repository owner) to get:
-- Database username
-- Database password
-- Your IP address whitelisted in the security group
-
-### **Step 2: Security Group Configuration**
-Your IP address needs to be added to the AWS RDS security group. Provide your public IP address to the administrator:
-- Visit https://whatismyipaddress.com/ to find your IP
-- Share this IP with the project administrator
-- Wait for confirmation that your IP has been added
 
 ## 🔧 **Environment Setup**
 
 ### **Step 1: Create .env File**
+
 Create a `.env` file in the `backend/` folder (this file should **NOT** be committed to git):
 
 ```properties
@@ -42,7 +33,9 @@ JWT_SECRET=[contact admin for JWT secret]
 ```
 
 ### **Step 2: Verify .env is Ignored**
+
 Make sure `.env` is in your `.gitignore` file:
+
 ```
 .env
 ```
@@ -52,12 +45,14 @@ Make sure `.env` is in your `.gitignore` file:
 ### **Option 1: VS Code PostgreSQL Extension (Recommended)**
 
 1. **Install Extension:**
+
    - Open VS Code
    - Go to Extensions (Ctrl+Shift+X)
    - Search for "PostgreSQL" by Chris Kolkman
    - Install the extension
 
 2. **Connect to Database:**
+
    - Open Command Palette (Ctrl+Shift+P)
    - Type "PostgreSQL: New Connection"
    - Enter connection details:
@@ -76,11 +71,13 @@ Make sure `.env` is in your `.gitignore` file:
 ### **Option 2: pgAdmin (GUI Tool)**
 
 1. **Download & Install:**
+
    - Go to https://www.pgadmin.org/download/
    - Download for your operating system
    - Install pgAdmin
 
 2. **Create Connection:**
+
    - Open pgAdmin
    - Right-click "Servers" → "Register" → "Server"
    - **General Tab:** Name: `CS203 Development`
@@ -100,29 +97,32 @@ Make sure `.env` is in your `.gitignore` file:
 ### **Option 3: Command Line (psql)**
 
 1. **Install PostgreSQL Client:**
+
    - **Windows:** Download from https://www.postgresql.org/download/windows/
    - **macOS:** `brew install postgresql`
    - **Linux:** `sudo apt-get install postgresql-client`
 
 2. **Connect:**
+
    ```bash
    psql -h cs203db-dev.cp6i6qi4sy8c.ap-southeast-1.rds.amazonaws.com -p 5432 -U [username] -d cs203db_dev
    ```
 
 3. **Common Commands:**
+
    ```sql
    -- List all tables
    \dt
-   
+
    -- View users
    SELECT * FROM users;
-   
+
    -- View todos
    SELECT * FROM todos;
-   
+
    -- View table structure
    \d users
-   
+
    -- Exit
    \q
    ```
@@ -130,6 +130,7 @@ Make sure `.env` is in your `.gitignore` file:
 ## 🧪 **Testing Your Connection**
 
 ### **Step 1: Run the Application**
+
 ```bash
 cd backend
 ./run.bat  # Windows
@@ -138,14 +139,18 @@ cd backend
 ```
 
 ### **Step 2: Check Application Logs**
+
 Look for successful database connection messages:
+
 ```
 🔥 Starting CS203 Application...
 🔥🔥🔥 CS203 APPLICATION IS RUNNING! 🔥🔥🔥
 ```
 
 ### **Step 3: Test API Endpoints**
+
 Use Postman or curl to test:
+
 ```bash
 # Health check
 curl http://localhost:8080/api/test/health
@@ -161,6 +166,7 @@ curl -X POST http://localhost:8080/api/auth/register \
 ### **Main Tables:**
 
 #### **users**
+
 - `id` (Primary Key)
 - `username` (Unique)
 - `email` (Unique)
@@ -168,6 +174,7 @@ curl -X POST http://localhost:8080/api/auth/register \
 - `role` (USER/ADMIN)
 
 #### **todos**
+
 - `id` (Primary Key)
 - `title`
 - `description`
@@ -175,6 +182,7 @@ curl -X POST http://localhost:8080/api/auth/register \
 - `user_id` (Foreign Key → users.id)
 
 #### **products**
+
 - `id` (Primary Key)
 - `name`
 - `description`
@@ -184,27 +192,32 @@ curl -X POST http://localhost:8080/api/auth/register \
 ## 🚨 **Troubleshooting**
 
 ### **Connection Timeout:**
+
 - **Issue:** Cannot connect to database
 - **Solution:** Contact admin to verify your IP is whitelisted in security group
 
 ### **Authentication Failed:**
+
 - **Issue:** Wrong username/password
 - **Solution:** Double-check credentials in your `.env` file
 
 ### **SSL Connection Required:**
+
 - **Issue:** Connection rejected without SSL
 - **Solution:** Always use "Secure Connection" or SSL mode
 
 ### **Application Won't Start:**
+
 - **Issue:** Spring Boot fails to connect to database
-- **Solution:** 
+- **Solution:**
   1. Verify `.env` file exists and has correct values
   2. Check database credentials
   3. Ensure your IP is whitelisted
 
 ### **Can't See Tables:**
+
 - **Issue:** Database connection works but no tables visible
-- **Solution:** 
+- **Solution:**
   1. Make sure you're connected to `cs203db_dev` database
   2. Run the application once to let Hibernate create tables
   3. Refresh your database client
@@ -220,6 +233,7 @@ curl -X POST http://localhost:8080/api/auth/register \
 ## 📞 **Getting Help**
 
 If you encounter issues:
+
 1. Check this troubleshooting section first
 2. Verify your `.env` file configuration
 3. Confirm your IP is whitelisted with the admin
@@ -229,6 +243,7 @@ If you encounter issues:
 ## 🔄 **Data Refresh**
 
 The database may occasionally be reset for development. You'll be notified when this happens. After a reset:
+
 1. Re-register your test users
 2. Recreate any test data you need
 3. Update any hardcoded IDs in your tests
