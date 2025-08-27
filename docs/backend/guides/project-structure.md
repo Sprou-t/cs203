@@ -2,6 +2,18 @@
 
 This guide explains how the Spring Boot backend is organized using a **feature-based architecture** and what files you can safely modify.
 
+## In This Guide
+
+- [Overall Project Structure](#️-overall-project-structure)
+- [Feature-Based Architecture](#-feature-based-architecture)
+- [Component Types Explained](#-component-types-explained)
+- [Files & Folders You CAN Touch](#-files--folders-you-can-touch)
+- [Files & Folders You Can Touch with CAUTION](#️-files--folders-you-can-touch-with-caution)
+- [Files & Folders You CANNOT Touch](#-files--folders-you-cannot-touch)
+- [How to Extend the Project](#-how-to-extend-the-project)
+- [Quick Reference Rules](#-quick-reference-rules)
+- [Benefits of This Structure](#-benefits-of-this-structure)
+
 ---
 
 ## 🏗️ **Overall Project Structure**

@@ -2,6 +2,18 @@
 
 This guide will help you set up the Spring Boot backend development environment and get the application running locally.
 
+## In This Guide
+
+- [Prerequisites](#-prerequisites)
+- [Repository Setup](#-repository-setup)
+- [Environment Configuration](#️-environment-configuration)
+- [Running the Application](#-running-the-application)
+- [Verification Steps](#-verification-steps)
+- [Development Workflow](#-development-workflow)
+- [Troubleshooting](#-troubleshooting)
+
+---
+
 ## 📋 **Prerequisites**
 
 Before starting, ensure you have completed the [Environment Setup](../../getting-started/environment-setup.md):

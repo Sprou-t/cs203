@@ -2,6 +2,19 @@
 
 This guide provides step-by-step instructions to integrate the World Integrated Trade Solution (WITS) API into your Spring Boot application to fetch tariff price data.
 
+## In This Guide
+
+- [Dependencies](#1-dependencies)
+- [Configuration](#2-configuration)
+- [Data Models](#3-data-models)
+- [Service Layer](#4-service-layer)
+- [Controller Layer](#5-controller-layer)
+- [Error Handling](#6-error-handling)
+- [Testing](#7-testing)
+- [Troubleshooting](#troubleshooting)
+
+---
+
 ## Table of Contents
 
 1. [Dependencies](#1-dependencies)

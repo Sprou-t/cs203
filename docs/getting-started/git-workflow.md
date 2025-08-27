@@ -1,5 +1,16 @@
 # Git Workflow for Contributors
 
+This guide outlines the branching strategy, commit conventions, and pull request process for the project. Following this workflow ensures smooth collaboration and a clean, maintainable git history.
+
+## In This Guide
+- [Before Writing New Code](#before-writing-new-code)
+- [After Finishing Your Work](#after-finishing-your-work)
+- [Best Practices](#best-practices)
+- [Team Workflow](#team-workflow)
+- [Fixing a Bad Merge](#fixing-a-bad-merge)
+
+---
+
 ## Before Writing New Code
 
 1. Fetch and merge the latest changes from **main** while in your own branch:
@@ -89,6 +100,35 @@ If you encounter merge conflicts:
 4. **Test the resolved code** to ensure it still works
 5. **Commit the merge** and push to your branch
 6. **Continue with PR process**
+
+### Fixing a Bad Merge
+
+If a buggy Pull Request is accidentally merged into `main`, you can safely undo it using `git revert`. This command creates a new commit that reverses the changes from the bad merge.
+
+1.  **Get the latest `main` branch.**
+    ```bash
+    git checkout main
+    git pull origin main
+    ```
+
+2.  **Find the commit hash of the bad merge.**
+    Look at the history to find the hash of the PR merge you want to revert.
+    ```bash
+    git log --oneline -n 5
+    ```
+
+3.  **Revert the commit.**
+    This creates a new commit that undoes the bad one. A text editor will open for the commit message; the default is usually fine.
+    ```bash
+    # Replace <commit-hash> with the hash you found
+    git revert <commit-hash>
+    ```
+
+4.  **Push the revert commit.**
+    This is a safe, non-destructive action that works with branch protection.
+    ```bash
+    git push origin main
+    ```
 
 ---
 

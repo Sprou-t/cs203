@@ -27,10 +27,19 @@ import app.features.todos.service.TodoService;
 import app.features.users.User;
 import app.features.users.UserRepository;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.Parameter;
+
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/todos")
+@Tag(name = "Todo Management", description = "Operations related to todo items")
 @Validated
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class TodoController {
@@ -45,7 +54,16 @@ public class TodoController {
     }
     
     @PostMapping
-    public ResponseEntity<?> createTodo(@Valid @RequestBody CreateTodoRequest request) {
+    @Operation(summary = "Create a new todo", description = "Creates a new todo item for the authenticated user")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Todo created successfully", content = @Content(schema = @Schema(implementation = TodoResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid input data", content = @Content(schema = @Schema(implementation = Map.class))),
+        @ApiResponse(responseCode = "500", description = "Server error", content = @Content(schema = @Schema(implementation = Map.class)))
+    })
+    public ResponseEntity<?> createTodo(
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Todo creation request", required = true,
+            content = @Content(schema = @Schema(implementation = CreateTodoRequest.class)))
+        @Valid @RequestBody CreateTodoRequest request) {
         try {
             User currentUser = getCurrentUser();
             TodoResponse response = todoService.createTodo(request, currentUser);
@@ -58,8 +76,14 @@ public class TodoController {
     }
     
     @GetMapping
+    @Operation(summary = "Get user's todos", description = "Retrieves all todos for the authenticated user, optionally filtered by completion status")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Todos retrieved successfully", content = @Content(schema = @Schema(implementation = TodoResponse.class))),
+        @ApiResponse(responseCode = "401", description = "User not authenticated")
+    })
     public ResponseEntity<List<TodoResponse>> getUserTodos(
-            @RequestParam(value = "completed", required = false) Boolean completed) {
+        @Parameter(description = "Filter by completion status (true for completed, false for pending)", example = "true")
+        @RequestParam(value = "completed", required = false) Boolean completed) {
         User currentUser = getCurrentUser();
         
         List<TodoResponse> todos;
@@ -73,7 +97,15 @@ public class TodoController {
     }
     
     @PutMapping("/{id}/toggle")
-    public ResponseEntity<?> toggleTodoCompletion(@PathVariable Long id) {
+    @Operation(summary = "Toggle todo completion", description = "Toggles the completion status of a specific todo item")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Todo status updated successfully", content = @Content(schema = @Schema(implementation = TodoResponse.class))),
+        @ApiResponse(responseCode = "404", description = "Todo not found or user not authorized"),
+        @ApiResponse(responseCode = "401", description = "User not authenticated")
+    })
+    public ResponseEntity<?> toggleTodoCompletion(
+        @Parameter(description = "ID of the todo to toggle", required = true, example = "1")
+        @PathVariable Long id) {
         try {
             User currentUser = getCurrentUser();
             TodoResponse response = todoService.toggleTodoCompletion(id, currentUser);
@@ -86,7 +118,15 @@ public class TodoController {
     }
     
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteTodo(@PathVariable Long id) {
+    @Operation(summary = "Delete a todo", description = "Deletes a specific todo item for the authenticated user")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Todo deleted successfully"),
+        @ApiResponse(responseCode = "404", description = "Todo not found or user not authorized"),
+        @ApiResponse(responseCode = "401", description = "User not authenticated")
+    })
+    public ResponseEntity<?> deleteTodo(
+        @Parameter(description = "ID of the todo to delete", required = true, example = "1")
+        @PathVariable Long id) {
         try {
             User currentUser = getCurrentUser();
             todoService.deleteTodo(id, currentUser);

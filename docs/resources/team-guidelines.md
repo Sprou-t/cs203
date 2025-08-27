@@ -2,6 +2,21 @@
 
 Development conventions and guidelines for the CS203 project by SinSinAlliance.
 
+## In This Guide
+
+- [Project Goals](#-project-goals)
+- [Development Principles](#️-development-principles)
+- [Code Conventions](#-code-conventions)
+- [Git Workflow](#-git-workflow)
+- [Documentation Standards](#-documentation-standards)
+- [Testing Guidelines](#-testing-guidelines)
+- [Security Guidelines](#️-security-guidelines)
+- [API Design Guidelines](#-api-design-guidelines)
+- [Code Review Process](#-code-review-process)
+- [Communication Guidelines](#-communication-guidelines)
+
+---
+
 ## 🎯 **Project Goals**
 
 Build a secure, scalable todo application with:
