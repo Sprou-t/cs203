@@ -2,6 +2,18 @@
 
 This guide will help team members connect to the CS203 project's AWS RDS PostgreSQL database for development.
 
+## In This Guide
+
+- [Database Information](#️-database-information)
+- [Security Requirements](#-security-requirements)
+- [Environment Configuration](#️-environment-configuration)
+- [Connection Testing](#-connection-testing)
+- [Database Access Methods](#-database-access-methods)
+- [Application Integration](#-application-integration)
+- [Troubleshooting](#-troubleshooting)
+
+---
+
 ## 🗄️ **Database Information**
 
 - **Provider:** AWS RDS (Amazon Relational Database Service)

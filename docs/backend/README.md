@@ -2,6 +2,17 @@
 
 Complete documentation for the CS203 Spring Boot backend - a secure todo application with JWT authentication and AWS RDS integration.
 
+## In This Guide
+
+- [Quick Start for Backend Developers](#️-quick-start-for-backend-developers)
+- [Backend Development](#-backend-development)
+- [Backend Architecture](#️-backend-architecture)
+- [Development Workflow](#-development-workflow)
+- [Security Overview](#-security-overview)
+- [Getting Help](#getting-help)
+
+---
+
 ## 🏃‍♂️ **Quick Start for Backend Developers**
 
 1. [**Setup Guide**](getting-started/setup-guide.md) ⭐ - Get Spring Boot running locally
@@ -21,10 +32,12 @@ Complete documentation for the CS203 Spring Boot backend - a secure todo applica
 - [**Project Structure**](guides/project-structure.md) - Understanding the Spring Boot codebase
 - [**API Integration**](guides/api-integration.md) - WITS API integration patterns
 - [**Security Guide**](guides/security-guide.md) - JWT, security groups, and best practices
+- [**Swagger Documentation**](guides/swagger-documentation.md) - How to document APIs with Swagger annotations
 
 ### 📚 **API Reference**
 
-- [**API Endpoints**](reference/api-endpoints.md) - Complete REST API documentation
+- [**API Usage Guide**](reference/api-guide.md) - How to use the API, including authentication and error handling.
+- [**Live API Endpoints (Swagger UI)**](http://localhost:8080/swagger-ui.html) - Interactive documentation for all endpoints.
 - [**Environment Variables**](reference/environment-variables.md) - Backend configuration
 - [**Troubleshooting**](reference/troubleshooting.md) - Common backend issues and solutions
 
@@ -101,7 +114,7 @@ Spring Boot Application (Port 8080)
 
 1. **Choose a feature** from the project backlog
 2. **Follow security patterns** from [Feature Development Guide](guides/feature-development.md)
-3. **Test with Postman** using examples in [API Documentation](reference/api-endpoints.md)
+3. **Test with Postman** or the interactive [Swagger UI](http://localhost:8080/swagger-ui.html)
 4. **Verify database changes** using database tools
 5. **Follow git workflow** from main project documentation
 
@@ -110,7 +123,7 @@ Spring Boot Application (Port 8080)
 1. **Unit Testing** - Test business logic and repositories
 2. **Integration Testing** - Test API endpoints with authentication
 3. **Database Testing** - Verify data persistence and relationships
-4. **API Testing** - Use Postman collections for comprehensive testing
+4. **API Testing** - Use Postman collections or Swagger UI for comprehensive testing
 
 ## 📊 **Database Schema**
 
@@ -201,7 +214,7 @@ curl -X GET "http://localhost:8080/api/todos" \
 
 1. **Review [Feature Development](guides/feature-development.md)** for secure coding patterns
 2. **Check [Project Structure](guides/project-structure.md)** for code organization
-3. **Use [API Documentation](reference/api-endpoints.md)** for endpoint specifications
+3. **Use the [Live API Documentation](http://localhost:8080/swagger-ui.html)** for endpoint specifications
 4. **Ask in team chat** with specific error messages and context
 
 ### **Advanced Topics**

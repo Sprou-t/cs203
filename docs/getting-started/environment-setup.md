@@ -2,6 +2,18 @@
 
 This guide covers the general prerequisites and tools needed for CS203 project development.
 
+## In This Guide
+
+- [Prerequisites](#️-prerequisites)
+- [Development Tools](#-development-tools)
+- [Version Control Setup](#-version-control-setup)
+- [Database Tools](#️-database-tools)
+- [Testing & API Tools](#-testing--api-tools)
+- [Verification Steps](#-verification-steps)
+- [Troubleshooting](#-troubleshooting)
+
+---
+
 ## 🛠️ **Prerequisites**
 
 ### **Required Software**

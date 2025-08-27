@@ -2,6 +2,18 @@
 
 Complete documentation for the CS203 project by SinSinAlliance - a secure todo application with JWT authentication and AWS RDS integration.
 
+## In This Guide
+
+- [Quick Start](#-quick-start)
+- [Development Guides](#-development-guides)
+- [Reference & Resources](#-reference--resources)
+- [Project Architecture](#️-project-architecture)
+- [Current Features](#-current-features)
+- [Quick Reference Table](#quick-reference-table)
+- [Getting Help](#getting-help)
+
+---
+
 ## 🏃‍♂️ **Quick Start**
 
 **New to the project?** Start here:
@@ -29,7 +41,8 @@ Complete documentation for the CS203 project by SinSinAlliance - a secure todo a
 
 ### 📋 **Reference**
 
-- [**API Endpoints**](backend/reference/api-endpoints.md) - Complete REST API documentation
+- [**API Usage Guide**](backend/reference/api-guide.md) - How to use the API (auth, errors, etc.)
+- [**Live API Endpoints (Swagger UI)**](http://localhost:8080/swagger-ui.html) - Interactive API documentation.
 - [**Environment Variables**](backend/reference/environment-variables.md) - Configuration options
 - [**Troubleshooting**](backend/reference/troubleshooting.md) - Common issues and solutions
 
@@ -79,7 +92,7 @@ CS203 Application
 - AWS RDS PostgreSQL integration
 - WITS API integration for trade data
 - Comprehensive error handling
-- API documentation
+- Interactive API documentation (Swagger UI)
 
 ### **🔄 In Development**
 
@@ -89,16 +102,16 @@ CS203 Application
 
 ## 🏃‍♂️ **Quick Links**
 
-| I Want To...                      | Go Here                                                       |
-| --------------------------------- | ------------------------------------------------------------- |
-| Set up my development environment | [Backend Setup Guide](backend/getting-started/setup-guide.md) |
-| Connect to the database           | [Database Setup](backend/getting-started/database-setup.md)   |
-| Learn the git workflow            | [Git Workflow](getting-started/git-workflow.md)               |
-| Build a new feature               | [Feature Development](backend/guides/feature-development.md)  |
-| Understand the code structure     | [Project Structure](backend/guides/project-structure.md)      |
-| Integrate external APIs           | [API Integration](backend/guides/api-integration.md)          |
-| Fix a problem                     | [Troubleshooting](backend/reference/troubleshooting.md)       |
-| See all API endpoints             | [API Reference](backend/reference/api-endpoints.md)           |
+| I Want To...                      | Go Here                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| Set up my development environment | [Backend Setup Guide](backend/getting-started/setup-guide.md)           |
+| Connect to the database           | [Database Setup](backend/getting-started/database-setup.md)             |
+| Learn the git workflow            | [Git Workflow](getting-started/git-workflow.md)                         |
+| Build a new feature               | [Feature Development](backend/guides/feature-development.md)            |
+| Understand the code structure     | [Project Structure](backend/guides/project-structure.md)                |
+| See all API endpoints             | [**Live API Docs (Swagger UI)**](http://localhost:8080/swagger-ui.html) |
+| Understand how to use the API     | [API Usage Guide](backend/reference/api-guide.md)                       |
+| Fix a problem                     | [Troubleshooting](backend/reference/troubleshooting.md)                 |
 
 ## 👥 **Team Development**
 
@@ -128,7 +141,7 @@ Found something unclear or missing? Help improve our docs:
 
 1. **Search this documentation** using your browser's search (Ctrl+F)
 2. **Check [Troubleshooting Guide](backend/reference/troubleshooting.md)** for common issues
-3. **Review [API Documentation](backend/reference/api-endpoints.md)** for endpoint details
+3. **Review the [Live API Docs (Swagger UI)](http://localhost:8080/swagger-ui.html)** for endpoint details
 4. **Ask in team chat** with specific error messages and context
 5. **Contact project maintainers** for access/permission issues
 

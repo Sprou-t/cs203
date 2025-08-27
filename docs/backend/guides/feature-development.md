@@ -2,6 +2,15 @@
 
 This guide shows you exactly how to build new features (like the todo app) that work with the existing authentication system. Follow these patterns to create protected endpoints and user-owned resources.
 
+## In This Guide
+
+- [Building a Todo Feature (Complete Example)](#-building-a-todo-feature-complete-example)
+- [Security Patterns](#-security-patterns)
+- [Quick Reference Checklist](#-quick-reference-checklist)
+- [Common Patterns](#-common-patterns)
+- [Testing Your Feature](#-testing-your-feature)
+- [Next Steps](#-next-steps)
+
 ---
 
 ## 🎯 **Building a Todo Feature (Complete Example)**
