@@ -7,3 +7,6 @@
 
 # wb's todo file
 TODO
+
+# IDE settings
+.idea/
