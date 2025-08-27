@@ -12,3 +12,6 @@ TODO
 
 # Environment files
 .env
+
+# IDE settings
+.idea/
