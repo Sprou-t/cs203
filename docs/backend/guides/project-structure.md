@@ -27,25 +27,22 @@ backend/
 │   ├── features/                     # Feature-based modules (main development area)
 │   │   ├── auth/                    # Authentication feature
 │   │   │   ├── controller/          # Auth REST endpoints
-│   │   │   ├── dto/                 # Auth request/response objects
-│   │   │   └── service/             # Auth business logic
+│   │   │   └── dto/                 # Auth request/response objects
 │   │   ├── todos/                   # Todo management feature
 │   │   │   ├── Todo.java            # Todo entity
 │   │   │   ├── TodoRepository.java  # Todo data access
 │   │   │   ├── controller/          # Todo REST endpoints
-│   │   │   ├── dto/                 # Todo request/response objects
-│   │   │   └── service/             # Todo business logic
+│   │   │   └── dto/                 # Todo request/response objects
 │   │   ├── users/                   # User management feature
 │   │   │   ├── User.java            # User entity
 │   │   │   ├── UserRepository.java  # User data access
 │   │   │   ├── controller/          # User REST endpoints
-│   │   │   ├── dto/                 # User request/response objects
-│   │   │   └── service/             # User business logic
+│   │   │   └── dto/                 # User request/response objects
 │   │   └── tariffs/                 # WITS API integration (if implemented)
 │   │       ├── controller/          # Tariff REST endpoints
-│   │       ├── dto/                 # Tariff request/response objects
-│   │       └── service/             # External API calls
-│   ├── security/                     # Security-related components (global)
+│   │       └── dto/                 # Tariff request/response objects
+│   ├── security/                    # Security-related components (global)
+│   ├── service/                     # Business logic for all features (global)
 │   ├── test/                        # Test controllers (global)
 │   └── utility/                     # Shared utilities (global)
 ├── src/main/resources/
@@ -76,7 +73,7 @@ Both the root `app/` folder and individual `features/` follow the same organizat
 | `config/`     | ✅ Global configuration | ✅ Feature-specific config       | Configuration classes    |
 | `controller/` | ❌ (use features)       | ✅ Feature REST endpoints        | HTTP request handlers    |
 | `dto/`        | ❌ (use features)       | ✅ Feature data transfer         | Request/response objects |
-| `service/`    | ✅ Shared services      | ✅ Feature business logic        | Business logic layer     |
+| `service/`    | ✅ **Centralized services** | ❌ (moved to global)             | Business logic layer     |
 | `exceptions/` | ✅ Global exceptions    | ✅ Feature exceptions            | Error handling           |
 | `utility/`    | ✅ Shared utilities     | ✅ Feature utilities             | Helper functions         |
 
@@ -117,7 +114,7 @@ Both the root `app/` folder and individual `features/` follow the same organizat
 
 ### **5. Services** (`service/FeatureService.java`)
 
-- **Purpose**: Contains business logic and coordinates between layers
+- **Purpose**: Contains business logic and coordinates between layers. All services are now located in the global `app/service` folder.
 - **Example**: `TodoService.java`, `UserService.java`
 - **Contains**: `@Service` annotation, business rules, transaction management
 
@@ -219,40 +216,41 @@ Both the root `app/` folder and individual `features/` follow the same organizat
 
 ### **Adding a New Feature**
 
-1. **Create Feature Directory**:
+1.  **Create Feature Directory**:
+    ```
+    features/orders/                 # New feature
+    ├── Order.java                   # Entity
+    ├── OrderRepository.java         # Repository
+    ├── controller/
+    │   └── OrderController.java     # REST endpoints
+    └── dto/
+        ├── CreateOrderRequest.java  # Request DTO
+        └── OrderResponse.java       # Response DTO
+    ```
+2.  **Create Service in Global Service Folder**:
+    ```
+    service/
+    └── OrderService.java            # Business logic for the new feature
+    ```
 
-   ```
-   features/orders/                 # New feature
-   ├── Order.java                   # Entity
-   ├── OrderRepository.java         # Repository
-   ├── controller/
-   │   └── OrderController.java     # REST endpoints
-   ├── dto/
-   │   ├── CreateOrderRequest.java  # Request DTO
-   │   └── OrderResponse.java       # Response DTO
-   └── service/
-       └── OrderService.java        # Business logic
-   ```
+3.  **Follow Security Patterns**:
+    ```java
+    // Always link resources to users
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
-2. **Follow Security Patterns**:
+    // Always filter by user in repositories
+    List<Order> findByUserOrderByCreatedAtDesc(User user);
+    Optional<Order> findByIdAndUser(Long id, User user);
+    ```
 
-   ```java
-   // Always link resources to users
-   @ManyToOne(fetch = FetchType.LAZY)
-   @JoinColumn(name = "user_id", nullable = false)
-   private User user;
-
-   // Always filter by user in repositories
-   List<Order> findByUserOrderByCreatedAtDesc(User user);
-   Optional<Order> findByIdAndUser(Long id, User user);
-   ```
-
-3. **Follow Naming Conventions**:
-   - `{Feature}Controller` - REST endpoints
-   - `{Feature}Service` - Business logic
-   - `{Feature}Repository` - Data access
-   - `Create{Feature}Request` - Input DTOs
-   - `{Feature}Response` - Output DTOs
+4.  **Follow Naming Conventions**:
+    -   `{Feature}Controller` - REST endpoints
+    -   `{Feature}Service` - Business logic (in `app/service`)
+    -   `{Feature}Repository` - Data access
+    -   `Create{Feature}Request` - Input DTOs
+    -   `{Feature}Response` - Output DTOs
 
 ### **When to Create Global Components**
 

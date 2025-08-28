@@ -114,7 +114,7 @@ public class TodoResponse {
 
 ### **Step 4: Create the Service (Business Logic)**
 
-**File: `src/main/java/app/features/todos/service/TodoService.java`**
+**File: `src/main/java/app/service/TodoService.java`**
 
 ```java
 @Service
@@ -174,6 +174,11 @@ public class TodoService {
 ### **Step 5: Create the Controller (API Endpoints)**
 
 **File: `src/main/java/app/features/todos/controller/TodoController.java`**
+
+Note that `TodoService` is now in the global `app.service` package, so you would import it like this:
+```java
+import app.service.TodoService;
+```
 
 ```java
 @RestController

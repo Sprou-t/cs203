@@ -84,7 +84,7 @@ This guide explains how the JWT authentication system and security infrastructur
 
 **Why Important**: This is linked to every user-created resource (like todos).
 
-### **File: `src/main/java/app/features/users/service/UserService.java`**
+### **File: `src/main/java/app/service/UserService.java`**
 
 **Purpose**: Handles user registration logic.
 
