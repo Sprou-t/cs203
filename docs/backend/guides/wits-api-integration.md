@@ -521,7 +521,7 @@ Create tests for your WITS integration:
 **File: `src/test/java/app/features/tariffs/WitsTariffServiceTest.java`**
 
 ```java
-package app.features.tariffs;
+package app.service;
 
 import app.features.tariffs.service.WitsTariffService;
 import org.junit.jupiter.api.Test;
