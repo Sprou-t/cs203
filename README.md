@@ -1,4 +1,4 @@
-# CS203 Project by SinSinAlliance
+# TarrifEase
 
 A secure todo application with JWT authentication, built with Spring Boot and PostgreSQL.
 
