@@ -3,6 +3,7 @@
 This guide outlines the branching strategy, commit conventions, and pull request process for the project. Following this workflow ensures smooth collaboration and a clean, maintainable git history.
 
 ## In This Guide
+
 - [Before Writing New Code](#before-writing-new-code)
 - [After Finishing Your Work](#after-finishing-your-work)
 - [Best Practices](#best-practices)
@@ -17,6 +18,10 @@ This guide outlines the branching strategy, commit conventions, and pull request
    ```bash
    git fetch origin
    git merge origin/main
+   ```
+   OR
+   ```bash
+   git pull origin main
    ```
 2. Resolve any conflicts, then continue working on your feature branch
 
@@ -106,6 +111,7 @@ If you encounter merge conflicts:
 If a buggy Pull Request is accidentally merged into `main`, you can safely undo it using `git revert`. This command creates a new commit that reverses the changes from the bad merge.
 
 1.  **Get the latest `main` branch.**
+
     ```bash
     git checkout main
     git pull origin main
@@ -113,12 +119,14 @@ If a buggy Pull Request is accidentally merged into `main`, you can safely undo 
 
 2.  **Find the commit hash of the bad merge.**
     Look at the history to find the hash of the PR merge you want to revert.
+
     ```bash
     git log --oneline -n 5
     ```
 
 3.  **Revert the commit.**
     This creates a new commit that undoes the bad one. A text editor will open for the commit message; the default is usually fine.
+
     ```bash
     # Replace <commit-hash> with the hash you found
     git revert <commit-hash>
