@@ -1,265 +1,133 @@
-# Database Setup Guide - AWS RDS PostgreSQL
+### **Option 4: DataGrip (JetBrains - Recommended for Students)**
 
-This guide will help team members connect to the CS203 project's AWS RDS PostgreSQL database for development.
+DataGrip is a powerful database IDE from JetBrains, free for university students with GitHub Student Pack.
 
-## In This Guide
+#### **Step 1: Get Student License**
 
-- [Database Information](#️-database-information)
-- [Security Requirements](#-security-requirements)
-- [Environment Configuration](#️-environment-configuration)
-- [Connection Testing](#-connection-testing)
-- [Database Access Methods](#-database-access-methods)
-- [Application Integration](#-application-integration)
-- [Troubleshooting](#-troubleshooting)
+1. **Apply for GitHub Student Developer Pack:**
 
----
+   - Go to https://education.github.com/pack
+   - Sign in with your GitHub account
+   - Verify your student status with your university email
+   - This gives you free access to JetBrains tools
 
-## 🗄️ **Database Information**
+2. **Activate JetBrains License:**
+   - Go to https://www.jetbrains.com/student/
+   - Click "Apply now"
+   - Use the same email you used for GitHub Student Pack
+   - You'll get free access to all JetBrains IDEs including DataGrip
 
-- **Provider:** AWS RDS (Amazon Relational Database Service)
-- **Engine:** PostgreSQL
-- **Instance:** `cs203db-dev.cp6i6qi4sy8c.ap-southeast-1.rds.amazonaws.com`
-- **Port:** `5432`
-- **Database Name:** `cs203db_dev`
+#### **Step 2: Download and Install DataGrip**
 
-## 🔐 **Getting Access**
+1. **Download:**
 
-### **Step 1: Get Database Credentials**
+   - Go to https://www.jetbrains.com/datagrip/
+   - Download DataGrip for your operating system
+   - Install following the setup wizard
 
-## 🔧 **Environment Setup**
+2. **Activate License:**
+   - Open DataGrip
+   - When prompted for license, choose "JetBrains Account"
+   - Sign in with your JetBrains account (same as student application)
 
-### **Step 1: Create .env File**
+#### **Step 3: Connect to AWS RDS**
 
-Create a `.env` file in the `backend/` folder (this file should **NOT** be committed to git):
+1. **Create New Data Source:**
 
-```properties
-# AWS RDS Database Configuration
-DB_HOST=cs203db-dev.cp6i6qi4sy8c.ap-southeast-1.rds.amazonaws.com
-DB_PORT=5432
-DB_NAME=cs203db_dev
-DB_USERNAME=[contact admin for username]
-DB_PASSWORD=[contact admin for password]
+   - Open DataGrip
+   - Click the "+" button in Database panel
+   - Select "Data Source" → "PostgreSQL"
 
-# JWT Configuration (contact admin for secret)
-JWT_SECRET=[contact admin for JWT secret]
-```
+2. **Configure Connection:(refer to telegram set up topic)**
 
-### **Step 2: Verify .env is Ignored**
-
-Make sure `.env` is in your `.gitignore` file:
-
-```
-.env
-```
-
-## 🖥️ **Connecting to Database**
-
-### **Option 1: VS Code PostgreSQL Extension (Recommended)**
-
-1. **Install Extension:**
-
-   - Open VS Code
-   - Go to Extensions (Ctrl+Shift+X)
-   - Search for "PostgreSQL" by Chris Kolkman
-   - Install the extension
-
-2. **Connect to Database:**
-
-   - Open Command Palette (Ctrl+Shift+P)
-   - Type "PostgreSQL: New Connection"
-   - Enter connection details:
-     - **Hostname:** `cs203db-dev.cp6i6qi4sy8c.ap-southeast-1.rds.amazonaws.com`
-     - **Port:** `5432`
-     - **Username:** `[from your .env file]`
-     - **Password:** `[from your .env file]`
-     - **Connection Type:** `Secure Connection` (SSL enabled)
-     - **Database:** `cs203db_dev`
-
-3. **View Data:**
-   - Expand the database connection in the PostgreSQL panel
-   - Right-click on tables (users, todos, products) → "Select Top 1000"
-   - Or create new queries to explore data
-
-### **Option 2: pgAdmin (GUI Tool)**
-
-1. **Download & Install:**
-
-   - Go to https://www.pgadmin.org/download/
-   - Download for your operating system
-   - Install pgAdmin
-
-2. **Create Connection:**
-
-   - Open pgAdmin
-   - Right-click "Servers" → "Register" → "Server"
-   - **General Tab:** Name: `CS203 Development`
-   - **Connection Tab:**
-     - Host: `cs203db-dev.cp6i6qi4sy8c.ap-southeast-1.rds.amazonaws.com`
-     - Port: `5432`
-     - Database: `cs203db_dev`
-     - Username: `[from your .env file]`
-     - Password: `[from your .env file]`
-   - **SSL Tab:** SSL Mode: `Require`
-   - Click "Save"
-
-3. **Browse Data:**
-   - Expand connection → Databases → cs203db_dev → Schemas → public → Tables
-   - Right-click tables → "View/Edit Data" → "All Rows"
-
-### **Option 3: Command Line (psql)**
-
-1. **Install PostgreSQL Client:**
-
-   - **Windows:** Download from https://www.postgresql.org/download/windows/
-   - **macOS:** `brew install postgresql`
-   - **Linux:** `sudo apt-get install postgresql-client`
-
-2. **Connect:**
-
-   ```bash
-   psql -h cs203db-dev.cp6i6qi4sy8c.ap-southeast-1.rds.amazonaws.com -p 5432 -U [username] -d cs203db_dev
+   ```
+   Name: CS203 Development Database
+   Host: cs203db-dev.cp6i6qi4sy8c.ap-southeast-1.rds.amazonaws.com
+   Port: 5432
+   Database: cs203db_dev
+   User: [from your .env file]
+   Password: [from your .env file]
    ```
 
-3. **Common Commands:**
+3. **Configure SSL:**
+
+   - Click "Advanced" tab
+   - Check "Use SSL"
+   - SSL Mode: `require`
+   - Or go to "SSH/SSL" tab and enable "Use SSL"
+
+4. **Test Connection:**
+   - Click "Test Connection" button
+   - Should show "Successful" if credentials are correct
+   - If successful, click "OK" to save
+
+#### **Step 4: Explore Database Features**
+
+**Basic Navigation:**
+
+- **Database Tree:** Expand CS203 Development Database → cs203db_dev → public → tables
+- **View Data:** Double-click any table to see data in a spreadsheet-like view
+- **Query Console:** Right-click database → "New Query Console"
+
+**Useful Features for Development:**
+
+```sql
+-- View all tables and their relationships
+-- DataGrip will show foreign key relationships visually
+
+-- Sample queries you can run:
+SELECT * FROM users ORDER BY id DESC LIMIT 10;
+SELECT * FROM todos WHERE completed = false;
+SELECT u.username, COUNT(t.id) as todo_count
+FROM users u
+LEFT JOIN todos t ON u.id = t.user_id
+GROUP BY u.username;
+```
+
+**Data Visualization:**
+
+- **ER Diagrams:** Right-click database → "Diagrams" → "Show Visualization"
+- **Table Relations:** See how todos connect to users visually
+- **Data Export:** Right-click table → "Export Data" (CSV, JSON, SQL, etc.)
+
+#### **Step 5: Development Workflow with DataGrip**
+
+**Monitor Your API Changes:**
+
+1. **Keep DataGrip open** while developing
+2. **Refresh data** after API calls (F5 or refresh button)
+3. **Write test queries** to verify your API logic:
 
    ```sql
-   -- List all tables
-   \dt
+   -- After creating a todo via API, verify it exists:
+   SELECT * FROM todos WHERE title = 'Your test todo title';
 
-   -- View users
-   SELECT * FROM users;
-
-   -- View todos
-   SELECT * FROM todos;
-
-   -- View table structure
-   \d users
-
-   -- Exit
-   \q
+   -- Check user registration worked:
+   SELECT username, email, role FROM users WHERE username = 'your_test_user';
    ```
 
-## 🧪 **Testing Your Connection**
+**Database Development:**
 
-### **Step 1: Run the Application**
+- **Schema Changes:** See table structure changes immediately
+- **Query Development:** Write and test complex queries before adding to your code
+- **Data Cleanup:** Easy to clean test data between development sessions
 
-```bash
-cd backend
-./run.bat  # Windows
-# or
-./run.sh   # macOS/Linux
-```
+#### **Step 6: Advanced DataGrip Features**
 
-### **Step 2: Check Application Logs**
+**Auto-completion:**
 
-Look for successful database connection messages:
+- DataGrip learns your database schema
+- Smart SQL completion with table/column names
+- Suggests JOINs based on foreign keys
 
-```
-🔥 Starting CS203 Application...
-🔥🔥🔥 CS203 APPLICATION IS RUNNING! 🔥🔥🔥
-```
+**Version Control Integration:**
 
-### **Step 3: Test API Endpoints**
+- Track database schema changes
+- Generate migration scripts
+- Compare database versions
 
-Use Postman or curl to test:
+**Code Generation:**
 
-```bash
-# Health check
-curl http://localhost:8080/api/test/health
-
-# Register a user
-curl -X POST http://localhost:8080/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"yourname","email":"your@email.com","password":"password123"}'
-```
-
-## 📊 **Database Schema**
-
-### **Main Tables:**
-
-#### **users**
-
-- `id` (Primary Key)
-- `username` (Unique)
-- `email` (Unique)
-- `password` (Hashed)
-- `role` (USER/ADMIN)
-
-#### **todos**
-
-- `id` (Primary Key)
-- `title`
-- `description`
-- `completed` (Boolean)
-- `user_id` (Foreign Key → users.id)
-
-#### **products**
-
-- `id` (Primary Key)
-- `name`
-- `description`
-- `price`
-- `category_id` (Foreign Key)
-
-## 🚨 **Troubleshooting**
-
-### **Connection Timeout:**
-
-- **Issue:** Cannot connect to database
-- **Solution:** Contact admin to verify your IP is whitelisted in security group
-
-### **Authentication Failed:**
-
-- **Issue:** Wrong username/password
-- **Solution:** Double-check credentials in your `.env` file
-
-### **SSL Connection Required:**
-
-- **Issue:** Connection rejected without SSL
-- **Solution:** Always use "Secure Connection" or SSL mode
-
-### **Application Won't Start:**
-
-- **Issue:** Spring Boot fails to connect to database
-- **Solution:**
-  1. Verify `.env` file exists and has correct values
-  2. Check database credentials
-  3. Ensure your IP is whitelisted
-
-### **Can't See Tables:**
-
-- **Issue:** Database connection works but no tables visible
-- **Solution:**
-  1. Make sure you're connected to `cs203db_dev` database
-  2. Run the application once to let Hibernate create tables
-  3. Refresh your database client
-
-## ⚠️ **Important Notes**
-
-1. **Never commit `.env` file** - it contains sensitive credentials
-2. **Your IP address may change** - if you lose connection, check if your IP changed
-3. **This is a development database** - safe to experiment with test data
-4. **Respect shared data** - don't delete other team members' test data unnecessarily
-5. **Use meaningful test data** - help your teammates by using clear, descriptive test data
-
-## 📞 **Getting Help**
-
-If you encounter issues:
-
-1. Check this troubleshooting section first
-2. Verify your `.env` file configuration
-3. Confirm your IP is whitelisted with the admin
-4. Ask in the team chat with specific error messages
-5. Contact the repository owner for database access issues
-
-## 🔄 **Data Refresh**
-
-The database may occasionally be reset for development. You'll be notified when this happens. After a reset:
-
-1. Re-register your test users
-2. Recreate any test data you need
-3. Update any hardcoded IDs in your tests
-
----
-
-**Happy coding! 🚀**
+- Generate INSERT statements from data
+- Create table DDL scripts
+- Export database structure
