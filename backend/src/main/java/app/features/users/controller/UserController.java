@@ -1,10 +1,15 @@
 package app.features.users.controller;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import app.features.users.dto.UserResponse;
 import app.features.users.service.UserService;
 
 // Indicates that this class is a REST controller, handling HTTP requests and returning JSON/XML responses
@@ -35,4 +40,10 @@ public class UserController {
     
     // Placeholder for user management endpoints (not related to authentication)
     // Example endpoints: get user profile, update profile, etc.
+    
+    @GetMapping
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
+        List<UserResponse> users = userService.getAllUsers();
+        return ResponseEntity.ok(users);
+    }
 }
