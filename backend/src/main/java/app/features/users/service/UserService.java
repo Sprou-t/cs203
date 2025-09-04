@@ -1,5 +1,8 @@
 package app.features.users.service;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -10,6 +13,7 @@ import app.features.users.User;
 import app.features.users.UserRepository;
 import app.features.users.dto.UserRegistrationRequest;
 import app.features.users.dto.UserRegistrationResponse;
+import app.features.users.dto.UserResponse;
 
 @Service
 @Transactional
@@ -59,5 +63,12 @@ public class UserService {
     
     public boolean existsByEmail(String email) {
         return userRepository.findByEmail(email).isPresent();
+    }
+    
+    public List<UserResponse> getAllUsers() {
+        List<User> users = userRepository.findAll();
+        return users.stream()
+                .map(UserResponse::fromUser)
+                .collect(Collectors.toList());
     }
 }

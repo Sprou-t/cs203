@@ -23,6 +23,7 @@ backend/
 ├── src/main/java/app/
 │   ├── Application.java              # Main application entry point
 │   ├── config/                       # Global configuration classes
+|   ├── entity/                       # Global entities
 │   ├── exceptions/                   # Global exception handling
 │   ├── features/                     # Feature-based modules (main development area)
 │   │   ├── auth/                    # Authentication feature
@@ -68,14 +69,15 @@ Instead of having separate folders for "controllers", "services", "repositories"
 
 Both the root `app/` folder and individual `features/` follow the same organizational pattern:
 
-| Folder Type   | Global Level (`app/`)   | Feature Level (`features/todo/`) | Purpose                  |
-| ------------- | ----------------------- | -------------------------------- | ------------------------ |
-| `config/`     | ✅ Global configuration | ✅ Feature-specific config       | Configuration classes    |
-| `controller/` | ❌ (use features)       | ✅ Feature REST endpoints        | HTTP request handlers    |
-| `dto/`        | ❌ (use features)       | ✅ Feature data transfer         | Request/response objects |
+| Folder Type   | Global Level (`app/`)       | Feature Level (`features/todo/`) | Purpose                  |
+| ------------- | --------------------------- | -------------------------------- | ------------------------ |
+| `config/`     | ✅ Global configuration     | ✅ Feature-specific config       | Configuration classes    |
+| `controller/` | ❌ (use features)           | ✅ Feature REST endpoints        | HTTP request handlers    |
+| `dto/`        | ❌ (use features)           | ✅ Feature data transfer         | Request/response objects |
 | `service/`    | ✅ **Centralized services** | ❌ (moved to global)             | Business logic layer     |
-| `exceptions/` | ✅ Global exceptions    | ✅ Feature exceptions            | Error handling           |
-| `utility/`    | ✅ Shared utilities     | ✅ Feature utilities             | Helper functions         |
+| `entity/`     | ✅ Global entities          | ❌ (use global)                  | JPA models, database tables      |
+| `exceptions/` | ✅ Global exceptions        | ✅ Feature exceptions            | Error handling           |
+| `utility/`    | ✅ Shared utilities         | ✅ Feature utilities             | Helper functions         |
 
 ### **Decision Rule: Global vs Feature**
 
@@ -228,12 +230,14 @@ Both the root `app/` folder and individual `features/` follow the same organizat
         └── OrderResponse.java       # Response DTO
     ```
 2.  **Create Service in Global Service Folder**:
+
     ```
     service/
     └── OrderService.java            # Business logic for the new feature
     ```
 
 3.  **Follow Security Patterns**:
+
     ```java
     // Always link resources to users
     @ManyToOne(fetch = FetchType.LAZY)
@@ -246,11 +250,11 @@ Both the root `app/` folder and individual `features/` follow the same organizat
     ```
 
 4.  **Follow Naming Conventions**:
-    -   `{Feature}Controller` - REST endpoints
-    -   `{Feature}Service` - Business logic (in `app/service`)
-    -   `{Feature}Repository` - Data access
-    -   `Create{Feature}Request` - Input DTOs
-    -   `{Feature}Response` - Output DTOs
+    - `{Feature}Controller` - REST endpoints
+    - `{Feature}Service` - Business logic (in `app/service`)
+    - `{Feature}Repository` - Data access
+    - `Create{Feature}Request` - Input DTOs
+    - `{Feature}Response` - Output DTOs
 
 ### **When to Create Global Components**
 
