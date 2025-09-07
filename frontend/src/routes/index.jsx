@@ -1,0 +1,117 @@
+import React from 'react';
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect
+} from '@tanstack/react-router';
+import { SignIn, SignUp } from '@clerk/clerk-react';
+import Layout from '../components/layout/Layout';
+import Home from '../pages/Home';
+import Calculator from '../pages/Calculator';
+
+// Root route with layout
+const rootRoute = createRootRoute({
+  component: () => (
+    <Layout>
+      <Outlet />
+    </Layout>
+  ),
+});
+
+// Home route
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  component: Home,
+});
+
+// Calculator route
+const calculatorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/calculator',
+  component: Calculator,
+});
+
+// Auth routes
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-in',
+  component: () => (
+    <div className="max-w-md mx-auto">
+      <div className="text-center mb-8">
+        <h1 className="text-2xl font-bold text-gray-900">Sign In to TariffEase</h1>
+        <p className="text-gray-600 mt-2">Access your saved calculations and history</p>
+      </div>
+      <SignIn 
+        routing="path" 
+        path="/sign-in" 
+        signUpUrl="/sign-up"
+        appearance={{
+          elements: {
+            formButtonPrimary: 'bg-primary-600 hover:bg-primary-700',
+            footerActionLink: 'text-primary-600 hover:text-primary-700'
+          }
+        }}
+      />
+    </div>
+  ),
+});
+
+const signUpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-up',
+  component: () => (
+    <div className="max-w-md mx-auto">
+      <div className="text-center mb-8">
+        <h1 className="text-2xl font-bold text-gray-900">Join TariffEase</h1>
+        <p className="text-gray-600 mt-2">Start calculating tariffs for free</p>
+      </div>
+      <SignUp 
+        routing="path" 
+        path="/sign-up" 
+        signInUrl="/sign-in"
+        appearance={{
+          elements: {
+            formButtonPrimary: 'bg-primary-600 hover:bg-primary-700',
+            footerActionLink: 'text-primary-600 hover:text-primary-700'
+          }
+        }}
+      />
+    </div>
+  ),
+});
+
+// History route (placeholder)
+const historyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/history',
+  component: () => (
+    <div className="text-center py-12">
+      <div className="text-6xl mb-4">📋</div>
+      <h1 className="text-2xl font-bold text-gray-900 mb-2">Calculation History</h1>
+      <p className="text-gray-600">Your saved calculations will appear here</p>
+      <div className="mt-8">
+        <button className="btn-primary" onClick={() => window.history.back()}>
+          ← Back to Calculator
+        </button>
+      </div>
+    </div>
+  ),
+});
+
+// Create route tree
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  calculatorRoute,
+  signInRoute,
+  signUpRoute,
+  historyRoute,
+]);
+
+// Create and export router
+export const router = createRouter({ 
+  routeTree,
+  defaultPreload: 'intent',
+});
