@@ -14,16 +14,12 @@ This guide outlines the branching strategy, commit conventions, and pull request
 
 ## Before Writing New Code
 
-1. Fetch and merge the latest changes from **main** while in your own branch:
+1. Fetch and rebase the latest changes from **main** while in your own branch:
    ```bash
-   git fetch origin
-   git merge origin/main
+   git pull --rebase origin main
    ```
-   OR
-   ```bash
-   git pull origin main
-   ```
-2. Resolve any conflicts, then continue working on your feature branch
+
+##### command fetches the latest commits from the main branch of the origin remote repository and rebases your current local branch on top of those changes, creating a linear commit history without merge commits
 
 ## After Finishing Your Work
 
