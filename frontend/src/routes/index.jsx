@@ -40,9 +40,9 @@ const signInRoute = createRoute({
     path: '/sign-in',
     component: () => (
         <div className="max-w-md mx-auto">
-            <div className="text-center mb-8">
+            <div className="mb-8 text-center">
                 <h1 className="text-2xl font-bold text-gray-900">Sign In to TariffEase</h1>
-                <p className="text-gray-600 mt-2">Access your saved calculations and history</p>
+                <p className="mt-2 text-gray-600">Access your saved calculations and history</p>
             </div>
             <SignIn
                 routing="path"
@@ -64,9 +64,9 @@ const signUpRoute = createRoute({
     path: '/sign-up',
     component: () => (
         <div className="max-w-md mx-auto">
-            <div className="text-center mb-8">
+            <div className="mb-8 text-center">
                 <h1 className="text-2xl font-bold text-gray-900">Join TariffEase</h1>
-                <p className="text-gray-600 mt-2">Start calculating tariffs for free</p>
+                <p className="mt-2 text-gray-600">Start calculating tariffs for free</p>
             </div>
             <SignUp
                 routing="path"
@@ -88,9 +88,9 @@ const historyRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/history',
     component: () => (
-        <div className="text-center py-12">
-            <div className="text-6xl mb-4">📋</div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Calculation History</h1>
+        <div className="py-12 text-center">
+            <div className="mb-4 text-6xl">📋</div>
+            <h1 className="mb-2 text-2xl font-bold text-gray-900">Calculation History</h1>
             <p className="text-gray-600">Your saved calculations will appear here</p>
             <div className="mt-8">
                 <button className="btn-primary" onClick={() => window.history.back()}>
