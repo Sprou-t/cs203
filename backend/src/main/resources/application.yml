@@ -8,7 +8,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: valuidate
     show-sql: true
     properties:
       hibernate:
@@ -17,6 +17,13 @@ spring:
   docker:
     compose:
       enabled: false # Disable Docker Compose for local development
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${CLERK_ISSUER_URI:https://flexible-piglet-38.clerk.accounts.dev}
+          jwk-set-uri: ${CLERK_JWKS_URI:https://flexible-piglet-38.clerk.accounts.dev/.well-known/jwks.json}
 
 jwt:
   #uses JWT_SECRET env value if defined, else value after colon is used
@@ -31,3 +38,8 @@ management:
     web:
       exposure:
         include: "health,info,mappings"
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.security.oauth2: DEBUG

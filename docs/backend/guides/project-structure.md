@@ -69,15 +69,15 @@ Instead of having separate folders for "controllers", "services", "repositories"
 
 Both the root `app/` folder and individual `features/` follow the same organizational pattern:
 
-| Folder Type   | Global Level (`app/`)       | Feature Level (`features/todo/`) | Purpose                  |
-| ------------- | --------------------------- | -------------------------------- | ------------------------ |
-| `config/`     | ✅ Global configuration     | ✅ Feature-specific config       | Configuration classes    |
-| `controller/` | ❌ (use features)           | ✅ Feature REST endpoints        | HTTP request handlers    |
-| `dto/`        | ❌ (use features)           | ✅ Feature data transfer         | Request/response objects |
-| `service/`    | ✅ **Centralized services** | ❌ (moved to global)             | Business logic layer     |
-| `entity/`     | ✅ Global entities          | ❌ (use global)                  | JPA models, database tables      |
-| `exceptions/` | ✅ Global exceptions        | ✅ Feature exceptions            | Error handling           |
-| `utility/`    | ✅ Shared utilities         | ✅ Feature utilities             | Helper functions         |
+| Folder Type   | Global Level (`app/`)       | Feature Level (`features/todo/`) | Purpose                     |
+| ------------- | --------------------------- | -------------------------------- | --------------------------- |
+| `config/`     | ✅ Global configuration     | ✅ Feature-specific config       | Configuration classes       |
+| `controller/` | ❌ (use features)           | ✅ Feature REST endpoints        | HTTP request handlers       |
+| `dto/`        | ❌ (use features)           | ✅ Feature data transfer         | Request/response objects    |
+| `service/`    | ✅ **Centralized services** | ❌ (moved to global)             | Business logic layer        |
+| `entity/`     | ✅ Global entities          | ❌ (use global)                  | JPA models, database tables |
+| `exceptions/` | ✅ Global exceptions        | ✅ Feature exceptions            | Error handling              |
+| `utility/`    | ✅ Shared utilities         | ✅ Feature utilities             | Helper functions            |
 
 ### **Decision Rule: Global vs Feature**
 

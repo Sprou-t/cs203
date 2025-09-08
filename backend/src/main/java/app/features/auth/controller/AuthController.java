@@ -52,21 +52,13 @@ public class AuthController {
         this.userService = userService;
     }
     
+    // Registration is now handled by Clerk
+    @Deprecated
     @PostMapping("/register")
-    @Transactional(rollbackFor = Exception.class)
     public ResponseEntity<?> register(@Valid @RequestBody UserRegistrationRequest request) {
-        try {
-            UserRegistrationResponse response = userService.registerUser(request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
-        } catch (DuplicateResourceException e) {
-            Map<String, String> error = new HashMap<>();
-            error.put("error", e.getMessage());
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
-        } catch (Exception e) {
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "An error occurred during registration: " + e.getMessage());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
-        }
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Registration is now handled by Clerk on the frontend");
+        return ResponseEntity.status(HttpStatus.GONE).body(response);
     }
     
     @GetMapping("/check-username/{username}")
@@ -83,88 +75,22 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
     
+    // Login is now handled by Clerk
+    @Deprecated  
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
-        try {
-            // Log the login attempt
-            System.out.println("Login attempt for username: " + request.getUsername());
-            
-            Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
-            );
-            
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            String jwt = jwtUtils.generateJwtToken(request.getUsername());
-            
-            User user = userRepository.findByUsername(request.getUsername())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-            
-            AuthResponse response = new AuthResponse(
-                jwt,
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                user.getRole().toString()
-            );
-            
-            return ResponseEntity.ok(response);
-        } catch (org.springframework.security.authentication.BadCredentialsException e) {
-            System.out.println("Bad credentials for user: " + request.getUsername());
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "Invalid username or password");
-            return ResponseEntity.badRequest().body(error);
-        } catch (org.springframework.security.core.userdetails.UsernameNotFoundException e) {
-            System.out.println("User not found: " + request.getUsername());
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "Invalid username or password");
-            return ResponseEntity.badRequest().body(error);
-        } catch (Exception e) {
-            System.out.println("Login error: " + e.getClass().getSimpleName() + " - " + e.getMessage());
-            e.printStackTrace();
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "Invalid username or password");
-            return ResponseEntity.badRequest().body(error);
-        }
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Login is now handled by Clerk on the frontend");
+        return ResponseEntity.status(HttpStatus.GONE).body(response);
     }
     
-    @PostMapping("/logout")
+    // Logout can be kept for backend cleanup if needed
+    @PostMapping("/logout") 
     public ResponseEntity<?> logout(jakarta.servlet.http.HttpServletRequest request) {
-        try {
-            // Extract token from Authorization header
-            String headerAuth = request.getHeader("Authorization");
-            
-            if (headerAuth != null && headerAuth.startsWith("Bearer ")) {
-                String jwt = headerAuth.substring(7);
-                
-                // Validate the token
-                if (jwtUtils.validateJwtToken(jwt)) {
-                    String username = jwtUtils.getUsernameFromJwtToken(jwt);
-                    System.out.println("User logged out: " + username);
-                    
-                    // In a real app, you might want to:
-                    // 1. Add token to a blacklist
-                    // 2. Store logout timestamp
-                    // 3. Invalidate refresh tokens
-                    
-                    Map<String, String> response = new HashMap<>();
-                    response.put("message", "Logged out successfully");
-                    response.put("username", username);
-                    return ResponseEntity.ok(response);
-                } else {
-                    Map<String, String> error = new HashMap<>();
-                    error.put("error", "Invalid token");
-                    return ResponseEntity.badRequest().body(error);
-                }
-            } else {
-                Map<String, String> error = new HashMap<>();
-                error.put("error", "No token provided");
-                return ResponseEntity.badRequest().body(error);
-            }
-        } catch (Exception e) {
-            System.out.println("Logout error: " + e.getMessage());
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "Logout failed");
-            return ResponseEntity.badRequest().body(error);
-        }
+        // With Clerk, logout is primarily handled on frontend
+        // This endpoint can be used for any backend cleanup if needed
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Logout handled by Clerk on frontend");
+        return ResponseEntity.ok(response);
     }
 }
