@@ -39,6 +39,12 @@ public class Application {
             System.out.println("\n>>> CS203 APPLICATION IS RUNNING!");
             System.out.println(">>> Available at: http://localhost:8080");
             System.out.println(">>> Live reload is active - code changes will auto-restart");
+
+            // Check if Spring picked up the OAuth2 configuration
+            System.out.println("\n=== Spring OAuth2 Debug ===");
+            System.out.println("OAuth2 issuer URI: " + System.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"));
+            System.out.println("============================");
+    
         }
     }
 }
