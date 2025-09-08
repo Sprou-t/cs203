@@ -13,8 +13,6 @@ public class CreateTodoRequest {
     private String description;
     
     // Constructors
-    public CreateTodoRequest() {}
-    
     public CreateTodoRequest(String title, String description) {
         this.title = title;
         this.description = description;

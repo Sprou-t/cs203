@@ -3,13 +3,13 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  Outlet,
-  redirect
+  Outlet
 } from '@tanstack/react-router';
 import { SignIn, SignUp } from '@clerk/clerk-react';
 import Layout from '../components/layout/Layout';
 import Home from '../pages/Home';
 import Calculator from '../pages/Calculator';
+import Token from './Token';
 
 // Root route with layout
 const rootRoute = createRootRoute({
@@ -101,6 +101,13 @@ const historyRoute = createRoute({
   ),
 });
 
+// Token route
+const tokenRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/token',
+  component: Token,
+});
+
 // Create route tree
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -108,6 +115,7 @@ const routeTree = rootRoute.addChildren([
   signInRoute,
   signUpRoute,
   historyRoute,
+  tokenRoute,
 ]);
 
 // Create and export router

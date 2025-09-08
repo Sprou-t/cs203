@@ -19,13 +19,11 @@ public class JwtUtils {
     @Value("${jwt.expiration}")
     private int jwtExpirationMs;
 
+    // JWT generation is now handled by Clerk
+    // Keeping this method for backward compatibility during transition
+    @Deprecated
     public String generateJwtToken(String username) {
-        return Jwts.builder()
-                .subject(username)
-                .issuedAt(new Date())
-                .expiration(new Date((new Date()).getTime() + jwtExpirationMs))
-                .signWith(getSigningKey())
-                .compact();
+        throw new UnsupportedOperationException("JWT generation is now handled by Clerk");
     }
 
     public String getUsernameFromJwtToken(String token) {
