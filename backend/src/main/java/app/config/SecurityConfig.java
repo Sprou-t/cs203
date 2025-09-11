@@ -39,7 +39,8 @@ public class SecurityConfig {
     public JwtDecoder jwtDecoder() {
         NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
         // Only validate timestamp, skip audience validation
-        jwtDecoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("https://flexible-piglet-38.clerk.accounts.dev"));
+        jwtDecoder.setJwtValidator(
+                JwtValidators.createDefaultWithIssuer("https://flexible-piglet-38.clerk.accounts.dev"));
         return jwtDecoder;
     }
 
