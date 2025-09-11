@@ -76,19 +76,15 @@ public class CurrencyController {
             @ApiResponse(responseCode = "400", description = "Invalid conversion request")
     })
     public ResponseEntity<ConversionResult> convertCurrency(@RequestBody CurrencyConversionRequest request) {
-        try {
-            MonetaryAmount sourceAmount = currencyService.createMoney(request.getAmount(), request.getFromCurrency());
-            var targetCurrency = javax.money.Monetary.getCurrency(request.getToCurrency());
-            MonetaryAmount convertedAmount = currencyService.convert(sourceAmount, targetCurrency, request.getDate());
+        MonetaryAmount sourceAmount = currencyService.createMoney(request.getAmount(), request.getFromCurrency());
+        var targetCurrency = javax.money.Monetary.getCurrency(request.getToCurrency());
+        MonetaryAmount convertedAmount = currencyService.convert(sourceAmount, targetCurrency, request.getDate());
 
-            return ResponseEntity.ok(new ConversionResult(
-                    request.getAmount(),
-                    request.getFromCurrency(),
-                    convertedAmount.getNumber().numberValueExact(BigDecimal.class),
-                    request.getToCurrency(),
-                    request.getDate()));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
-        }
+        return ResponseEntity.ok(new ConversionResult(
+                request.getAmount(),
+                request.getFromCurrency(),
+                convertedAmount.getNumber().numberValueExact(BigDecimal.class),
+                request.getToCurrency(),
+                request.getDate()));
     }
 }

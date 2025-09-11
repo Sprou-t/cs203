@@ -24,6 +24,28 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(javax.money.UnknownCurrencyException.class)
+    public ResponseEntity<Map<String, Object>> handleUnknownCurrencyException(javax.money.UnknownCurrencyException ex,
+            WebRequest request) {
+        Map<String, Object> errorResponse = new HashMap<>();
+        errorResponse.put("timestamp", LocalDateTime.now());
+        errorResponse.put("message", "Invalid currency code: " + ex.getCurrencyCode());
+        errorResponse.put("path", request.getDescription(false));
+
+        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(app.features.currency.service.CurrencyService.CurrencyConversionException.class)
+    public ResponseEntity<Map<String, Object>> handleCurrencyConversionException(
+            app.features.currency.service.CurrencyService.CurrencyConversionException ex, WebRequest request) {
+        Map<String, Object> errorResponse = new HashMap<>();
+        errorResponse.put("timestamp", LocalDateTime.now());
+        errorResponse.put("message", "Currency conversion failed: " + ex.getMessage());
+        errorResponse.put("path", request.getDescription(false));
+
+        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<Map<String, Object>> handleRuntimeException(RuntimeException ex, WebRequest request) {
         Map<String, Object> errorResponse = new HashMap<>();
