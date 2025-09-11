@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 import javax.money.MonetaryAmount;
+import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -59,7 +60,7 @@ public class CurrencyController {
             @ApiResponse(responseCode = "201", description = "Exchange rate created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid request data")
     })
-    public ResponseEntity<ExchangeRate> createExchangeRate(@RequestBody CreateExchangeRateRequest request) {
+    public ResponseEntity<ExchangeRate> createExchangeRate(@Valid @RequestBody CreateExchangeRateRequest request) {
         ExchangeRate exchangeRate = currencyService.saveExchangeRate(
                 request.getBaseCurrency(),
                 request.getCounterCurrency(),
@@ -75,7 +76,7 @@ public class CurrencyController {
             @ApiResponse(responseCode = "200", description = "Successfully converted amount"),
             @ApiResponse(responseCode = "400", description = "Invalid conversion request")
     })
-    public ResponseEntity<ConversionResult> convertCurrency(@RequestBody CurrencyConversionRequest request) {
+    public ResponseEntity<ConversionResult> convertCurrency(@Valid @RequestBody CurrencyConversionRequest request) {
         MonetaryAmount sourceAmount = currencyService.createMoney(request.getAmount(), request.getFromCurrency());
         var targetCurrency = javax.money.Monetary.getCurrency(request.getToCurrency());
         MonetaryAmount convertedAmount = currencyService.convert(sourceAmount, targetCurrency, request.getDate());
