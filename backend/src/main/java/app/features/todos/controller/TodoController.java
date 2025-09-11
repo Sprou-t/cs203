@@ -41,16 +41,6 @@ public class TodoController {
         this.todoService = todoService;
     }
     
-        @GetMapping("/debug")
-    @Operation(summary = "Debug endpoint", description = "Simple debug endpoint to test basic functionality")
-    @ApiResponse(responseCode = "200", description = "Debug info returned successfully")
-    public ResponseEntity<Map<String, Object>> debug() {
-        Map<String, Object> response = new HashMap<>();
-        response.put("message", "Debug endpoint working");
-        response.put("timestamp", java.time.LocalDateTime.now().toString());
-        response.put("server", "Todo API");
-        return ResponseEntity.ok(response);
-    }
 
     @PostMapping
     @Operation(summary = "Create a new todo", description = "Create a new todo item for the authenticated user")

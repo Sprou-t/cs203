@@ -8,26 +8,17 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import app.features.tarrifCalculator.entity.Hs;
+import app.features.tarrifCalculator.entity.HsCode;
 
 @Repository // Spring: marks this as a data access component
-public interface HsRepository extends JpaRepository<Hs, Long> {
+public interface HsRepository extends JpaRepository<HsCode, Long> {
     
     // Automatic query generation from method name
-    Optional<Hs> findByHsCode(String hsCode); // Find by HS code
-    
-    List<Hs> findByIsActiveTrue(); // Find all active HS codes
-    
-    List<Hs> findByIsActiveFalse(); // Find all inactive HS codes
-    
-    List<Hs> findByCategoryOrderByHsCodeAsc(String category); // Find by category, sorted by HS code
+    Optional<HsCode> findByHsCode(String hsCode); // Find by HS code
     
     boolean existsByHsCode(String hsCode); // Check if HS code exists
     
     // Custom queries for complex searches
-    @Query("SELECT h FROM Hs h WHERE h.description LIKE %:keyword% AND h.isActive = true")
-    List<Hs> findActiveByDescriptionContaining(@Param("keyword") String keyword);
-    
-    @Query("SELECT COUNT(h) FROM Hs h WHERE h.category = :category AND h.isActive = true")
-    Long countActiveByCateory(@Param("category") String category);
+    @Query("SELECT h FROM HsCode h WHERE h.description LIKE %:keyword%")
+    List<HsCode> findByDescriptionContaining(@Param("keyword") String keyword);
 }

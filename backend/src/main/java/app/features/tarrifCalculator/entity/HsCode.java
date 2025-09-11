@@ -8,11 +8,11 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "hs_codes") // JPA: custom table name specific to HS codes
+@Table(name = "hs_code") // JPA: custom table name specific to HS codes
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class Hs {
+public class HsCode {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,11 +25,4 @@ public class Hs {
     @Column(name = "description", nullable = false, columnDefinition = "TEXT")
     @NotBlank(message = "Description cannot be blank") // Custom validation message for descriptions. 
     private String description;
-    
-    @Column(name = "category", length = 100) // JPA: optional category field, max 100 chars
-    private String category;
-    
-    @Column(name = "is_active", nullable = false) // JPA: boolean status field
-    @NotNull 
-    private Boolean isActive = true;
 }
