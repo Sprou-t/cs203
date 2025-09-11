@@ -1,16 +1,23 @@
 <!-- filepath: c:\Users\lauwe\side_projects\cs203\backend\src\main\resources\application.yml -->
 spring:
   datasource:
-    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?user=${DB_USERNAME}&password=${DB_PASSWORD}&sslmode=require
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?user=${DB_USERNAME}&password=${DB_PASSWORD}&sslmode=disable
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # For teams adopting an existing DB, temporarily allow missing historical scripts.
+    # Remove or set to false once everyone is on the same baseline.
+    ignore-missing-migrations: true
 
   docker:
     compose:
@@ -48,3 +55,7 @@ logging:
     org.springframework.security: DEBUG
     org.springframework.security.oauth2: DEBUG
     org.hibernate.SQL: INFO
+
+seed:
+  tariffs:
+    enabled: false
