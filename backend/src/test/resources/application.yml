@@ -1,0 +1,39 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+
+  h2:
+    console:
+      enabled: true
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${CLERK_ISSUER_URI}
+          jwk-set-uri: ${CLERK_JWKS_URI}
+jwt:
+  secret: testSecretKey123456789012345678901234567890
+  expiration: 86400000
+
+server:
+  port: 0 # Random port for tests
+
+logging:
+  level:
+    org.springframework.security: WARN
+    org.springframework.security.oauth2: WARN
+    org.hibernate.SQL: DEBUG
+    root: WARN
