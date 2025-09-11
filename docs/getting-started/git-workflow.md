@@ -16,7 +16,7 @@ This guide outlines the branching strategy, commit conventions, and pull request
 
 1. Fetch and rebase the latest changes from **main** while in your own branch:
    ```bash
-   git pull --rebase origin main
+   git pull origin main
    ```
 
 ##### command fetches the latest commits from the main branch of the origin remote repository and rebases your current local branch on top of those changes, creating a linear commit history without merge commits

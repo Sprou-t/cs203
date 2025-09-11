@@ -8,8 +8,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
@@ -18,13 +17,6 @@ spring:
   docker:
     compose:
       enabled: false # Disable Docker Compose for local development
-
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${CLERK_ISSUER_URI:https://flexible-piglet-38.clerk.accounts.dev}
-          jwk-set-uri: ${CLERK_JWKS_URI:https://flexible-piglet-38.clerk.accounts.dev/.well-known/jwks.json}
 
   security:
     oauth2:
