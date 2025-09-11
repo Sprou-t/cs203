@@ -12,7 +12,7 @@ import io.github.cdimascio.dotenv.Dotenv;
 public class Application {
 
     public static void main(String[] args) {
-        // Load .env file
+        // Load .env file FIRST before anything else
         Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
         dotenv.entries().forEach(entry -> System.setProperty(entry.getKey(), entry.getValue()));
 
@@ -26,10 +26,15 @@ public class Application {
         System.out.println("CLERK_ISSUER_URI: " + System.getProperty("CLERK_ISSUER_URI"));
         System.out.println("Spring OAuth2 issuer-uri: "
                 + System.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"));
+        System.out.println("DB_HOST: " + System.getProperty("DB_HOST"));
+        System.out.println("DB_PASSWORD: " + (System.getProperty("DB_PASSWORD") != null ? "***SET***" : "NOT SET"));
         System.out.println("=======================================");
 
         System.out.println(">>> Starting CS203 Application...");
-        SpringApplication.run(Application.class, args);
+        
+        // Create SpringApplication and set system properties as environment
+        SpringApplication app = new SpringApplication(Application.class);
+        app.run(args);
     }
     
     @Component
