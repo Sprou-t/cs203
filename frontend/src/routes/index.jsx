@@ -10,7 +10,6 @@ import Layout from '../components/layout/Layout';
 import Home from '../pages/Home';
 import Calculator from '../pages/Calculator';
 import Token from './Token';
-import Token from './Token';
 
 // Root route with layout
 const rootRoute = createRootRoute({

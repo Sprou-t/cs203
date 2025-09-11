@@ -1,7 +1,7 @@
 package app.services;
 
-import app.features.hscode.HsCode;
-import app.features.hscode.HsCodeRepository;
+import app.features.tarrifCalculator.entity.HsCode;
+import app.features.tarrifCalculator.repository.HsRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +20,7 @@ public class HsCodeImportService {
     private static final Logger logger = LoggerFactory.getLogger(HsCodeImportService.class);
     
     @Autowired
-    private HsCodeRepository hsCodeRepository;
+    private HsRepository hsRepository;
     
     @Transactional
     public void importFromCsv(String csvFilePath) throws IOException {
@@ -52,19 +52,17 @@ public class HsCodeImportService {
                         }
                         
                         // Check if already exists
-                        if (!hsCodeRepository.existsByHsCode(hsCode)) {
+                        if (!hsRepository.existsByHsCode(hsCode)) {
                             HsCode entity = new HsCode();
                             entity.setHsCode(hsCode);
                             entity.setDescription(description);
-                            entity.setCategory(section);
-                            entity.setActive(true);
                             
                             hsCodes.add(entity);
                             imported++;
                             
                             // Batch save every 100 records
                             if (hsCodes.size() >= 100) {
-                                hsCodeRepository.saveAll(hsCodes);
+                                hsRepository.saveAll(hsCodes);
                                 hsCodes.clear();
                                 logger.info("Imported {} HS codes so far...", imported);
                             }
@@ -77,7 +75,7 @@ public class HsCodeImportService {
             
             // Save remaining records
             if (!hsCodes.isEmpty()) {
-                hsCodeRepository.saveAll(hsCodes);
+                hsRepository.saveAll(hsCodes);
             }
             
             logger.info("Successfully imported {} HS codes from {}", imported, csvFilePath);
@@ -117,6 +115,6 @@ public class HsCodeImportService {
     }
     
     public long getHsCodeCount() {
-        return hsCodeRepository.count();
+        return hsRepository.count();
     }
 }

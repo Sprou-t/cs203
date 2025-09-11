@@ -2,7 +2,13 @@ package app.features.todos.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class CreateTodoRequest {
     
     @NotBlank(message = "Title is required")
@@ -11,27 +17,4 @@ public class CreateTodoRequest {
     
     @Size(max = 1000, message = "Description must be less than 1000 characters")
     private String description;
-    
-    // Constructors
-    public CreateTodoRequest(String title, String description) {
-        this.title = title;
-        this.description = description;
-    }
-    
-    // Getters and Setters
-    public String getTitle() {
-        return title;
-    }
-    
-    public void setTitle(String title) {
-        this.title = title;
-    }
-    
-    public String getDescription() {
-        return description;
-    }
-    
-    public void setDescription(String description) {
-        this.description = description;
-    }
 }
