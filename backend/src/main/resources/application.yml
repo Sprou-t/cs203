@@ -32,6 +32,12 @@ jwt:
 
 server:
   port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    whitelabel:
+      enabled: false
 
 management:
   endpoints:
@@ -43,3 +49,4 @@ logging:
   level:
     org.springframework.security: DEBUG
     org.springframework.security.oauth2: DEBUG
+    org.hibernate.SQL: INFO
