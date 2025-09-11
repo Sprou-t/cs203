@@ -24,6 +24,7 @@ backend/
 │   ├── Application.java              # Main application entry point
 │   ├── config/                       # Global configuration classes
 |   ├── entity/                       # Global entities
+|   ├── entity/                       # Global entities
 │   ├── exceptions/                   # Global exception handling
 │   ├── features/                     # Feature-based modules (main development area)
 │   │   ├── auth/                    # Authentication feature
