@@ -1,7 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "Read(C:\\Users\\lauwe\\side_projects\\cs203\\frontend/**)"
+      "Read(C:\\Users\\lauwe\\side_projects\\cs203\\frontend/**)",
+      "Bash(./mvnw:*)",
+      "Bash(taskkill:*)",
+      "Bash(/bashes)"
     ],
     "deny": [],
     "ask": []
