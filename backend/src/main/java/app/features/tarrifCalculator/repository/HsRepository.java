@@ -23,13 +23,16 @@ import app.features.tarrifCalculator.entity.HsCode;
 public interface HsRepository extends JpaRepository<HsCode, Long> {
     // Spring can generate SQL from method names using patterns
     // Method name pattern: findBy + Field + Condition
+
     Optional<HsCode> findByHsCode(String hsCode); // Find by HS code
     
     boolean existsByHsCode(String hsCode); // Check if HS code exists
     
+
     List<HsCode> findByHsCodeStartingWith(String prefix);
 
     // Create Custom queries for complex searches
+
     @Query("SELECT h FROM HsCode h WHERE h.description LIKE %:keyword%")
     List<HsCode> findByDescriptionContaining(@Param("keyword") String keyword);
 }
