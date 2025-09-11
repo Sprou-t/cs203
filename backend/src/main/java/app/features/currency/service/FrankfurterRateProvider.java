@@ -18,7 +18,7 @@ import org.springframework.web.client.RestTemplate;
 @Slf4j
 public class FrankfurterRateProvider {
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
 
     public record FrankfurterResponse(String base, String date, Map<String, BigDecimal> rates) {
     }
