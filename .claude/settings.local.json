@@ -10,7 +10,9 @@
       "Bash(cmd:*)",
       "Bash(.mvnw:*)",
       "Bash(powershell:*)",
-      "Bash(move TodoRepository.java repositoriesTodoRepository.java)"
+      "Bash(move TodoRepository.java repositoriesTodoRepository.java)",
+      "Bash(./mvnw:*)",
+      "Bash(pkill:*)"
     ],
     "deny": [],
     "ask": []
