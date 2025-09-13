@@ -9,4 +9,6 @@ import java.util.List;
 public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Long> {
     List<TariffMeasure> findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
             String htsCode, String importIso3, String exportIso3);
+
+    List<TariffMeasure> findByHtsCode_HtsCode(String htsCode);
 }

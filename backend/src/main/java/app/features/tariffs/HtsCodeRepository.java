@@ -8,4 +8,6 @@ import java.util.Optional;
 @Repository
 public interface HtsCodeRepository extends JpaRepository<HtsCode, Long> {
     Optional<HtsCode> findByHtsCodeAndCountry_Iso3(String htsCode, String iso3);
+
+    java.util.List<HtsCode> findByHtsCode(String htsCode);
 }

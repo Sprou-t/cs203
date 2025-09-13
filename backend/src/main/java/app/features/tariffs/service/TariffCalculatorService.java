@@ -1,0 +1,101 @@
+package app.features.tariffs.service;
+
+import app.features.tariffs.*;
+import app.features.tariffs.dto.CalculateTariffRequest;
+import app.features.tariffs.dto.CalculateTariffResponse;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+@Service
+@Transactional(readOnly = true)
+public class TariffCalculatorService {
+
+    private final CountryRepository countryRepository;
+    private final HtsCodeRepository htsCodeRepository;
+    private final AgreementRepository agreementRepository;
+    private final TariffMeasureRepository tariffMeasureRepository;
+
+    public TariffCalculatorService(CountryRepository countryRepository,
+            HtsCodeRepository htsCodeRepository,
+            AgreementRepository agreementRepository,
+            TariffMeasureRepository tariffMeasureRepository) {
+        this.countryRepository = countryRepository;
+        this.htsCodeRepository = htsCodeRepository;
+        this.agreementRepository = agreementRepository;
+        this.tariffMeasureRepository = tariffMeasureRepository;
+    }
+
+    public CalculateTariffResponse calculate(CalculateTariffRequest req) {
+        Country importCountry = countryRepository.findByIso3(req.getImportIso3())
+                .orElseThrow(() -> new IllegalArgumentException("Import country not found: " + req.getImportIso3()));
+        Country exportCountry = countryRepository.findByIso3(req.getExportIso3())
+                .orElseThrow(() -> new IllegalArgumentException("Export country not found: " + req.getExportIso3()));
+
+        // Try exact match by import country's HTS. If not present, fall back to any HTS
+        // with this code
+        // and use the provided import country for calculation (many datasets are
+        // country-agnostic for demo).
+        HtsCode hts = htsCodeRepository.findByHtsCodeAndCountry_Iso3(req.getHtsCode(), importCountry.getIso3())
+                .orElseGet(() -> htsCodeRepository.findByHtsCode(req.getHtsCode()).stream().findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("HTS not found for " + req.getHtsCode()
+                                + " in import country " + importCountry.getIso3())));
+
+        Agreement agreement = null;
+        if (req.getAgreementName() != null && !req.getAgreementName().isBlank()) {
+            agreement = agreementRepository
+                    .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(req.getAgreementName(),
+                            importCountry.getIso3(), exportCountry.getIso3())
+                    .orElse(null);
+        }
+        if (agreement == null) {
+            var candidates = agreementRepository
+                    .findByImportCountry_Iso3AndExportCountry_Iso3(importCountry.getIso3(), exportCountry.getIso3());
+            if (candidates.isEmpty()) {
+                throw new IllegalArgumentException("No agreement found between " + req.getExportIso3() + " and "
+                        + req.getImportIso3());
+            }
+            agreement = candidates.getFirst();
+        }
+
+        var measures = tariffMeasureRepository
+                .findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+                        req.getHtsCode(), importCountry.getIso3(), exportCountry.getIso3());
+        if (measures.isEmpty()) {
+            // fallback: any measure by code
+            measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode());
+        }
+
+        if (measures.isEmpty()) {
+            throw new IllegalArgumentException("No tariff measure found for HTS=" + req.getHtsCode()
+                    + " between " + req.getExportIso3() + " -> " + req.getImportIso3());
+        }
+
+        TariffMeasure measure = measures.stream()
+                .filter(m -> req.getRateTypeCode() == null || req.getRateTypeCode().equals(m.getRateTypeCode()))
+                .findFirst()
+                .orElse(measures.getFirst());
+
+        BigDecimal adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+        BigDecimal specificPortion = multiplyDefaultZero(measure.getSpecificRate(), req.getQuantity());
+        BigDecimal total = adValPortion.add(specificPortion).setScale(2, RoundingMode.HALF_UP);
+
+        return new CalculateTariffResponse(
+                hts.getHtsCode(), agreement.getAgreement(), measure.getRateTypeCode(),
+                req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, total);
+    }
+
+    private static BigDecimal percentage(BigDecimal base, BigDecimal rate) {
+        if (rate == null)
+            return BigDecimal.ZERO;
+        return base.multiply(rate).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal multiplyDefaultZero(BigDecimal a, BigDecimal b) {
+        if (a == null || b == null)
+            return BigDecimal.ZERO;
+        return a.multiply(b).setScale(2, RoundingMode.HALF_UP);
+    }
+}

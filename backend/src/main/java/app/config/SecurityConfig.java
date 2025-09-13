@@ -44,7 +44,8 @@ public class SecurityConfig {
     public JwtDecoder jwtDecoder() {
         NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
         // Only validate timestamp, skip audience validation
-        jwtDecoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("https://flexible-piglet-38.clerk.accounts.dev"));
+        jwtDecoder.setJwtValidator(
+                JwtValidators.createDefaultWithIssuer("https://flexible-piglet-38.clerk.accounts.dev"));
         return jwtDecoder;
     }
 
@@ -75,6 +76,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html").permitAll()
                         .requestMatchers("/api/users").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
+                        // .requestMatchers("/api/tariffs/**").permitAll()
                         .anyRequest().authenticated());
 
         return http.build();
