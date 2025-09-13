@@ -30,6 +30,8 @@ Complete documentation for the CS203 Spring Boot backend - a secure todo applica
 
 - [**Feature Development**](guides/feature-development.md) - Authentication patterns and secure coding
 - [**Project Structure**](guides/project-structure.md) - Understanding the Spring Boot codebase
+- [**DB Migrations & Seeding**](guides/db-migrations-and-seeding.md) - Flyway + Hibernate workflow, one-time Parquet seeding
+- [**DB Migration Workflow (no seeding)**](guides/db-migration-workflow.md) - Versioning, naming, rollout, baseline, rollback
 - [**API Integration**](guides/api-integration.md) - WITS API integration patterns
 - [**Security Guide**](guides/security-guide.md) - JWT, security groups, and best practices
 - [**Swagger Documentation**](guides/swagger-documentation.md) - How to document APIs with Swagger annotations
