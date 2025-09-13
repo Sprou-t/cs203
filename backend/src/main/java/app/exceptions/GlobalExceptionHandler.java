@@ -61,9 +61,9 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler(app.features.currency.service.CurrencyService.CurrencyConversionException.class)
+    @ExceptionHandler(app.features.currency.services.CurrencyService.CurrencyConversionException.class)
     public ResponseEntity<Map<String, Object>> handleCurrencyConversionException(
-            app.features.currency.service.CurrencyService.CurrencyConversionException ex, WebRequest request) {
+            app.features.currency.services.CurrencyService.CurrencyConversionException ex, WebRequest request) {
         Map<String, Object> errorResponse = new HashMap<>();
         errorResponse.put("timestamp", LocalDateTime.now());
         errorResponse.put("message", "Currency conversion failed: " + ex.getMessage());

@@ -1,7 +1,16 @@
 {
   "permissions": {
     "allow": [
-      "Bash(./mvnw test:*)"
+      "Bash(./mvnw test:*)",
+      "Bash(cp:*)",
+      "Bash(./run.bat)",
+      "Bash(find:*)",
+      "Bash(mvn compile:*)",
+      "Bash(.run.bat)",
+      "Bash(cmd:*)",
+      "Bash(.mvnw:*)",
+      "Bash(powershell:*)",
+      "Bash(move TodoRepository.java repositoriesTodoRepository.java)"
     ],
     "deny": [],
     "ask": []

@@ -1,0 +1,27 @@
+package app.features.tariffs.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+@Entity
+@Table(name = "countries", indexes = {
+        @Index(name = "idx_countries_iso3", columnList = "iso3", unique = true)
+})
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Country {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "country_id")
+    private Long id;
+
+    @Column(name = "iso3", nullable = false, length = 3, unique = true)
+    private String iso3;
+
+    @Column(name = "country", nullable = false, length = 120)
+    private String name;
+}

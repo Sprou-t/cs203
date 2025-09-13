@@ -1,7 +1,7 @@
 <!-- filepath: c:\Users\lauwe\side_projects\cs203\backend\src\main\resources\application.yml -->
 spring:
   datasource:
-    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?user=${DB_USERNAME}&password=${DB_PASSWORD}&sslmode=disable
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?user=${DB_USERNAME}&password=${DB_PASSWORD}&sslmode=require
     driver-class-name: org.postgresql.Driver
 
   jpa:

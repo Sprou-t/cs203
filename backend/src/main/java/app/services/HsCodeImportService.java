@@ -1,7 +1,7 @@
 package app.services;
 
-import app.features.tarrifCalculator.entity.HsCode;
-import app.features.tarrifCalculator.repository.HsRepository;
+import app.features.tariffs.entities.HsCode;
+import app.features.tariffs.repositories.HsCodeRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +20,7 @@ public class HsCodeImportService {
     private static final Logger logger = LoggerFactory.getLogger(HsCodeImportService.class);
     
     @Autowired
-    private HsRepository hsRepository;
+    private HsCodeRepository hsRepository;
     
     @Transactional
     public void importFromCsv(String csvFilePath) throws IOException {
