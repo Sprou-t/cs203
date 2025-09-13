@@ -21,8 +21,12 @@ public class CalculateTariffRequest {
     private BigDecimal customsValue;
 
     @NotNull
-    @DecimalMin(value = "0.0", inclusive = false)
+    @DecimalMin(value = "0.0", inclusive = true)
     private BigDecimal quantity;
+
+    // Optional secondary quantity (Q2) used by some rate types
+    @DecimalMin(value = "0.0", inclusive = true)
+    private BigDecimal quantity2;
 
     // Optional filters
     private String agreementName;
@@ -66,6 +70,14 @@ public class CalculateTariffRequest {
 
     public void setQuantity(BigDecimal quantity) {
         this.quantity = quantity;
+    }
+
+    public BigDecimal getQuantity2() {
+        return quantity2;
+    }
+
+    public void setQuantity2(BigDecimal quantity2) {
+        this.quantity2 = quantity2;
     }
 
     public String getAgreementName() {

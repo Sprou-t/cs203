@@ -13,11 +13,12 @@ public class CalculateTariffResponse {
 
     private BigDecimal adValPortion;
     private BigDecimal specificPortion;
+    private BigDecimal otherPortion;
     private BigDecimal totalDuty;
 
     public CalculateTariffResponse(String htsCode, String agreement, String rateTypeCode,
             BigDecimal customsValue, BigDecimal quantity,
-            BigDecimal adValPortion, BigDecimal specificPortion, BigDecimal totalDuty) {
+            BigDecimal adValPortion, BigDecimal specificPortion, BigDecimal otherPortion, BigDecimal totalDuty) {
         this.htsCode = htsCode;
         this.agreement = agreement;
         this.rateTypeCode = rateTypeCode;
@@ -25,6 +26,7 @@ public class CalculateTariffResponse {
         this.quantity = quantity;
         this.adValPortion = adValPortion;
         this.specificPortion = specificPortion;
+        this.otherPortion = otherPortion;
         this.totalDuty = totalDuty;
     }
 
@@ -54,6 +56,10 @@ public class CalculateTariffResponse {
 
     public BigDecimal getSpecificPortion() {
         return specificPortion;
+    }
+
+    public BigDecimal getOtherPortion() {
+        return otherPortion;
     }
 
     public BigDecimal getTotalDuty() {

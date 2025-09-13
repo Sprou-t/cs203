@@ -79,13 +79,65 @@ public class TariffCalculatorService {
                 .findFirst()
                 .orElse(measures.getFirst());
 
-        BigDecimal adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
-        BigDecimal specificPortion = multiplyDefaultZero(measure.getSpecificRate(), req.getQuantity());
-        BigDecimal total = adValPortion.add(specificPortion).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal adValPortion = BigDecimal.ZERO.setScale(2);
+        BigDecimal specificPortion = BigDecimal.ZERO.setScale(2);
+        BigDecimal otherPortion = BigDecimal.ZERO.setScale(2);
+
+        String rtc = measure.getRateTypeCode() != null ? measure.getRateTypeCode().trim() : "";
+
+        // Q1 comes from request.quantity (backward compatible). Q2 is optional.
+        BigDecimal q1 = req.getQuantity();
+        BigDecimal q2 = req.getQuantity2();
+
+        switch (rtc) {
+            case "0":
+                // Duty free
+                break;
+            case "1":
+                // Specific * Q1
+                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
+                break;
+            case "2":
+                // Specific * Q2
+                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q2);
+                break;
+            case "3":
+                // (Specific * Q1) + (Other * Q2)
+                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
+                otherPortion = multiplyDefaultZero(measure.getOtherRate(), q2);
+                break;
+            case "4":
+                // (Specific * Q1) + (Ad Valorem * Value)
+                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
+                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                break;
+            case "5":
+                // (Specific * Q2) + (Ad Valorem * Value)
+                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q2);
+                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                break;
+            case "6":
+                // (Specific * Q1) + (Other * Q2) + (Ad Valorem * Value)
+                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
+                otherPortion = multiplyDefaultZero(measure.getOtherRate(), q2);
+                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                break;
+            case "7":
+                // Ad Valorem * Value
+                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                break;
+            default:
+                // Fallback to legacy behavior: ad valorem + specific * Q1
+                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
+                break;
+        }
+
+        BigDecimal total = adValPortion.add(specificPortion).add(otherPortion).setScale(2, RoundingMode.HALF_UP);
 
         return new CalculateTariffResponse(
                 hts.getHtsCode(), agreement.getAgreement(), measure.getRateTypeCode(),
-                req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, total);
+                req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, total);
     }
 
     private static BigDecimal percentage(BigDecimal base, BigDecimal rate) {
