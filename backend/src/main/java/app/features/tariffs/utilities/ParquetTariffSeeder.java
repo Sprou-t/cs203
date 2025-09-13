@@ -12,14 +12,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.apache.avro.generic.GenericRecord;
 import org.apache.hadoop.conf.Configuration;
 import org.apache.parquet.avro.AvroParquetReader;
 import org.apache.parquet.hadoop.ParquetReader;
+import org.apache.parquet.hadoop.ParquetFileReader;
+import org.apache.parquet.hadoop.util.HadoopInputFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,7 +38,6 @@ public class ParquetTariffSeeder implements CommandLineRunner {
     private final AgreementRepository agreementRepository;
     private final TariffMeasureRepository tariffMeasureRepository;
 
-    // Temporary source-id → entity maps (built during seeding from parquet schemas)
     private final Map<Long, Country> sourceCountryIdToCountry = new HashMap<>();
     private final Map<Long, HtsCode> sourceHtsIdToHts = new HashMap<>();
     private final Map<Long, Agreement> sourceAgreementIdToAgreement = new HashMap<>();
@@ -58,7 +61,6 @@ public class ParquetTariffSeeder implements CommandLineRunner {
     }
 
     @Override
-    @Transactional
     public void run(String... args) throws Exception {
         if (!seedEnabled) {
             log.debug("Tariff seeding disabled (seed.tariffs.enabled=false)");
@@ -72,34 +74,22 @@ public class ParquetTariffSeeder implements CommandLineRunner {
             return;
         }
 
-        long countriesCount = countryRepository.count();
-        long htsCount = htsCodeRepository.count();
-        long agreementsCount = agreementRepository.count();
-        long measuresCount = tariffMeasureRepository.count();
+        log.info("Tariff seeding process starting from {}", base.toAbsolutePath());
 
-        log.info(
-                "Tariff seeding starting from {} (countries={}, hts_codes={}, agreements={}, tariff_measures={})",
-                base.toAbsolutePath(), countriesCount, htsCount, agreementsCount, measuresCount);
-
-        // Always read parquet to populate source-id → entity maps; insert only if
-        // missing
+        log.info("Building lookup maps from parquet files...");
         seedCountries(base.resolve("countries_data.parquet"));
         seedHs(base.resolve("hts_data.parquet"));
         seedAgreements(base.resolve("agreements_data.parquet"));
-        // Only measures depend on the maps being fully built; insert missing measures
+        log.info("Lookup maps built.");
+
+        log.info("Starting resumable seeding of tariff measures...");
         seedTariffMeasures(base.resolve("tariff_measure_data.parquet"));
 
-        log.info("Tariff seeding finished");
+        log.info("Tariff seeding process finished.");
     }
 
-    private boolean databaseIsEmpty() {
-        return countryRepository.count() == 0
-                && htsCodeRepository.count() == 0
-                && agreementRepository.count() == 0
-                && tariffMeasureRepository.count() == 0;
-    }
-
-    private void seedCountries(Path parquetPath) throws Exception {
+    @Transactional
+    public void seedCountries(Path parquetPath) throws Exception {
         if (!Files.exists(parquetPath)) {
             log.warn("Countries parquet not found: {}", parquetPath.toAbsolutePath());
             return;
@@ -131,7 +121,8 @@ public class ParquetTariffSeeder implements CommandLineRunner {
         log.info("Seed countries: seen={}, inserted={}", seen, inserted);
     }
 
-    private void seedHs(Path parquetPath) throws Exception {
+    @Transactional
+    public void seedHs(Path parquetPath) throws Exception {
         if (!Files.exists(parquetPath)) {
             log.warn("HTS parquet not found: {}", parquetPath.toAbsolutePath());
             return;
@@ -146,7 +137,6 @@ public class ParquetTariffSeeder implements CommandLineRunner {
             while ((rec = reader.read()) != null) {
                 seen++;
                 Long sourceHtsId = getLong(rec, "hts_code_id");
-                // hts_code is numeric in parquet → store as string
                 Long htsNumeric = getLong(rec, "hts_code");
                 String hts = htsNumeric != null ? String.valueOf(htsNumeric) : getString(rec, "hts_code");
                 String brief = coalesce(getString(rec, "brief_description"), getString(rec, "description"));
@@ -174,7 +164,8 @@ public class ParquetTariffSeeder implements CommandLineRunner {
         log.info("Seed hts_codes: seen={}, inserted={}", seen, inserted);
     }
 
-    private void seedAgreements(Path parquetPath) throws Exception {
+    @Transactional
+    public void seedAgreements(Path parquetPath) throws Exception {
         if (!Files.exists(parquetPath)) {
             log.warn("Agreements parquet not found: {}", parquetPath.toAbsolutePath());
             return;
@@ -217,21 +208,50 @@ public class ParquetTariffSeeder implements CommandLineRunner {
         log.info("Seed agreements: seen={}, inserted={}", seen, inserted);
     }
 
-    private void seedTariffMeasures(Path parquetPath) throws Exception {
+    public void seedTariffMeasures(Path parquetPath) throws Exception {
         if (!Files.exists(parquetPath)) {
             log.warn("Tariff measures parquet not found: {}", parquetPath.toAbsolutePath());
             return;
         }
+
+        long totalRows = getTotalRowCount(parquetPath);
+        long existingMeasures = tariffMeasureRepository.count();
+
+        if (totalRows != -1) {
+            log.info("Total records in file: {}. Existing in DB: {}. Records to process: {}", totalRows, existingMeasures, totalRows - existingMeasures);
+        }
+
         int seen = 0;
-        int inserted = 0;
+        int insertedThisRun = 0;
         int skipped = 0;
+        int nullHts = 0;
+        int nullAgreement = 0;
+        int notFoundHts = 0;
+        int notFoundAgreement = 0;
+        final int BATCH_SIZE = 200;
+        List<TariffMeasure> batch = new ArrayList<>(BATCH_SIZE);
+
         try (ParquetReader<GenericRecord> reader = AvroParquetReader.<GenericRecord>builder(
                 new org.apache.hadoop.fs.Path(parquetPath.toAbsolutePath().toString()))
                 .withConf(new Configuration())
                 .build()) {
+
+            if (existingMeasures > 0) {
+                log.info("Resuming seeding. Skipping {} already processed records.", existingMeasures);
+                for (long i = 0; i < existingMeasures; i++) {
+                    if (reader.read() == null) {
+                        log.info("All records were already processed.");
+                        return;
+                    }
+                    seen++;
+                }
+                log.info("Skipped {} records. Starting insertion.", seen);
+            }
+
             GenericRecord rec;
             while ((rec = reader.read()) != null) {
                 seen++;
+
                 Long sourceHtsId = getLong(rec, "hts_code_id");
                 Long sourceAgreementId = getLong(rec, "agreement_id");
                 String rateType = coalesce(getString(rec, "rate_type_code"), getString(rec, "rate_type"));
@@ -239,26 +259,79 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                 BigDecimal specific = getBigDecimal(rec, "specific_rate");
                 BigDecimal other = getBigDecimal(rec, "other_rate");
 
-                if (sourceHtsId == null || sourceAgreementId == null) {
+                if (seen > 24400 && seen <= 24600) {
+                    log.info("Processing record {}: ad_val_rate={}, specific_rate={}, other_rate={}", seen, adVal, specific, other);
+                }
+
+                if (sourceHtsId == null) {
+                    nullHts++;
+                    skipped++;
+                    continue;
+                }
+                if (sourceAgreementId == null) {
+                    nullAgreement++;
                     skipped++;
                     continue;
                 }
 
                 Agreement agreement = sourceAgreementIdToAgreement.get(sourceAgreementId);
                 HtsCode htsCode = sourceHtsIdToHts.get(sourceHtsId);
-                if (agreement == null || htsCode == null) {
+
+                if (htsCode == null) {
+                    notFoundHts++;
                     skipped++;
                     continue;
                 }
-                createTariffMeasure(htsCode, agreement, rateType != null ? rateType.trim() : "", adVal, specific,
-                        other);
-                inserted++;
+                if (agreement == null) {
+                    notFoundAgreement++;
+                    skipped++;
+                    continue;
+                }
+
+                TariffMeasure measure = new TariffMeasure();
+                measure.setHtsCode(htsCode);
+                measure.setAgreement(agreement);
+                measure.setRateTypeCode(rateType != null ? rateType.trim() : "");
+                measure.setAdValRate(adVal);
+                measure.setSpecificRate(specific);
+                measure.setOtherRate(other);
+                batch.add(measure);
+
+                if (batch.size() == BATCH_SIZE) {
+                    try {
+                        tariffMeasureRepository.saveAll(batch);
+                        insertedThisRun += batch.size();
+                        batch.clear();
+                        if (totalRows != -1) {
+                            log.info("Progress: {} / {} records transferred.", (existingMeasures + insertedThisRun), totalRows);
+                        } else {
+                            log.info("Transferred {} records in this run.", insertedThisRun);
+                        }
+                    } catch (Exception e) {
+                        log.error("Error saving batch of tariff measures. Seeding will stop. You can resume it later.", e);
+                        throw e;
+                    }
+                }
+            }
+
+            if (!batch.isEmpty()) {
+                try {
+                    tariffMeasureRepository.saveAll(batch);
+                    insertedThisRun += batch.size();
+                    if (totalRows != -1) {
+                        log.info("Progress: {} / {} records transferred.", (existingMeasures + insertedThisRun), totalRows);
+                    }
+                } catch (Exception e) {
+                    log.error("Error saving final batch of tariff measures. Seeding will stop. You can resume it later.", e);
+                    throw e;
+                }
             }
         }
-        log.info("Seed tariff_measures: seen={}, inserted={}, skipped={}", seen, inserted, skipped);
+        log.info(
+                "Seed tariff_measures: seen={}, insertedThisRun={}, skipped={} (nullHts={}, nullAgreement={}, notFoundHts={}, notFoundAgreement={})",
+                seen, insertedThisRun, skipped, nullHts, nullAgreement, notFoundHts, notFoundAgreement);
     }
 
-    // Helper upsert-like utilities
     private Country findOrCreateCountry(String iso3, String name) {
         Optional<Country> existing = countryRepository.findByIso3(iso3);
         if (existing.isPresent())
@@ -296,16 +369,13 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                 });
     }
 
-    private void createTariffMeasure(HtsCode hts, Agreement agreement, String rateType,
-            BigDecimal adVal, BigDecimal specific, BigDecimal other) {
-        TariffMeasure measure = new TariffMeasure();
-        measure.setHtsCode(hts);
-        measure.setAgreement(agreement);
-        measure.setRateTypeCode(rateType);
-        measure.setAdValRate(adVal);
-        measure.setSpecificRate(specific);
-        measure.setOtherRate(other);
-        tariffMeasureRepository.save(measure);
+    private long getTotalRowCount(Path parquetPath) {
+        try (ParquetFileReader reader = ParquetFileReader.open(HadoopInputFile.fromPath(new org.apache.hadoop.fs.Path(parquetPath.toUri()), new Configuration()))) {
+            return reader.getRecordCount();
+        } catch (Exception e) {
+            log.warn("Could not determine total row count for {}. Progress will not be shown as a total.", parquetPath.toAbsolutePath(), e);
+            return -1;
+        }
     }
 
     private static String getString(GenericRecord rec, String field) {
@@ -333,7 +403,6 @@ public class ParquetTariffSeeder implements CommandLineRunner {
     }
 
     private static Object getField(GenericRecord rec, String field) {
-        // Avoid AvroRuntimeException when requesting non-existent schema field
         return rec.getSchema().getField(field) == null ? null : rec.get(field);
     }
 
