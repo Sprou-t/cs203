@@ -85,7 +85,7 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
   const selectStyle = {
     width: '100%',
     padding: '0.75rem',
-    paddingRight: '2.5rem', // Extra padding for dropdown arrow
+    paddingRight: '2.5rem',
     borderRadius: '0.5rem',
     border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
     backgroundColor: isDark ? '#1f2937' : '#ffffff',
@@ -94,7 +94,7 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
     transition: 'all 0.3s ease',
     outline: 'none',
     boxSizing: 'border-box',
-    appearance: 'none', // Remove default arrow
+    appearance: 'none',
     backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${isDark ? '%23ffffff' : '%23374151'}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e")`,
     backgroundRepeat: 'no-repeat',
     backgroundPosition: 'right 0.75rem center',
@@ -175,7 +175,8 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
         <div style={{ marginBottom: '1.5rem' }}>
           <div style={{ 
             display: 'flex',
-            gap: '1rem'
+            gap: '1rem',
+            alignItems: 'flex-start'
           }}>
             <div style={{ flex: '1' }}>
               <label style={labelStyle}>Origin Country *</label>
@@ -202,9 +203,24 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
                   onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
                   onBlur={(e) => e.target.style.borderColor = errors.originCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
                 >
-                  <option value="">Select origin</option>
+                  <option 
+                    value=""
+                    style={{
+                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                      color: isDark ? '#ffffff' : '#1f2937'
+                    }}
+                  >
+                    Select origin
+                  </option>
                   {countries.map((country) => (
-                    <option key={country.value} value={country.value}>
+                    <option 
+                      key={country.value} 
+                      value={country.value}
+                      style={{
+                        backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                        color: isDark ? '#ffffff' : '#1f2937'
+                      }}
+                    >
                       {country.label}
                     </option>
                   ))}
@@ -238,9 +254,24 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
                   onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
                   onBlur={(e) => e.target.style.borderColor = errors.destinationCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
                 >
-                  <option value="">Select destination</option>
+                  <option 
+                    value=""
+                    style={{
+                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                      color: isDark ? '#ffffff' : '#1f2937'
+                    }}
+                  >
+                    Select destination
+                  </option>
                   {countries.map((country) => (
-                    <option key={country.value} value={country.value}>
+                    <option 
+                      key={country.value} 
+                      value={country.value}
+                      style={{
+                        backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                        color: isDark ? '#ffffff' : '#1f2937'
+                      }}
+                    >
                       {country.label}
                     </option>
                   ))}
@@ -357,9 +388,24 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
             onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
             onBlur={(e) => e.target.style.borderColor = errors.incoterms ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
           >
-            <option value="">Select Incoterms</option>
+            <option 
+              value=""
+              style={{
+                backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                color: isDark ? '#ffffff' : '#1f2937'
+              }}
+            >
+              Select Incoterms
+            </option>
             {incoterms.map((term) => (
-              <option key={term.value} value={term.value}>
+              <option 
+                key={term.value} 
+                value={term.value}
+                style={{
+                  backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                  color: isDark ? '#ffffff' : '#1f2937'
+                }}
+              >
                 {term.label}
               </option>
             ))}

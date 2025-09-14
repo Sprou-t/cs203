@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const productInfoSchema = z.object({
   productName: z.string().min(1, 'Product name is required'),
-  productDescription: z.string().min(10, 'Description must be at least 10 characters'),
+  productDescription: z.string().optional(),
   hsCode: z.string().optional(),
   value: z.string().min(1, 'Product value is required'),
   currency: z.string().min(1, 'Currency is required'),
