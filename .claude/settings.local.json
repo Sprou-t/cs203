@@ -12,7 +12,10 @@
       "Bash(powershell:*)",
       "Bash(move TodoRepository.java repositoriesTodoRepository.java)",
       "Bash(./mvnw:*)",
-      "Bash(pkill:*)"
+      "Bash(pkill:*)",
+      "Bash(tree:*)",
+      "Bash(dir:*)",
+      "Bash(git fetch:*)"
     ],
     "deny": [],
     "ask": []
