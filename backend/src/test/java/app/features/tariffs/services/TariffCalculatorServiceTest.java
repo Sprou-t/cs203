@@ -40,7 +40,8 @@ public class TariffCalculatorServiceTest {
         agreementRepository = Mockito.mock(AgreementRepository.class);
         tariffMeasureRepository = Mockito.mock(TariffMeasureRepository.class);
 
-        service = new TariffCalculatorService(countryRepository, htsCodeRepository, agreementRepository, tariffMeasureRepository);
+        service = new TariffCalculatorService(countryRepository, htsCodeRepository, agreementRepository,
+                tariffMeasureRepository);
 
         importCountry = Country.builder().id(1L).iso3("USA").name("United States").build();
         exportCountry = Country.builder().id(2L).iso3("AFG").name("Afghanistan").build();
@@ -66,7 +67,8 @@ public class TariffCalculatorServiceTest {
                 .build();
         when(agreementRepository.findByImportCountry_Iso3AndExportCountry_Iso3("USA", "AFG"))
                 .thenReturn(List.of(defaultAgreement));
-        when(agreementRepository.findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(anyString(), anyString(), anyString()))
+        when(agreementRepository.findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(anyString(), anyString(),
+                anyString()))
                 .thenReturn(Optional.empty());
     }
 
@@ -93,8 +95,9 @@ public class TariffCalculatorServiceTest {
     }
 
     private void stubMeasures(List<TariffMeasure> measures) {
-        when(tariffMeasureRepository.findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
-                eq("1013000"), eq("USA"), eq("AFG")))
+        when(tariffMeasureRepository
+                .findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+                        eq("1013000"), eq("USA"), eq("AFG")))
                 .thenReturn(measures);
         when(tariffMeasureRepository.findByHtsCode_HtsCode("1013000")).thenReturn(measures);
     }
@@ -106,10 +109,12 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(baseRequest());
 
-        assertEquals(new BigDecimal("0.00"), resp.getTotalDuty());
+        // MPF = $50,000 * 0.003464 = $173.20 (not reaching max)
+        assertEquals(new BigDecimal("173.20"), resp.getTotalDuty());
         assertEquals(new BigDecimal("0.00"), resp.getAdValPortion());
         assertEquals(new BigDecimal("0.00"), resp.getSpecificPortion());
         assertEquals(new BigDecimal("0.00"), resp.getOtherPortion());
+        assertEquals(new BigDecimal("173.20"), resp.getMpfPortion()); // MPF applies
         assertThat(resp.getRateTypeCode()).isEqualTo("0");
     }
 
@@ -120,8 +125,10 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(baseRequest());
 
+        // MPF = $50,000 * 0.003464 = $173.2 (not reaching max)
         assertEquals(new BigDecimal("250.00"), resp.getSpecificPortion());
-        assertEquals(new BigDecimal("250.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("173.20"), resp.getMpfPortion());
+        assertEquals(new BigDecimal("423.20"), resp.getTotalDuty()); // specific + MPF
     }
 
     @Test
@@ -134,8 +141,10 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(req);
 
+        // MPF = $50,000 * 0.003464 = $173.2 (not reaching max)
         assertEquals(new BigDecimal("125.00"), resp.getSpecificPortion());
-        assertEquals(new BigDecimal("125.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("173.20"), resp.getMpfPortion());
+        assertEquals(new BigDecimal("298.20"), resp.getTotalDuty());
     }
 
     @Test
@@ -148,10 +157,11 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(req);
 
-        // specific: 2 * 100 = 200; other: 3 * 10 = 30; total 230
+        // specific: 2 * 100 = 200; other: 3 * 10 = 30; MPF: 173.20; total 403.20
         assertEquals(new BigDecimal("200.00"), resp.getSpecificPortion());
         assertEquals(new BigDecimal("30.00"), resp.getOtherPortion());
-        assertEquals(new BigDecimal("230.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("173.20"), resp.getMpfPortion());
+        assertEquals(new BigDecimal("403.20"), resp.getTotalDuty());
     }
 
     @Test
@@ -161,10 +171,12 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(baseRequest());
 
-        // adVal: 50000 * 0.068 = 3400.00; specific: 1 * 100 = 100; total 3500.00
+        // adVal: 50000 * 0.068 = 3400.00; specific: 1 * 100 = 100; MPF: 173.20; total
+        // 3673.20
         assertEquals(new BigDecimal("3400.00"), resp.getAdValPortion());
         assertEquals(new BigDecimal("100.00"), resp.getSpecificPortion());
-        assertEquals(new BigDecimal("3500.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("173.20"), resp.getMpfPortion());
+        assertEquals(new BigDecimal("3673.20"), resp.getTotalDuty());
     }
 
     @Test
@@ -177,10 +189,12 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(req);
 
-        // adVal: 50000 * 0.01 = 500.00; specific: 2 * 25 = 50; total 550.00
+        // adVal: 50000 * 0.01 = 500.00; specific: 2 * 25 = 50; MPF: 173.20; total
+        // 723.20
         assertEquals(new BigDecimal("500.00"), resp.getAdValPortion());
         assertEquals(new BigDecimal("50.00"), resp.getSpecificPortion());
-        assertEquals(new BigDecimal("550.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("173.20"), resp.getMpfPortion());
+        assertEquals(new BigDecimal("723.20"), resp.getTotalDuty());
     }
 
     @Test
@@ -193,11 +207,13 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(req);
 
-        // adVal: 50000 * 0.005 = 250.00; specific: 1.5 * 100 = 150.00; other: 0.25 * 8 = 2.00; total 402.00
+        // adVal: 50000 * 0.005 = 250.00; specific: 1.5 * 100 = 150.00;
+        // other: 0.25 * 8 = 2.00; MPF: 173.20; total 575.20
         assertEquals(new BigDecimal("250.00"), resp.getAdValPortion());
         assertEquals(new BigDecimal("150.00"), resp.getSpecificPortion());
         assertEquals(new BigDecimal("2.00"), resp.getOtherPortion());
-        assertEquals(new BigDecimal("402.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("173.20"), resp.getMpfPortion());
+        assertEquals(new BigDecimal("575.20"), resp.getTotalDuty());
     }
 
     @Test
@@ -208,7 +224,8 @@ public class TariffCalculatorServiceTest {
         CalculateTariffResponse resp = service.calculate(baseRequest());
 
         assertEquals(new BigDecimal("3400.00"), resp.getAdValPortion());
-        assertEquals(new BigDecimal("3400.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("173.20"), resp.getMpfPortion());
+        assertEquals(new BigDecimal("3573.20"), resp.getTotalDuty());
         assertEquals(new BigDecimal("0.00"), resp.getSpecificPortion());
     }
 
@@ -219,8 +236,8 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(baseRequest());
 
-        // adVal: 500.00; specific: 300.00; total 800.00
-        assertEquals(new BigDecimal("800.00"), resp.getTotalDuty());
+        // adVal: 500.00; specific: 300.00; MPF: 173.20; total 973.20
+        assertEquals(new BigDecimal("973.20"), resp.getTotalDuty());
     }
 
     @Test
@@ -235,7 +252,7 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(req);
         assertThat(resp.getRateTypeCode()).isEqualTo("7");
-        assertEquals(new BigDecimal("500.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("673.20"), resp.getTotalDuty()); // 500.00 adVal + 173.20 MPF
     }
 
     @Test
@@ -247,7 +264,7 @@ public class TariffCalculatorServiceTest {
         stubMeasures(List.of(measure("7", "0.010", null, null)));
 
         CalculateTariffResponse resp = service.calculate(baseRequest());
-        assertEquals(new BigDecimal("500.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("673.20"), resp.getTotalDuty()); // 500.00 adVal + 173.20 MPF
     }
 
     @Test
@@ -262,12 +279,15 @@ public class TariffCalculatorServiceTest {
     @Test
     @DisplayName("Measures fallback: use any measure for HTS if pair-specific missing")
     void measureFallback_whenPairSpecificMissing() {
-        when(tariffMeasureRepository.findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
-                "1013000", "USA", "AFG")).thenReturn(List.of());
-        when(tariffMeasureRepository.findByHtsCode_HtsCode("1013000")).thenReturn(List.of(measure("7", "0.020", null, null)));
+        when(tariffMeasureRepository
+                .findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+                        "1013000", "USA", "AFG"))
+                .thenReturn(List.of());
+        when(tariffMeasureRepository.findByHtsCode_HtsCode("1013000"))
+                .thenReturn(List.of(measure("7", "0.020", null, null)));
 
         CalculateTariffResponse resp = service.calculate(baseRequest());
-        assertEquals(new BigDecimal("1000.00"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("1173.20"), resp.getTotalDuty()); // 1000.00 adVal + 173.20 MPF
     }
 
     @Test
@@ -288,7 +308,46 @@ public class TariffCalculatorServiceTest {
 
         CalculateTariffResponse resp = service.calculate(req);
         assertEquals(new BigDecimal("0.01"), resp.getAdValPortion());
-        assertEquals(new BigDecimal("0.01"), resp.getTotalDuty());
+        assertEquals(new BigDecimal("32.71"), resp.getMpfPortion()); // MPF minimum applies
+        assertEquals(new BigDecimal("32.72"), resp.getTotalDuty()); // adVal + MPF
+    }
+
+    @Test
+    @DisplayName("MPF: uses minimum value when calculated amount is too small")
+    void mpf_usesMinimumValue() {
+        stubMeasures(List.of(measure("7", "0.005", null, null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setCustomsValue(new BigDecimal("5000")); // MPF would be $17.32 without min
+
+        CalculateTariffResponse resp = service.calculate(req);
+        assertEquals(new BigDecimal("25.00"), resp.getAdValPortion());
+        assertEquals(new BigDecimal("32.71"), resp.getMpfPortion()); // MPF minimum applies
+        assertEquals(new BigDecimal("57.71"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("MPF: direct calculation method test")
+    void calculateMPF_directTest() {
+        // Test normal case - within bounds
+        assertEquals(new BigDecimal("173.20"), service.calculateMPF(new BigDecimal("50000")));
+
+        // Test minimum threshold
+        assertEquals(new BigDecimal("32.71"), service.calculateMPF(new BigDecimal("5000")));
+
+        // Test maximum threshold
+        assertEquals(new BigDecimal("634.62"), service.calculateMPF(new BigDecimal("200000")));
+    }
+
+    @Test
+    @DisplayName("MPF: caps at maximum value when calculated amount is too large")
+    void mpf_capsAtMaximumValue() {
+        stubMeasures(List.of(measure("7", "0.005", null, null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setCustomsValue(new BigDecimal("200000")); // MPF would be $692.80 without max
+
+        CalculateTariffResponse resp = service.calculate(req);
+        assertEquals(new BigDecimal("1000.00"), resp.getAdValPortion());
+        assertEquals(new BigDecimal("634.62"), resp.getMpfPortion()); // MPF maximum applies
+        assertEquals(new BigDecimal("1634.62"), resp.getTotalDuty());
     }
 }
-

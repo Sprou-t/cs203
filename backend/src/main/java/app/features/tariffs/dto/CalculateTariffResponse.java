@@ -14,11 +14,13 @@ public class CalculateTariffResponse {
     private BigDecimal adValPortion;
     private BigDecimal specificPortion;
     private BigDecimal otherPortion;
+    private BigDecimal mpfPortion; // Merchandise Processing Fee
     private BigDecimal totalDuty;
 
     public CalculateTariffResponse(String htsCode, String agreement, String rateTypeCode,
             BigDecimal customsValue, BigDecimal quantity,
-            BigDecimal adValPortion, BigDecimal specificPortion, BigDecimal otherPortion, BigDecimal totalDuty) {
+            BigDecimal adValPortion, BigDecimal specificPortion, BigDecimal otherPortion, 
+            BigDecimal mpfPortion, BigDecimal totalDuty) {
         this.htsCode = htsCode;
         this.agreement = agreement;
         this.rateTypeCode = rateTypeCode;
@@ -27,6 +29,7 @@ public class CalculateTariffResponse {
         this.adValPortion = adValPortion;
         this.specificPortion = specificPortion;
         this.otherPortion = otherPortion;
+        this.mpfPortion = mpfPortion;
         this.totalDuty = totalDuty;
     }
 
@@ -60,6 +63,10 @@ public class CalculateTariffResponse {
 
     public BigDecimal getOtherPortion() {
         return otherPortion;
+    }
+
+    public BigDecimal getMpfPortion() {
+        return mpfPortion;
     }
 
     public BigDecimal getTotalDuty() {
