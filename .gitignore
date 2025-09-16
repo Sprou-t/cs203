@@ -18,3 +18,5 @@ TODO
 
 # junk
 .DS_Store
+
+*.pem
