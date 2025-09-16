@@ -162,9 +162,9 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)}>
-        {/* Product Name */}
+        {/* Product Name - Optional */}
         <div style={{ marginBottom: '1.5rem' }}>
-          <label style={labelStyle}>Product Name *</label>
+          <label style={labelStyle}>Product Name (Optional)</label>
           <input
             {...register('productName')}
             style={{
@@ -197,9 +197,9 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
           {errors.productDescription && <p style={errorStyle}>{errors.productDescription.message}</p>}
         </div>
 
-        {/* HS Code */}
+        {/* HTS Code */}
         <div style={{ marginBottom: '1.5rem' }}>
-          <label style={labelStyle}>HS Code (Optional)</label>
+          <label style={labelStyle}>HTS Code *</label>
           <div style={{ 
             display: 'flex', 
             gap: '0.5rem',
@@ -207,12 +207,12 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
             boxSizing: 'border-box'
           }}>
             <input
-              {...register('hsCode')}
+              {...register('htsCode')}
               style={{
                 ...inputStyle,
                 flex: '1'
               }}
-              placeholder="e.g., 8518.30.20"
+              placeholder="e.g., 1013000"
               onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
               onBlur={(e) => e.target.style.borderColor = isDark ? '#374151' : '#d1d5db'}
             />
@@ -238,14 +238,7 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
               <Search style={{ width: '1rem', height: '1rem' }} />
             </button>
           </div>
-          <p style={{ 
-            color: isDark ? '#9ca3af' : '#6b7280', 
-            fontSize: '0.75rem', 
-            marginTop: '0.25rem',
-            margin: '0.25rem 0 0 0'
-          }}>
-            Leave empty to search by product description
-          </p>
+          {errors.htsCode && <p style={errorStyle}>{errors.htsCode.message}</p>}
         </div>
 
         {/* Value and Currency Row - USD Default */}

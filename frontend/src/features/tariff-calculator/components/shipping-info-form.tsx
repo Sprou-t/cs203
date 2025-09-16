@@ -33,19 +33,23 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
     defaultValues: initialData || { shippingMethod: 'sea' }
   })
 
+  // ISO3 country codes to match backend expectation and schema validation
   const countries = [
-    { value: 'US', label: 'United States' },
-    { value: 'CN', label: 'China' },
-    { value: 'DE', label: 'Germany' },
-    { value: 'JP', label: 'Japan' },
-    { value: 'GB', label: 'United Kingdom' },
-    { value: 'CA', label: 'Canada' },
-    { value: 'FR', label: 'France' },
-    { value: 'IT', label: 'Italy' },
-    { value: 'KR', label: 'South Korea' },
-    { value: 'AU', label: 'Australia' },
-    { value: 'SG', label: 'Singapore' },
-    { value: 'IN', label: 'India' },
+    { value: 'USA', label: 'United States (USA)' },
+    { value: 'CHN', label: 'China (CHN)' },
+    { value: 'DEU', label: 'Germany (DEU)' },
+    { value: 'JPN', label: 'Japan (JPN)' },
+    { value: 'GBR', label: 'United Kingdom (GBR)' },
+    { value: 'CAN', label: 'Canada (CAN)' },
+    { value: 'FRA', label: 'France (FRA)' },
+    { value: 'ITA', label: 'Italy (ITA)' },
+    { value: 'KOR', label: 'South Korea (KOR)' },
+    { value: 'AUS', label: 'Australia (AUS)' },
+    { value: 'SGP', label: 'Singapore (SGP)' },
+    { value: 'IND', label: 'India (IND)' },
+    { value: 'AFG', label: 'Afghanistan (AFG)' },
+    { value: 'MEX', label: 'Mexico (MEX)' },
+    { value: 'BRA', label: 'Brazil (BRA)' },
   ]
 
   const shippingMethods = [
