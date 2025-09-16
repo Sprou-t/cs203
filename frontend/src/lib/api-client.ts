@@ -24,6 +24,26 @@ export interface CalculateTariffResponse {
   totalDuty: number
 }
 
+export interface HtsSuggestionRequest {
+  productName: string
+  productDescription?: string
+  destinationCountry: string
+  originCountry?: string
+  limit?: number
+}
+
+export interface HtsSuggestion {
+  htsCode: string
+  description: string
+  matchScore: number
+  matchReason: string
+  countryCode: string
+}
+
+export interface HtsSuggestionResponse {
+  suggestions: HtsSuggestion[]
+}
+
 export class ApiError extends Error {
   public readonly status: number
   public readonly details?: unknown
@@ -116,8 +136,23 @@ export async function calculateTariff(
   })
 }
 
+export async function suggestHtsCodes(
+  data: HtsSuggestionRequest,
+  options?: RequestOptions
+): Promise<HtsSuggestionResponse> {
+  return http<HtsSuggestionResponse>('/api/tariffs/hts-suggestions', {
+    method: 'POST',
+    body: JSON.stringify(data),
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    // Custom option consumed by http() to attach Authorization header
+    ...(options?.token ? { token: options.token } : {}),
+  })
+}
+
 export const api = {
   calculateTariff,
+  suggestHtsCodes,
 }
 
 

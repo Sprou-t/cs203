@@ -63,23 +63,34 @@ export default function CalculatorPage() {
   }
 
   const handleShippingInfoSubmit = async (data: ShippingInfoForm) => {
+    console.log('🚀 Calculate Tariffs button clicked!', data)
     setShippingData(data)
     setError(null)
     setResult(null)
     setFieldErrors(null)
 
     if (!productData) {
+      console.log('❌ No product data found')
       setError('Please complete product information first.')
       return
     }
 
     try {
       setLoading(true)
+      console.log('📦 Product data:', productData)
+      console.log('🚢 Shipping data:', data)
+
       const payload = mapFormsToCalculateTariffRequest(productData, data)
+      console.log('📋 API payload:', payload)
+
+      console.log('🌐 Calling backend API...')
       const resp = await api.calculateTariff(payload)
+      console.log('✅ Backend response:', resp)
+
       setResult(resp)
       setCurrentStep(3)
     } catch (e: any) {
+      console.log('❌ Error occurred:', e)
       const message = e?.message || 'Failed to calculate tariff'
       setError(message)
       if (e?.fieldErrors) {

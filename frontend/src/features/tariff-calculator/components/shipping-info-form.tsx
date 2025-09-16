@@ -3,7 +3,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ShippingInfoForm, shippingInfoSchema } from '../schema/calculator-schema'
-import { Globe, Truck, Plane, Ship, MapPin } from 'lucide-react'
+import { Globe, Truck, Plane, Ship } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
 
@@ -27,30 +27,12 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    setValue,
     watch
   } = useForm<ShippingInfoForm>({
     resolver: zodResolver(shippingInfoSchema),
     defaultValues: initialData || { shippingMethod: 'sea' }
   })
-
-  // ISO3 country codes to match backend expectation and schema validation
-  const countries = [
-    { value: 'USA', label: 'United States (USA)' },
-    { value: 'CHN', label: 'China (CHN)' },
-    { value: 'DEU', label: 'Germany (DEU)' },
-    { value: 'JPN', label: 'Japan (JPN)' },
-    { value: 'GBR', label: 'United Kingdom (GBR)' },
-    { value: 'CAN', label: 'Canada (CAN)' },
-    { value: 'FRA', label: 'France (FRA)' },
-    { value: 'ITA', label: 'Italy (ITA)' },
-    { value: 'KOR', label: 'South Korea (KOR)' },
-    { value: 'AUS', label: 'Australia (AUS)' },
-    { value: 'SGP', label: 'Singapore (SGP)' },
-    { value: 'IND', label: 'India (IND)' },
-    { value: 'AFG', label: 'Afghanistan (AFG)' },
-    { value: 'MEX', label: 'Mexico (MEX)' },
-    { value: 'BRA', label: 'Brazil (BRA)' },
-  ]
 
   const shippingMethods = [
     { value: 'sea', label: 'Sea Freight', icon: Ship, description: 'Economical for large shipments' },
@@ -121,6 +103,11 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
 
   const selectedShippingMethod = watch('shippingMethod')
 
+  const fillShippingTestData = () => {
+    setValue('shippingMethod', 'sea')
+    setValue('incoterms', 'CIF')
+  }
+
   return (
     <div 
       style={{
@@ -132,160 +119,76 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
         boxSizing: 'border-box'
       }}
     >
-      <div style={{ 
-        display: 'flex', 
-        alignItems: 'center', 
-        gap: '0.75rem', 
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '0.75rem',
         marginBottom: '1.5rem',
         flexWrap: 'wrap'
       }}>
-        <div 
-          style={{
-            width: '2.5rem',
-            height: '2.5rem',
-            backgroundColor: '#06b6d4',
-            borderRadius: '0.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0
-          }}
-        >
-          <Globe style={{ width: '1.25rem', height: '1.25rem', color: '#ffffff' }} />
-        </div>
-        <div>
-          <h2 
-            style={{ 
-              fontSize: '1.25rem', 
-              fontWeight: '600', 
-              color: isDark ? '#ffffff' : '#1f2937',
-              margin: 0
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div
+            style={{
+              width: '2.5rem',
+              height: '2.5rem',
+              backgroundColor: '#06b6d4',
+              borderRadius: '0.5rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
             }}
           >
-            Shipping Information
-          </h2>
-          <p style={{ 
-            color: isDark ? '#9ca3af' : '#6b7280', 
-            fontSize: '0.875rem',
-            margin: 0
-          }}>
-            Select origin, destination, and shipping method
-          </p>
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit(onSubmit)}>
-        {/* Countries Row */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ 
-            display: 'flex',
-            gap: '1rem',
-            alignItems: 'flex-start'
-          }}>
-            <div style={{ flex: '1' }}>
-              <label style={labelStyle}>Origin Country *</label>
-              <div style={{ position: 'relative' }}>
-                <MapPin 
-                  style={{ 
-                    position: 'absolute', 
-                    left: '0.75rem', 
-                    top: '50%', 
-                    transform: 'translateY(-50%)', 
-                    width: '1rem', 
-                    height: '1rem', 
-                    color: isDark ? '#9ca3af' : '#6b7280',
-                    pointerEvents: 'none'
-                  }} 
-                />
-                <select
-                  {...register('originCountry')}
-                  style={{
-                    ...selectStyle,
-                    paddingLeft: '2.5rem',
-                    borderColor: errors.originCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                  }}
-                  onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-                  onBlur={(e) => e.target.style.borderColor = errors.originCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
-                >
-                  <option 
-                    value=""
-                    style={{
-                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                      color: isDark ? '#ffffff' : '#1f2937'
-                    }}
-                  >
-                    Select origin
-                  </option>
-                  {countries.map((country) => (
-                    <option 
-                      key={country.value} 
-                      value={country.value}
-                      style={{
-                        backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                        color: isDark ? '#ffffff' : '#1f2937'
-                      }}
-                    >
-                      {country.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {errors.originCountry && <p style={errorStyle}>{errors.originCountry.message}</p>}
-            </div>
-
-            <div style={{ flex: '1' }}>
-              <label style={labelStyle}>Destination Country *</label>
-              <div style={{ position: 'relative' }}>
-                <MapPin 
-                  style={{ 
-                    position: 'absolute', 
-                    left: '0.75rem', 
-                    top: '50%', 
-                    transform: 'translateY(-50%)', 
-                    width: '1rem', 
-                    height: '1rem', 
-                    color: isDark ? '#9ca3af' : '#6b7280',
-                    pointerEvents: 'none'
-                  }} 
-                />
-                <select
-                  {...register('destinationCountry')}
-                  style={{
-                    ...selectStyle,
-                    paddingLeft: '2.5rem',
-                    borderColor: errors.destinationCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                  }}
-                  onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-                  onBlur={(e) => e.target.style.borderColor = errors.destinationCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
-                >
-                  <option 
-                    value=""
-                    style={{
-                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                      color: isDark ? '#ffffff' : '#1f2937'
-                    }}
-                  >
-                    Select destination
-                  </option>
-                  {countries.map((country) => (
-                    <option 
-                      key={country.value} 
-                      value={country.value}
-                      style={{
-                        backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                        color: isDark ? '#ffffff' : '#1f2937'
-                      }}
-                    >
-                      {country.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {errors.destinationCountry && <p style={errorStyle}>{errors.destinationCountry.message}</p>}
-            </div>
+            <Globe style={{ width: '1.25rem', height: '1.25rem', color: '#ffffff' }} />
+          </div>
+          <div>
+            <h2
+              style={{
+                fontSize: '1.25rem',
+                fontWeight: '600',
+                color: isDark ? '#ffffff' : '#1f2937',
+                margin: 0
+              }}
+            >
+              Shipping Information
+            </h2>
+            <p style={{
+              color: isDark ? '#9ca3af' : '#6b7280',
+              fontSize: '0.875rem',
+              margin: 0
+            }}>
+              Select shipping method and terms
+            </p>
           </div>
         </div>
 
+        <button
+          type="button"
+          onClick={fillShippingTestData}
+          style={{
+            backgroundColor: isDark ? '#374151' : '#f3f4f6',
+            color: isDark ? '#e5e7eb' : '#374151',
+            padding: '0.75rem 1rem',
+            borderRadius: '0.5rem',
+            border: `1px solid ${isDark ? '#4b5563' : '#d1d5db'}`,
+            fontSize: '0.875rem',
+            fontWeight: '500',
+            cursor: 'pointer',
+            transition: 'all 0.3s ease',
+            flexShrink: 0
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDark ? '#4b5563' : '#e5e7eb'}
+          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isDark ? '#374151' : '#f3f4f6'}
+        >
+          Fill Test Data
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit((data) => {
+        console.log('📝 Shipping form submitted with data:', data)
+        onSubmit(data)
+      })}>
         {/* Shipping Method */}
         <div style={{ marginBottom: '1.5rem' }}>
           <label style={labelStyle}>Shipping Method *</label>
@@ -426,10 +329,10 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
         </div>
 
         {/* Action Buttons */}
-        <div style={{ 
-          display: 'flex', 
-          gap: '1rem', 
-          justifyContent: 'space-between', 
+        <div style={{
+          display: 'flex',
+          gap: '1rem',
+          justifyContent: 'space-between',
           marginTop: '2rem',
           flexWrap: 'wrap'
         }}>

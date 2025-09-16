@@ -3,7 +3,8 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ProductInfoForm, productInfoSchema } from '../schema/calculator-schema'
-import { Search, Package, DollarSign, Weight, Hash } from 'lucide-react'
+import { Search, Package, DollarSign, Weight, Hash, MapPin } from 'lucide-react'
+import { HtsAutocomplete } from './hts-autocomplete'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
 
@@ -30,13 +31,20 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
     watch
   } = useForm<ProductInfoForm>({
     resolver: zodResolver(productInfoSchema),
-    defaultValues: { 
+    defaultValues: {
       ...initialData,
       currency: initialData?.currency || 'USD',        // Default to USD
       weightUnit: initialData?.weightUnit || 'kg',     // Default to kg
       quantityUnit: initialData?.quantityUnit || 'pieces' // Default to pieces
     }
   })
+
+  // Watch form values for HTS autocomplete
+  const watchedValues = watch()
+  const productName = watchedValues.productName || ''
+  const productDescription = watchedValues.productDescription || ''
+  const originCountry = watchedValues.originCountry || ''
+  const destinationCountry = watchedValues.destinationCountry || ''
 
   const currencies = [
     { value: 'USD', label: 'USD' },
@@ -49,6 +57,24 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
     { value: 'SGD', label: 'SGD' },
   ]
 
+  const countries = [
+    { value: 'USA', label: 'USA - United States' },
+    { value: 'CHN', label: 'CHN - China' },
+    { value: 'CAN', label: 'CAN - Canada' },
+    { value: 'MEX', label: 'MEX - Mexico' },
+    { value: 'BRA', label: 'BRA - Brazil' },
+    { value: 'DEU', label: 'DEU - Germany' },
+    { value: 'GBR', label: 'GBR - United Kingdom' },
+    { value: 'FRA', label: 'FRA - France' },
+    { value: 'JPN', label: 'JPN - Japan' },
+    { value: 'KOR', label: 'KOR - South Korea' },
+    { value: 'IND', label: 'IND - India' },
+    { value: 'ITA', label: 'ITA - Italy' },
+    { value: 'AUS', label: 'AUS - Australia' },
+    { value: 'SGP', label: 'SGP - Singapore' },
+    { value: 'AFG', label: 'AFG - Afghanistan' },
+  ]
+
   const quantityUnits = [
     { value: 'pieces', label: 'Pieces' },
     { value: 'units', label: 'Units' },
@@ -58,8 +84,19 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
     { value: 'cartons', label: 'Cartons' },
   ]
 
-  const handleHSCodeLookup = () => {
-    alert('HS Code lookup - will integrate with backend')
+
+  const fillProductTestData = () => {
+    setValue('productName', 'Coffee, not roasted, not decaffeinated')
+    setValue('productDescription', 'High quality arabica coffee beans')
+    setValue('originCountry', 'BRA')
+    setValue('destinationCountry', 'USA')
+    setValue('htsCode', '0901110000')
+    setValue('value', '25000')
+    setValue('currency', 'USD')
+    setValue('weight', '10000')
+    setValue('weightUnit', 'kg')
+    setValue('quantity', '100')
+    setValue('quantityUnit', 'bags')
   }
 
   const inputStyle = {
@@ -119,46 +156,70 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
         boxSizing: 'border-box'
       }}
     >
-      <div style={{ 
-        display: 'flex', 
-        alignItems: 'center', 
-        gap: '0.75rem', 
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '0.75rem',
         marginBottom: '1.5rem',
         flexWrap: 'wrap'
       }}>
-        <div 
-          style={{
-            width: '2.5rem',
-            height: '2.5rem',
-            backgroundColor: '#06b6d4',
-            borderRadius: '0.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0
-          }}
-        >
-          <Package style={{ width: '1.25rem', height: '1.25rem', color: '#ffffff' }} />
-        </div>
-        <div>
-          <h2 
-            style={{ 
-              fontSize: '1.25rem', 
-              fontWeight: '600', 
-              color: isDark ? '#ffffff' : '#1f2937',
-              margin: 0
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div
+            style={{
+              width: '2.5rem',
+              height: '2.5rem',
+              backgroundColor: '#06b6d4',
+              borderRadius: '0.5rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
             }}
           >
-            Product Information
-          </h2>
-          <p style={{ 
-            color: isDark ? '#9ca3af' : '#6b7280', 
-            fontSize: '0.875rem',
-            margin: 0
-          }}>
-            Enter details about your product
-          </p>
+            <Package style={{ width: '1.25rem', height: '1.25rem', color: '#ffffff' }} />
+          </div>
+          <div>
+            <h2
+              style={{
+                fontSize: '1.25rem',
+                fontWeight: '600',
+                color: isDark ? '#ffffff' : '#1f2937',
+                margin: 0
+              }}
+            >
+              Product Information
+            </h2>
+            <p style={{
+              color: isDark ? '#9ca3af' : '#6b7280',
+              fontSize: '0.875rem',
+              margin: 0
+            }}>
+              Enter details about your product
+            </p>
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={fillProductTestData}
+          style={{
+            backgroundColor: isDark ? '#374151' : '#f3f4f6',
+            color: isDark ? '#e5e7eb' : '#374151',
+            padding: '0.75rem 1rem',
+            borderRadius: '0.5rem',
+            border: `1px solid ${isDark ? '#4b5563' : '#d1d5db'}`,
+            fontSize: '0.875rem',
+            fontWeight: '500',
+            cursor: 'pointer',
+            transition: 'all 0.3s ease',
+            flexShrink: 0
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDark ? '#4b5563' : '#e5e7eb'}
+          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isDark ? '#374151' : '#f3f4f6'}
+        >
+          Fill Test Data
+        </button>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)}>
@@ -197,47 +258,113 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
           {errors.productDescription && <p style={errorStyle}>{errors.productDescription.message}</p>}
         </div>
 
+        {/* Countries Section */}
+        <div style={{
+          display: 'flex',
+          gap: '1rem',
+          marginBottom: '1.5rem',
+          alignItems: 'flex-start'
+        }}>
+          <div style={{ flex: '1' }}>
+            <label style={labelStyle}>Origin Country *</label>
+            <div style={{ position: 'relative' }}>
+              <MapPin
+                style={{
+                  position: 'absolute',
+                  left: '0.75rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: '1rem',
+                  height: '1rem',
+                  color: isDark ? '#9ca3af' : '#6b7280',
+                  pointerEvents: 'none'
+                }}
+              />
+              <select
+                {...register('originCountry')}
+                style={{
+                  ...selectStyle,
+                  paddingLeft: '2.5rem',
+                  borderColor: errors.originCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
+                }}
+                onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
+                onBlur={(e) => e.target.style.borderColor = errors.originCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
+              >
+                <option value="">Select origin country...</option>
+                {countries.map((country) => (
+                  <option
+                    key={country.value}
+                    value={country.value}
+                    style={{
+                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                      color: isDark ? '#ffffff' : '#1f2937'
+                    }}
+                  >
+                    {country.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {errors.originCountry && <p style={errorStyle}>{errors.originCountry.message}</p>}
+          </div>
+
+          <div style={{ flex: '1' }}>
+            <label style={labelStyle}>Destination Country *</label>
+            <div style={{ position: 'relative' }}>
+              <MapPin
+                style={{
+                  position: 'absolute',
+                  left: '0.75rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: '1rem',
+                  height: '1rem',
+                  color: isDark ? '#9ca3af' : '#6b7280',
+                  pointerEvents: 'none'
+                }}
+              />
+              <select
+                {...register('destinationCountry')}
+                style={{
+                  ...selectStyle,
+                  paddingLeft: '2.5rem',
+                  borderColor: errors.destinationCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
+                }}
+                onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
+                onBlur={(e) => e.target.style.borderColor = errors.destinationCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
+              >
+                <option value="">Select destination country...</option>
+                {countries.map((country) => (
+                  <option
+                    key={country.value}
+                    value={country.value}
+                    style={{
+                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                      color: isDark ? '#ffffff' : '#1f2937'
+                    }}
+                  >
+                    {country.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {errors.destinationCountry && <p style={errorStyle}>{errors.destinationCountry.message}</p>}
+          </div>
+        </div>
+
         {/* HTS Code */}
         <div style={{ marginBottom: '1.5rem' }}>
           <label style={labelStyle}>HTS Code *</label>
-          <div style={{ 
-            display: 'flex', 
-            gap: '0.5rem',
-            width: '100%',
-            boxSizing: 'border-box'
-          }}>
-            <input
-              {...register('htsCode')}
-              style={{
-                ...inputStyle,
-                flex: '1'
-              }}
-              placeholder="e.g., 1013000"
-              onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-              onBlur={(e) => e.target.style.borderColor = isDark ? '#374151' : '#d1d5db'}
-            />
-            <button
-              type="button"
-              onClick={handleHSCodeLookup}
-              style={{
-                padding: '0.75rem',
-                backgroundColor: isDark ? '#374151' : '#f3f4f6',
-                border: `1px solid ${isDark ? '#4b5563' : '#d1d5db'}`,
-                borderRadius: '0.5rem',
-                color: isDark ? '#e5e7eb' : '#374151',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDark ? '#4b5563' : '#e5e7eb'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isDark ? '#374151' : '#f3f4f6'}
-            >
-              <Search style={{ width: '1rem', height: '1rem' }} />
-            </button>
-          </div>
+          <HtsAutocomplete
+            value={watchedValues.htsCode || ''}
+            onChange={(value) => setValue('htsCode', value)}
+            productName={productName}
+            productDescription={productDescription}
+            destinationCountry={destinationCountry}
+            originCountry={originCountry}
+            placeholder="Enter HTS code or let us suggest based on your product..."
+            error={errors.htsCode?.message}
+          />
           {errors.htsCode && <p style={errorStyle}>{errors.htsCode.message}</p>}
         </div>
 

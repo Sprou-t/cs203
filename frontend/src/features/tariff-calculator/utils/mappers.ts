@@ -30,8 +30,8 @@ export function mapFormsToCalculateTariffRequest(
   const quantity = toNumberOrThrow(product.quantity, 'quantity')
 
   // Note: Backend expects ISO3 codes (e.g., USA, CHN). Ensure your form supplies ISO3.
-  const exportIso3 = shipping.originCountry.toUpperCase()
-  const importIso3 = shipping.destinationCountry.toUpperCase()
+  const exportIso3 = product.originCountry.toUpperCase()
+  const importIso3 = product.destinationCountry.toUpperCase()
 
   const request: CalculateTariffRequest = {
     importIso3,
