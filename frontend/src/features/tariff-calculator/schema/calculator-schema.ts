@@ -3,6 +3,16 @@ import { z } from 'zod'
 export const productInfoSchema = z.object({
   productName: z.string().optional(),
   productDescription: z.string().optional(),
+  originCountry: z.string()
+    .min(1, 'Origin country is required')
+    .regex(/^[A-Za-z]{3}$/,
+      'Use ISO3 country code (e.g., USA, CHN)')
+    .transform((s) => s.toUpperCase()),
+  destinationCountry: z.string()
+    .min(1, 'Destination country is required')
+    .regex(/^[A-Za-z]{3}$/,
+      'Use ISO3 country code (e.g., USA, CHN)')
+    .transform((s) => s.toUpperCase()),
   htsCode: z.string()
     .min(1, 'HTS code is required')
     .regex(/^\d{6,10}$/,
@@ -25,16 +35,6 @@ export const productInfoSchema = z.object({
 })
 
 export const shippingInfoSchema = z.object({
-  originCountry: z.string()
-    .min(1, 'Origin country is required')
-    .regex(/^[A-Za-z]{3}$/,
-      'Use ISO3 country code (e.g., USA, CHN)')
-    .transform((s) => s.toUpperCase()),
-  destinationCountry: z.string()
-    .min(1, 'Destination country is required')
-    .regex(/^[A-Za-z]{3}$/,
-      'Use ISO3 country code (e.g., USA, CHN)')
-    .transform((s) => s.toUpperCase()),
   shippingMethod: z.enum(['air', 'sea', 'land', 'express']),
   incoterms: z.enum(['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF']),
 })

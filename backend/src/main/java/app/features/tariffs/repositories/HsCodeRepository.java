@@ -34,6 +34,10 @@ public interface HsCodeRepository extends JpaRepository<HsCode, Long> {
 
     // Create Custom queries for complex searches
 
-    @Query("SELECT h FROM HsCode h WHERE h.description LIKE %:keyword%")
+    @Query("SELECT h FROM HsCode h WHERE h.description LIKE CONCAT('%', :keyword, '%')")
     List<HsCode> findByDescriptionContaining(@Param("keyword") String keyword);
+
+    // For HTS suggestion system
+    @Query("SELECT h FROM HsCode h WHERE LOWER(h.description) LIKE LOWER(CONCAT('%', :keyword, '%')) ORDER BY h.hsCode")
+    List<HsCode> findByDescriptionContainingIgnoreCase(@Param("keyword") String keyword);
 }
