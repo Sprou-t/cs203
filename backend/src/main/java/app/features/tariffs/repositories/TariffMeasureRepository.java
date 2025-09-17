@@ -13,4 +13,7 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
             String htsCode, String importIso3, String exportIso3);
 
     List<TariffMeasure> findByHtsCode_HtsCode(String htsCode);
+    
+    List<TariffMeasure> findByHtsCode_IdAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+            Long htsCodeId, String importIso3, String exportIso3);
 }
