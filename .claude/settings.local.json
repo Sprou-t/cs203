@@ -15,7 +15,10 @@
       "Bash(pkill:*)",
       "Bash(tree:*)",
       "Bash(dir:*)",
-      "Bash(git fetch:*)"
+      "Bash(git fetch:*)",
+      "Bash(cat:*)",
+      "Read(//c/Users/lauwe/OneDrive/Pictures/Screenshots/**)",
+      "Bash(npm install:*)"
     ],
     "deny": [],
     "ask": []

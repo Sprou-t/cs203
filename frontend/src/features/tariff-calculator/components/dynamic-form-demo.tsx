@@ -32,104 +32,54 @@ export function DynamicFormDemo() {
     }
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            backgroundColor: '#f9fafb',
-            padding: '2rem 1rem',
-            fontFamily: 'system-ui, -apple-system, sans-serif'
-        }}>
-            <div style={{
-                maxWidth: '1200px',
-                margin: '0 auto'
-            }}>
+        <div className="min-h-screen bg-gray-50 p-8 font-sans">
+            <div className="max-w-6xl mx-auto">
                 {/* Header */}
-                <div style={{
-                    textAlign: 'center',
-                    marginBottom: '3rem'
-                }}>
-                    <h1 style={{
-                        fontSize: '2.5rem',
-                        fontWeight: '700',
-                        color: '#1f2937',
-                        marginBottom: '1rem'
-                    }}>
+                <div className="text-center mb-12">
+                    <h1 className="text-4xl font-bold text-gray-900 mb-4">
                         Smart Tariff Calculator
                     </h1>
-                    <p style={{
-                        fontSize: '1.125rem',
-                        color: '#6b7280',
-                        maxWidth: '600px',
-                        margin: '0 auto',
-                        lineHeight: '1.6'
-                    }}>
+                    <p className="text-lg text-gray-500 max-w-2xl mx-auto leading-relaxed">
                         Experience our progressive disclosure form that adapts to your product classification
                         and automatically sets quantity units based on HTS code requirements.
                     </p>
                 </div>
 
                 {/* Features Grid */}
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-                    gap: '1.5rem',
-                    marginBottom: '3rem'
-                }}>
-                    <div style={{
-                        backgroundColor: '#ffffff',
-                        borderRadius: '0.75rem',
-                        padding: '1.5rem',
-                        border: '1px solid #e5e7eb',
-                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
-                    }}>
-                        <Package style={{ width: '2rem', height: '2rem', color: '#06b6d4', marginBottom: '1rem' }} />
-                        <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#1f2937', marginBottom: '0.5rem' }}>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                    <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+                        <Package className="w-8 h-8 text-cyan-500 mb-4" />
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
                             Progressive Disclosure
                         </h3>
-                        <p style={{ fontSize: '0.875rem', color: '#6b7280', lineHeight: '1.5' }}>
+                        <p className="text-sm text-gray-500 leading-6">
                             Quantity fields appear only after HTS code selection, reducing cognitive load and form complexity.
                         </p>
                     </div>
 
-                    <div style={{
-                        backgroundColor: '#ffffff',
-                        borderRadius: '0.75rem',
-                        padding: '1.5rem',
-                        border: '1px solid #e5e7eb',
-                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
-                    }}>
-                        <Scale style={{ width: '2rem', height: '2rem', color: '#10b981', marginBottom: '1rem' }} />
-                        <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#1f2937', marginBottom: '0.5rem' }}>
+                    <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+                        <Scale className="w-8 h-8 text-emerald-500 mb-4" />
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
                             Auto-Set Units
                         </h3>
-                        <p style={{ fontSize: '0.875rem', color: '#6b7280', lineHeight: '1.5' }}>
+                        <p className="text-sm text-gray-500 leading-6">
                             Quantity units are automatically determined from HTS code metadata, eliminating guesswork.
                         </p>
                     </div>
 
-                    <div style={{
-                        backgroundColor: '#ffffff',
-                        borderRadius: '0.75rem',
-                        padding: '1.5rem',
-                        border: '1px solid #e5e7eb',
-                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
-                    }}>
-                        <DollarSign style={{ width: '2rem', height: '2rem', color: '#f59e0b', marginBottom: '1rem' }} />
-                        <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#1f2937', marginBottom: '0.5rem' }}>
+                    <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+                        <DollarSign className="w-8 h-8 text-amber-500 mb-4" />
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
                             Smart Validation
                         </h3>
-                        <p style={{ fontSize: '0.875rem', color: '#6b7280', lineHeight: '1.5' }}>
+                        <p className="text-sm text-gray-500 leading-6">
                             Context-aware validation that adapts based on product requirements and tariff calculation needs.
                         </p>
                     </div>
                 </div>
 
                 {/* Main Form */}
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr',
-                    gap: '2rem',
-                    alignItems: 'start'
-                }}>
+                <div className="grid grid-cols-1 gap-8 items-start">
                     <div>
                         <DynamicTariffForm
                             onSubmit={handleSubmit}
@@ -137,122 +87,44 @@ export function DynamicFormDemo() {
                         />
 
                         {/* Demo Instructions */}
-                        <div style={{
-                            backgroundColor: '#ffffff',
-                            borderRadius: '0.75rem',
-                            padding: '1.5rem',
-                            marginTop: '1.5rem',
-                            border: '1px solid #e5e7eb',
-                            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
-                        }}>
-                            <h3 style={{
-                                fontSize: '1.125rem',
-                                fontWeight: '600',
-                                color: '#1f2937',
-                                marginBottom: '1rem',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.5rem'
-                            }}>
-                                <ArrowRight style={{ width: '1.25rem', height: '1.25rem', color: '#06b6d4' }} />
+                        <div className="bg-white rounded-xl p-6 mt-6 border border-gray-200 shadow-sm">
+                            <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                                <ArrowRight className="w-5 h-5 text-cyan-500" />
                                 Try These Demo Steps
                             </h3>
 
-                            <ol style={{
-                                listStyle: 'none',
-                                padding: 0,
-                                margin: 0
-                            }}>
-                                <li style={{
-                                    display: 'flex',
-                                    alignItems: 'flex-start',
-                                    gap: '0.75rem',
-                                    marginBottom: '1rem',
-                                    padding: '0.75rem',
-                                    backgroundColor: '#f9fafb',
-                                    borderRadius: '0.5rem'
-                                }}>
-                                    <span style={{
-                                        width: '1.5rem',
-                                        height: '1.5rem',
-                                        backgroundColor: '#06b6d4',
-                                        color: '#ffffff',
-                                        borderRadius: '50%',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        fontSize: '0.75rem',
-                                        fontWeight: '600',
-                                        flexShrink: 0
-                                    }}>
+                            <ol className="space-y-4">
+                                <li className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                                    <span className="w-6 h-6 bg-cyan-500 text-white rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0">
                                         1
                                     </span>
                                     <div>
-                                        <strong style={{ color: '#1f2937' }}>Click &ldquo;Fill Test Data&rdquo;</strong>
-                                        <div style={{ fontSize: '0.875rem', color: '#6b7280', marginTop: '0.25rem' }}>
+                                        <strong className="text-gray-900">Click "Fill Test Data"</strong>
+                                        <div className="text-sm text-gray-500 mt-1">
                                             Watch how the form populates with sample coffee import data
                                         </div>
                                     </div>
                                 </li>
 
-                                <li style={{
-                                    display: 'flex',
-                                    alignItems: 'flex-start',
-                                    gap: '0.75rem',
-                                    marginBottom: '1rem',
-                                    padding: '0.75rem',
-                                    backgroundColor: '#f9fafb',
-                                    borderRadius: '0.5rem'
-                                }}>
-                                    <span style={{
-                                        width: '1.5rem',
-                                        height: '1.5rem',
-                                        backgroundColor: '#10b981',
-                                        color: '#ffffff',
-                                        borderRadius: '50%',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        fontSize: '0.75rem',
-                                        fontWeight: '600',
-                                        flexShrink: 0
-                                    }}>
+                                <li className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                                    <span className="w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0">
                                         2
                                     </span>
                                     <div>
-                                        <strong style={{ color: '#1f2937' }}>Observe Progressive Disclosure</strong>
-                                        <div style={{ fontSize: '0.875rem', color: '#6b7280', marginTop: '0.25rem' }}>
+                                        <strong className="text-gray-900">Observe Progressive Disclosure</strong>
+                                        <div className="text-sm text-gray-500 mt-1">
                                             Notice how the quantity section appears with smooth animation after HTS selection
                                         </div>
                                     </div>
                                 </li>
 
-                                <li style={{
-                                    display: 'flex',
-                                    alignItems: 'flex-start',
-                                    gap: '0.75rem',
-                                    padding: '0.75rem',
-                                    backgroundColor: '#f9fafb',
-                                    borderRadius: '0.5rem'
-                                }}>
-                                    <span style={{
-                                        width: '1.5rem',
-                                        height: '1.5rem',
-                                        backgroundColor: '#f59e0b',
-                                        color: '#ffffff',
-                                        borderRadius: '50%',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        fontSize: '0.75rem',
-                                        fontWeight: '600',
-                                        flexShrink: 0
-                                    }}>
+                                <li className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                                    <span className="w-6 h-6 bg-amber-500 text-white rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0">
                                         3
                                     </span>
                                     <div>
-                                        <strong style={{ color: '#1f2937' }}>Check Auto-Set Units</strong>
-                                        <div style={{ fontSize: '0.875rem', color: '#6b7280', marginTop: '0.25rem' }}>
+                                        <strong className="text-gray-900">Check Auto-Set Units</strong>
+                                        <div className="text-sm text-gray-500 mt-1">
                                             See how quantity units (KG, PCS) are automatically determined from the HTS code
                                         </div>
                                     </div>
@@ -264,47 +136,19 @@ export function DynamicFormDemo() {
 
                 {/* Success Message */}
                 {isSubmitted && (
-                    <div style={{
-                        position: 'fixed',
-                        top: '2rem',
-                        right: '2rem',
-                        backgroundColor: '#10b981',
-                        color: '#ffffff',
-                        padding: '1rem 1.5rem',
-                        borderRadius: '0.75rem',
-                        boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
-                        zIndex: 1000,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.75rem',
-                        animation: 'slideIn 0.3s ease-out'
-                    }}>
-                        <CheckCircle style={{ width: '1.25rem', height: '1.25rem' }} />
+                    <div className="fixed top-8 right-8 bg-emerald-500 text-white p-4 rounded-xl shadow-lg z-50 flex items-center gap-3 animate-slide-in">
+                        <CheckCircle className="w-5 h-5" />
                         <div>
-                            <div style={{ fontWeight: '600', marginBottom: '0.25rem' }}>
+                            <div className="font-semibold mb-1">
                                 Form Submitted Successfully!
                             </div>
-                            <div style={{ fontSize: '0.875rem', opacity: 0.9 }}>
+                            <div className="text-sm opacity-90">
                                 Data: {submittedData?.htsCode} - ${submittedData?.customsValue}
                             </div>
                         </div>
                     </div>
                 )}
             </div>
-
-            {/* CSS Animations */}
-            <style jsx>{`
-        @keyframes slideIn {
-          from {
-            opacity: 0;
-            transform: translateX(100%);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(0);
-          }
-        }
-      `}</style>
         </div>
     )
 }

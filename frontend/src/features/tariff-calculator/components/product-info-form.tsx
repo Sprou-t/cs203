@@ -33,13 +33,12 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
     resolver: zodResolver(productInfoSchema),
     defaultValues: {
       ...initialData,
-      currency: initialData?.currency || 'USD',        // Default to USD
-      weightUnit: initialData?.weightUnit || 'kg',     // Default to kg
-      quantityUnit: initialData?.quantityUnit || 'pieces' // Default to pieces
+      currency: initialData?.currency || 'USD',
+      weightUnit: initialData?.weightUnit || 'kg',
+      quantityUnit: initialData?.quantityUnit || 'pieces'
     }
   })
 
-  // Watch form values for HTS autocomplete
   const watchedValues = watch()
   const productName = watchedValues.productName || ''
   const productDescription = watchedValues.productDescription || ''
@@ -84,7 +83,6 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
     { value: 'cartons', label: 'Cartons' },
   ]
 
-
   const fillProductTestData = () => {
     setValue('productName', 'Coffee, not roasted, not decaffeinated')
     setValue('productDescription', 'High quality arabica coffee beans')
@@ -99,102 +97,47 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
     setValue('quantityUnit', 'bags')
   }
 
-  const inputStyle = {
-    width: '100%',
-    padding: '0.75rem',
-    borderRadius: '0.5rem',
-    border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
-    backgroundColor: isDark ? '#1f2937' : '#ffffff',
-    color: isDark ? '#ffffff' : '#1f2937',
-    fontSize: '0.875rem',
-    transition: 'all 0.3s ease',
-    outline: 'none',
-    boxSizing: 'border-box'
-  }
+  // Common Tailwind classes
+  const inputClasses = `w-full px-3 py-3 text-sm rounded-lg border transition-all duration-300 outline-none focus:border-cyan-500 ${
+    isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'
+  }`
 
-  const selectStyle = {
-    width: '100%',
-    padding: '0.75rem',
-    paddingRight: '2.5rem',
-    borderRadius: '0.5rem',
-    border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
-    backgroundColor: isDark ? '#1f2937' : '#ffffff',
-    color: isDark ? '#ffffff' : '#1f2937',
-    fontSize: '0.875rem',
-    transition: 'all 0.3s ease',
-    outline: 'none',
-    boxSizing: 'border-box',
-    appearance: 'none',
-    backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${isDark ? '%23ffffff' : '%23374151'}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e")`,
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: 'right 0.75rem center',
-    backgroundSize: '1rem'
-  }
+  const selectClasses = `w-full px-3 py-3 pr-10 text-sm rounded-lg border transition-all duration-300 outline-none appearance-none focus:border-cyan-500 ${
+    isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'
+  }`
 
-  const errorStyle = {
-    color: '#ef4444',
-    fontSize: '0.75rem',
-    marginTop: '0.25rem'
-  }
+  const labelClasses = `block text-sm font-medium mb-2 ${
+    isDark ? 'text-gray-200' : 'text-gray-700'
+  }`
 
-  const labelStyle = {
-    color: isDark ? '#e5e7eb' : '#374151',
-    fontSize: '0.875rem',
-    fontWeight: '500',
-    marginBottom: '0.5rem',
-    display: 'block'
-  }
+  const errorClasses = 'text-red-500 text-xs mt-1'
+
+  const getErrorBorder = (hasError: boolean) => hasError ? 'border-red-500' : ''
 
   return (
-    <div 
-      style={{
-        backgroundColor: isDark ? '#1f2937' : '#ffffff',
-        borderRadius: '0.5rem',
-        border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-        padding: '1.5rem',
-        maxWidth: '100%',
-        boxSizing: 'border-box'
-      }}
+    <div
+      className={`rounded-lg border p-6 max-w-full ${
+        isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+      }`}
     >
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '0.75rem',
-        marginBottom: '1.5rem',
-        flexWrap: 'wrap'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div
-            style={{
-              width: '2.5rem',
-              height: '2.5rem',
-              backgroundColor: '#06b6d4',
-              borderRadius: '0.5rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
-            }}
-          >
-            <Package style={{ width: '1.25rem', height: '1.25rem', color: '#ffffff' }} />
+      <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-cyan-500 rounded-lg flex items-center justify-center flex-shrink-0">
+            <Package className="w-5 h-5 text-white" />
           </div>
           <div>
             <h2
-              style={{
-                fontSize: '1.25rem',
-                fontWeight: '600',
-                color: isDark ? '#ffffff' : '#1f2937',
-                margin: 0
-              }}
+              className={`text-xl font-semibold m-0 ${
+                isDark ? 'text-white' : 'text-gray-900'
+              }`}
             >
               Product Information
             </h2>
-            <p style={{
-              color: isDark ? '#9ca3af' : '#6b7280',
-              fontSize: '0.875rem',
-              margin: 0
-            }}>
+            <p
+              className={`text-sm m-0 ${
+                isDark ? 'text-gray-400' : 'text-gray-500'
+              }`}
+            >
               Enter details about your product
             </p>
           </div>
@@ -203,20 +146,11 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
         <button
           type="button"
           onClick={fillProductTestData}
-          style={{
-            backgroundColor: isDark ? '#374151' : '#f3f4f6',
-            color: isDark ? '#e5e7eb' : '#374151',
-            padding: '0.75rem 1rem',
-            borderRadius: '0.5rem',
-            border: `1px solid ${isDark ? '#4b5563' : '#d1d5db'}`,
-            fontSize: '0.875rem',
-            fontWeight: '500',
-            cursor: 'pointer',
-            transition: 'all 0.3s ease',
-            flexShrink: 0
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDark ? '#4b5563' : '#e5e7eb'}
-          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isDark ? '#374151' : '#f3f4f6'}
+          className={`px-4 py-3 text-sm font-medium rounded-lg border transition-all duration-300 flex-shrink-0 hover:opacity-80 ${
+            isDark
+              ? 'bg-gray-600 text-gray-200 border-gray-500'
+              : 'bg-gray-100 text-gray-700 border-gray-300'
+          }`}
         >
           Fill Test Data
         </button>
@@ -224,137 +158,76 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
 
       <form onSubmit={handleSubmit(onSubmit)}>
         {/* Product Name - Optional */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={labelStyle}>Product Name (Optional)</label>
+        <div className="mb-6">
+          <label className={labelClasses}>Product Name (Optional)</label>
           <input
             {...register('productName')}
-            style={{
-              ...inputStyle,
-              borderColor: errors.productName ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-            }}
+            className={`${inputClasses} ${getErrorBorder(!!errors.productName)}`}
             placeholder="e.g., Wireless Bluetooth Headphones"
-            onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-            onBlur={(e) => e.target.style.borderColor = errors.productName ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
           />
-          {errors.productName && <p style={errorStyle}>{errors.productName.message}</p>}
+          {errors.productName && <p className={errorClasses}>{errors.productName.message}</p>}
         </div>
 
         {/* Product Description - Optional */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={labelStyle}>Product Description (Optional)</label>
+        <div className="mb-6">
+          <label className={labelClasses}>Product Description (Optional)</label>
           <textarea
             {...register('productDescription')}
             rows={3}
-            style={{
-              ...inputStyle,
-              borderColor: errors.productDescription ? '#ef4444' : (isDark ? '#374151' : '#d1d5db'),
-              resize: 'vertical',
-              minHeight: '80px'
-            }}
+            className={`${inputClasses} ${getErrorBorder(!!errors.productDescription)} resize-y min-h-[80px]`}
             placeholder="Optional: Detailed description of the product including materials, features, and specifications..."
-            onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-            onBlur={(e) => e.target.style.borderColor = errors.productDescription ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
           />
-          {errors.productDescription && <p style={errorStyle}>{errors.productDescription.message}</p>}
+          {errors.productDescription && <p className={errorClasses}>{errors.productDescription.message}</p>}
         </div>
 
         {/* Countries Section */}
-        <div style={{
-          display: 'flex',
-          gap: '1rem',
-          marginBottom: '1.5rem',
-          alignItems: 'flex-start'
-        }}>
-          <div style={{ flex: '1' }}>
-            <label style={labelStyle}>Origin Country *</label>
-            <div style={{ position: 'relative' }}>
-              <MapPin
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  width: '1rem',
-                  height: '1rem',
-                  color: isDark ? '#9ca3af' : '#6b7280',
-                  pointerEvents: 'none'
-                }}
-              />
+        <div className="flex gap-4 mb-6 items-start">
+          <div className="flex-1">
+            <label className={labelClasses}>Origin Country *</label>
+            <div className="relative">
+              <MapPin className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${
+                isDark ? 'text-gray-400' : 'text-gray-500'
+              }`} />
               <select
                 {...register('originCountry')}
-                style={{
-                  ...selectStyle,
-                  paddingLeft: '2.5rem',
-                  borderColor: errors.originCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                }}
-                onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-                onBlur={(e) => e.target.style.borderColor = errors.originCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
+                className={`${selectClasses} ${getErrorBorder(!!errors.originCountry)} pl-10`}
               >
                 <option value="">Select origin country...</option>
                 {countries.map((country) => (
-                  <option
-                    key={country.value}
-                    value={country.value}
-                    style={{
-                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                      color: isDark ? '#ffffff' : '#1f2937'
-                    }}
-                  >
+                  <option key={country.value} value={country.value}>
                     {country.label}
                   </option>
                 ))}
               </select>
             </div>
-            {errors.originCountry && <p style={errorStyle}>{errors.originCountry.message}</p>}
+            {errors.originCountry && <p className={errorClasses}>{errors.originCountry.message}</p>}
           </div>
 
-          <div style={{ flex: '1' }}>
-            <label style={labelStyle}>Destination Country *</label>
-            <div style={{ position: 'relative' }}>
-              <MapPin
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  width: '1rem',
-                  height: '1rem',
-                  color: isDark ? '#9ca3af' : '#6b7280',
-                  pointerEvents: 'none'
-                }}
-              />
+          <div className="flex-1">
+            <label className={labelClasses}>Destination Country *</label>
+            <div className="relative">
+              <MapPin className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${
+                isDark ? 'text-gray-400' : 'text-gray-500'
+              }`} />
               <select
                 {...register('destinationCountry')}
-                style={{
-                  ...selectStyle,
-                  paddingLeft: '2.5rem',
-                  borderColor: errors.destinationCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                }}
-                onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-                onBlur={(e) => e.target.style.borderColor = errors.destinationCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
+                className={`${selectClasses} ${getErrorBorder(!!errors.destinationCountry)} pl-10`}
               >
                 <option value="">Select destination country...</option>
                 {countries.map((country) => (
-                  <option
-                    key={country.value}
-                    value={country.value}
-                    style={{
-                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                      color: isDark ? '#ffffff' : '#1f2937'
-                    }}
-                  >
+                  <option key={country.value} value={country.value}>
                     {country.label}
                   </option>
                 ))}
               </select>
             </div>
-            {errors.destinationCountry && <p style={errorStyle}>{errors.destinationCountry.message}</p>}
+            {errors.destinationCountry && <p className={errorClasses}>{errors.destinationCountry.message}</p>}
           </div>
         </div>
 
         {/* HTS Code */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={labelStyle}>HTS Code *</label>
+        <div className="mb-6">
+          <label className={labelClasses}>HTS Code *</label>
           <HtsAutocomplete
             value={watchedValues.htsCode || ''}
             onChange={(value) => setValue('htsCode', value)}
@@ -365,215 +238,110 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
             placeholder="Enter HTS code or let us suggest based on your product..."
             error={errors.htsCode?.message}
           />
-          {errors.htsCode && <p style={errorStyle}>{errors.htsCode.message}</p>}
+          {errors.htsCode && <p className={errorClasses}>{errors.htsCode.message}</p>}
         </div>
 
-        {/* Value and Currency Row - USD Default */}
-        <div style={{ 
-          display: 'flex',
-          gap: '1rem',
-          marginBottom: '1.5rem',
-          alignItems: 'flex-start'
-        }}>
-          <div style={{ flex: '2' }}>
-            <label style={labelStyle}>Product Value *</label>
-            <div style={{ position: 'relative' }}>
-              <DollarSign 
-                style={{ 
-                  position: 'absolute', 
-                  left: '0.75rem', 
-                  top: '50%', 
-                  transform: 'translateY(-50%)', 
-                  width: '1rem', 
-                  height: '1rem', 
-                  color: isDark ? '#9ca3af' : '#6b7280',
-                  pointerEvents: 'none'
-                }} 
-              />
+        {/* Value and Currency Row */}
+        <div className="flex gap-4 mb-6 items-start">
+          <div className="flex-[2]">
+            <label className={labelClasses}>Product Value *</label>
+            <div className="relative">
+              <DollarSign className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${
+                isDark ? 'text-gray-400' : 'text-gray-500'
+              }`} />
               <input
                 {...register('value')}
                 type="number"
                 step="0.01"
                 min="0"
-                style={{
-                  ...inputStyle,
-                  paddingLeft: '2.5rem',
-                  borderColor: errors.value ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                }}
+                className={`${inputClasses} ${getErrorBorder(!!errors.value)} pl-10`}
                 placeholder="0.00"
-                onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-                onBlur={(e) => e.target.style.borderColor = errors.value ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
               />
             </div>
-            {errors.value && <p style={errorStyle}>{errors.value.message}</p>}
+            {errors.value && <p className={errorClasses}>{errors.value.message}</p>}
           </div>
 
-          <div style={{ flex: '1', minWidth: '100px' }}>
-            <label style={labelStyle}>Currency *</label>
+          <div className="flex-1 min-w-[100px]">
+            <label className={labelClasses}>Currency *</label>
             <select
               {...register('currency')}
-              style={{
-                ...selectStyle,
-                borderColor: errors.currency ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-              }}
-              onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-              onBlur={(e) => e.target.style.borderColor = errors.currency ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
+              className={`${selectClasses} ${getErrorBorder(!!errors.currency)}`}
             >
               {currencies.map((currency) => (
-                <option 
-                  key={currency.value} 
-                  value={currency.value}
-                  style={{
-                    backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                    color: isDark ? '#ffffff' : '#1f2937'
-                  }}
-                >
+                <option key={currency.value} value={currency.value}>
                   {currency.label}
                 </option>
               ))}
             </select>
-            {errors.currency && <p style={errorStyle}>{errors.currency.message}</p>}
+            {errors.currency && <p className={errorClasses}>{errors.currency.message}</p>}
           </div>
         </div>
 
-        {/* Weight Row - kg Default */}
-        <div style={{ 
-          display: 'flex',
-          gap: '1rem',
-          marginBottom: '1.5rem',
-          alignItems: 'flex-start'
-        }}>
-          <div style={{ flex: '2' }}>
-            <label style={labelStyle}>Weight *</label>
-            <div style={{ position: 'relative' }}>
-              <Weight 
-                style={{ 
-                  position: 'absolute', 
-                  left: '0.75rem', 
-                  top: '50%', 
-                  transform: 'translateY(-50%)', 
-                  width: '1rem', 
-                  height: '1rem', 
-                  color: isDark ? '#9ca3af' : '#6b7280',
-                  pointerEvents: 'none'
-                }} 
-              />
+        {/* Weight Row */}
+        <div className="flex gap-4 mb-6 items-start">
+          <div className="flex-[2]">
+            <label className={labelClasses}>Weight *</label>
+            <div className="relative">
+              <Weight className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${
+                isDark ? 'text-gray-400' : 'text-gray-500'
+              }`} />
               <input
                 {...register('weight')}
                 type="number"
                 step="0.01"
                 min="0"
-                style={{
-                  ...inputStyle,
-                  paddingLeft: '2.5rem',
-                  borderColor: errors.weight ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                }}
+                className={`${inputClasses} ${getErrorBorder(!!errors.weight)} pl-10`}
                 placeholder="0.00"
-                onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-                onBlur={(e) => e.target.style.borderColor = errors.weight ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
               />
             </div>
-            {errors.weight && <p style={errorStyle}>{errors.weight.message}</p>}
+            {errors.weight && <p className={errorClasses}>{errors.weight.message}</p>}
           </div>
 
-          <div style={{ flex: '1', minWidth: '80px' }}>
-            <label style={labelStyle}>Unit</label>
+          <div className="flex-1 min-w-[80px]">
+            <label className={labelClasses}>Unit</label>
             <select
               {...register('weightUnit')}
-              style={{
-                ...selectStyle,
-                borderColor: errors.weightUnit ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-              }}
-              onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-              onBlur={(e) => e.target.style.borderColor = errors.weightUnit ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
+              className={`${selectClasses} ${getErrorBorder(!!errors.weightUnit)}`}
             >
-              <option 
-                value="kg"
-                style={{
-                  backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                  color: isDark ? '#ffffff' : '#1f2937'
-                }}
-              >
-                kg
-              </option>
-              <option 
-                value="lbs"
-                style={{
-                  backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                  color: isDark ? '#ffffff' : '#1f2937'
-                }}
-              >
-                lbs
-              </option>
+              <option value="kg">kg</option>
+              <option value="lbs">lbs</option>
             </select>
-            {errors.weightUnit && <p style={errorStyle}>{errors.weightUnit.message}</p>}
+            {errors.weightUnit && <p className={errorClasses}>{errors.weightUnit.message}</p>}
           </div>
         </div>
 
-        {/* Quantity Row - Pieces Default */}
-        <div style={{ 
-          display: 'flex',
-          gap: '1rem',
-          marginBottom: '1.5rem',
-          alignItems: 'flex-start'
-        }}>
-          <div style={{ flex: '2' }}>
-            <label style={labelStyle}>Quantity *</label>
-            <div style={{ position: 'relative' }}>
-              <Hash 
-                style={{ 
-                  position: 'absolute', 
-                  left: '0.75rem', 
-                  top: '50%', 
-                  transform: 'translateY(-50%)', 
-                  width: '1rem', 
-                  height: '1rem', 
-                  color: isDark ? '#9ca3af' : '#6b7280',
-                  pointerEvents: 'none'
-                }} 
-              />
+        {/* Quantity Row */}
+        <div className="flex gap-4 mb-6 items-start">
+          <div className="flex-[2]">
+            <label className={labelClasses}>Quantity *</label>
+            <div className="relative">
+              <Hash className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${
+                isDark ? 'text-gray-400' : 'text-gray-500'
+              }`} />
               <input
                 {...register('quantity')}
                 type="number"
                 min="1"
-                style={{
-                  ...inputStyle,
-                  paddingLeft: '2.5rem',
-                  borderColor: errors.quantity ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                }}
+                className={`${inputClasses} ${getErrorBorder(!!errors.quantity)} pl-10`}
                 placeholder="1"
-                onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-                onBlur={(e) => e.target.style.borderColor = errors.quantity ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
               />
             </div>
-            {errors.quantity && <p style={errorStyle}>{errors.quantity.message}</p>}
+            {errors.quantity && <p className={errorClasses}>{errors.quantity.message}</p>}
           </div>
 
-          <div style={{ flex: '1', minWidth: '120px' }}>
-            <label style={labelStyle}>Unit *</label>
+          <div className="flex-1 min-w-[120px]">
+            <label className={labelClasses}>Unit *</label>
             <select
               {...register('quantityUnit')}
-              style={{
-                ...selectStyle,
-                borderColor: errors.quantityUnit ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-              }}
-              onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-              onBlur={(e) => e.target.style.borderColor = errors.quantityUnit ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
+              className={`${selectClasses} ${getErrorBorder(!!errors.quantityUnit)}`}
             >
               {quantityUnits.map((unit) => (
-                <option 
-                  key={unit.value} 
-                  value={unit.value}
-                  style={{
-                    backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                    color: isDark ? '#ffffff' : '#1f2937'
-                  }}
-                >
+                <option key={unit.value} value={unit.value}>
                   {unit.label}
                 </option>
               ))}
             </select>
-            {errors.quantityUnit && <p style={errorStyle}>{errors.quantityUnit.message}</p>}
+            {errors.quantityUnit && <p className={errorClasses}>{errors.quantityUnit.message}</p>}
           </div>
         </div>
 
@@ -581,30 +349,11 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
         <button
           type="submit"
           disabled={isSubmitting}
-          style={{
-            backgroundColor: isSubmitting ? '#6b7280' : '#06b6d4',
-            color: '#ffffff',
-            padding: '0.75rem 1.5rem',
-            borderRadius: '0.5rem',
-            border: 'none',
-            fontSize: '0.875rem',
-            fontWeight: '500',
-            cursor: isSubmitting ? 'not-allowed' : 'pointer',
-            transition: 'all 0.3s ease',
-            marginTop: '1rem',
-            width: '100%',
-            boxSizing: 'border-box'
-          }}
-          onMouseEnter={(e) => {
-            if (!isSubmitting) {
-              e.currentTarget.style.backgroundColor = '#0891b2'
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (!isSubmitting) {
-              e.currentTarget.style.backgroundColor = '#06b6d4'
-            }
-          }}
+          className={`w-full px-6 py-3 text-sm font-medium rounded-lg border-none transition-all duration-300 mt-4 ${
+            isSubmitting
+              ? 'bg-gray-500 cursor-not-allowed'
+              : 'bg-cyan-500 hover:bg-cyan-600 cursor-pointer'
+          } text-white`}
         >
           {isSubmitting ? 'Processing...' : 'Continue to Shipping Info'}
         </button>

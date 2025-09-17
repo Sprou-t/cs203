@@ -16,53 +16,27 @@ export function Footer() {
   const isDark = mounted ? resolvedTheme === 'dark' : true
 
   return (
-    <footer 
-      className="border-t py-16 px-8 mt-20 transition-all"
-      style={{
-        backgroundColor: isDark ? '#1f2937' : '#f9fafb',
-        borderTop: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-        padding: '4rem 2rem',
-        marginTop: '5rem',
-        transition: 'all 0.3s ease'
-      }}
+    <footer
+      className={`border-t py-16 px-8 mt-20 transition-all duration-300 ${
+        isDark ? 'bg-gray-800 border-gray-600' : 'bg-gray-50 border-gray-200'
+      }`}
     >
-      <div 
-        className="container mx-auto"
-        style={{ maxWidth: '1200px', margin: '0 auto' }}
-      >
+      <div className="container mx-auto max-w-6xl">
         {/* Main Footer Content */}
-        <div 
-          className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12"
-          style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', 
-            gap: '3rem', 
-            marginBottom: '3rem' 
-          }}
-        >
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
           {/* Brand Section */}
           <div>
-            <div 
-              className="text-xl font-bold mb-4"
-              style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#06b6d4', marginBottom: '1rem' }}
-            >
+            <div className="text-xl font-bold mb-4 text-cyan-500">
               TariffEase
             </div>
-            <p 
-              className="leading-relaxed mb-6 transition-colors"
-              style={{ 
-                color: isDark ? '#9ca3af' : '#6b7280', 
-                lineHeight: '1.75', 
-                marginBottom: '1.5rem',
-                transition: 'color 0.3s ease'
-              }}
+            <p
+              className={`leading-relaxed mb-6 transition-colors duration-300 ${
+                isDark ? 'text-gray-400' : 'text-gray-500'
+              }`}
             >
               The most advanced tariff calculator for global trade professionals. Calculate duties, taxes, and fees with precision.
             </p>
-            <div 
-              className="flex gap-4"
-              style={{ display: 'flex', gap: '1rem' }}
-            >
+            <div className="flex gap-4">
               {[
                 { icon: Twitter, href: '#' },
                 { icon: Github, href: '#' },
@@ -70,32 +44,14 @@ export function Footer() {
               ].map((social, index) => {
                 const IconComponent = social.icon
                 return (
-                  <Link 
+                  <Link
                     key={index}
-                    href={social.href} 
-                    className="flex items-center justify-center rounded-lg transition-all"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '2.5rem',
-                      height: '2.5rem',
-                      borderRadius: '0.5rem',
-                      backgroundColor: isDark ? '#374151' : '#e5e7eb',
-                      color: isDark ? '#9ca3af' : '#6b7280',
-                      textDecoration: 'none',
-                      transition: 'all 0.3s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = '#06b6d4'
-                      e.currentTarget.style.color = '#ffffff'
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = isDark ? '#374151' : '#e5e7eb'
-                      e.currentTarget.style.color = isDark ? '#9ca3af' : '#6b7280'
-                    }}
+                    href={social.href}
+                    className={`flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-300 hover:bg-cyan-500 hover:text-white ${
+                      isDark ? 'bg-gray-600 text-gray-400' : 'bg-gray-200 text-gray-500'
+                    }`}
                   >
-                    <IconComponent style={{ width: '1.125rem', height: '1.125rem' }} />
+                    <IconComponent className="w-4.5 h-4.5" />
                   </Link>
                 )
               })}
@@ -104,32 +60,21 @@ export function Footer() {
 
           {/* Product Links */}
           <div>
-            <h3 
-              className="text-lg font-semibold mb-4 transition-colors"
-              style={{ 
-                fontSize: '1.125rem', 
-                fontWeight: '600', 
-                color: isDark ? '#ffffff' : '#1f2937', 
-                marginBottom: '1rem',
-                transition: 'color 0.3s ease'
-              }}
+            <h3
+              className={`text-lg font-semibold mb-4 transition-colors duration-300 ${
+                isDark ? 'text-white' : 'text-gray-900'
+              }`}
             >
               Product
             </h3>
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <ul className="space-y-2">
               {['Calculator', 'Dashboard', 'Analytics', 'API Access', 'Mobile App'].map((item) => (
                 <li key={item}>
-                  <Link 
-                    href="#" 
-                    className="text-sm transition-colors"
-                    style={{ 
-                      color: isDark ? '#9ca3af' : '#6b7280', 
-                      textDecoration: 'none', 
-                      fontSize: '0.875rem',
-                      transition: 'color 0.3s ease'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.color = '#06b6d4'}
-                    onMouseLeave={(e) => e.currentTarget.style.color = isDark ? '#9ca3af' : '#6b7280'}
+                  <Link
+                    href="#"
+                    className={`text-sm transition-colors duration-300 hover:text-cyan-500 ${
+                      isDark ? 'text-gray-400' : 'text-gray-500'
+                    }`}
                   >
                     {item}
                   </Link>
@@ -140,32 +85,21 @@ export function Footer() {
 
           {/* Resources */}
           <div>
-            <h3 
-              className="text-lg font-semibold mb-4 transition-colors"
-              style={{ 
-                fontSize: '1.125rem', 
-                fontWeight: '600', 
-                color: isDark ? '#ffffff' : '#1f2937', 
-                marginBottom: '1rem',
-                transition: 'color 0.3s ease'
-              }}
+            <h3
+              className={`text-lg font-semibold mb-4 transition-colors duration-300 ${
+                isDark ? 'text-white' : 'text-gray-900'
+              }`}
             >
               Resources
             </h3>
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <ul className="space-y-2">
               {['Documentation', 'Help Center', 'HS Code Database', 'Country Guides', 'Blog'].map((item) => (
                 <li key={item}>
-                  <Link 
-                    href="#" 
-                    className="text-sm transition-colors"
-                    style={{ 
-                      color: isDark ? '#9ca3af' : '#6b7280', 
-                      textDecoration: 'none', 
-                      fontSize: '0.875rem',
-                      transition: 'color 0.3s ease'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.color = '#06b6d4'}
-                    onMouseLeave={(e) => e.currentTarget.style.color = isDark ? '#9ca3af' : '#6b7280'}
+                  <Link
+                    href="#"
+                    className={`text-sm transition-colors duration-300 hover:text-cyan-500 ${
+                      isDark ? 'text-gray-400' : 'text-gray-500'
+                    }`}
                   >
                     {item}
                   </Link>
@@ -176,32 +110,21 @@ export function Footer() {
 
           {/* Company */}
           <div>
-            <h3 
-              className="text-lg font-semibold mb-4 transition-colors"
-              style={{ 
-                fontSize: '1.125rem', 
-                fontWeight: '600', 
-                color: isDark ? '#ffffff' : '#1f2937', 
-                marginBottom: '1rem',
-                transition: 'color 0.3s ease'
-              }}
+            <h3
+              className={`text-lg font-semibold mb-4 transition-colors duration-300 ${
+                isDark ? 'text-white' : 'text-gray-900'
+              }`}
             >
               Company
             </h3>
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <ul className="space-y-2">
               {['About Us', 'Careers', 'Contact', 'Privacy Policy', 'Terms of Service'].map((item) => (
                 <li key={item}>
-                  <Link 
-                    href="#" 
-                    className="text-sm transition-colors"
-                    style={{ 
-                      color: isDark ? '#9ca3af' : '#6b7280', 
-                      textDecoration: 'none', 
-                      fontSize: '0.875rem',
-                      transition: 'color 0.3s ease'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.color = '#06b6d4'}
-                    onMouseLeave={(e) => e.currentTarget.style.color = isDark ? '#9ca3af' : '#6b7280'}
+                  <Link
+                    href="#"
+                    className={`text-sm transition-colors duration-300 hover:text-cyan-500 ${
+                      isDark ? 'text-gray-400' : 'text-gray-500'
+                    }`}
                   >
                     {item}
                   </Link>
@@ -212,42 +135,24 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div 
-          className="border-t pt-8 flex flex-wrap justify-between items-center gap-4 transition-colors"
-          style={{
-            borderTop: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-            paddingTop: '2rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            transition: 'border-color 0.3s ease'
-          }}
+        <div
+          className={`border-t pt-8 flex flex-wrap justify-between items-center gap-4 transition-colors duration-300 ${
+            isDark ? 'border-gray-600' : 'border-gray-200'
+          }`}
         >
-          <p 
-            className="text-sm transition-colors"
-            style={{
-              color: isDark ? '#9ca3af' : '#6b7280',
-              fontSize: '0.875rem',
-              margin: 0,
-              transition: 'color 0.3s ease'
-            }}
+          <p
+            className={`text-sm transition-colors duration-300 ${
+              isDark ? 'text-gray-400' : 'text-gray-500'
+            }`}
           >
             © 2025 TariffEase. All rights reserved.
           </p>
-          <div 
-            className="flex items-center gap-2 text-sm transition-colors"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              color: isDark ? '#9ca3af' : '#6b7280',
-              fontSize: '0.875rem',
-              transition: 'color 0.3s ease'
-            }}
+          <div
+            className={`flex items-center gap-2 text-sm transition-colors duration-300 ${
+              isDark ? 'text-gray-400' : 'text-gray-500'
+            }`}
           >
-            <Globe style={{ width: '1rem', height: '1rem' }} />
+            <Globe className="w-4 h-4" />
             Made for global trade
           </div>
         </div>

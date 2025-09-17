@@ -26,17 +26,12 @@ export default function Dashboard() {
 
   if (!isLoaded || !isSignedIn) {
     return (
-      <div 
-        className="min-h-screen flex items-center justify-center"
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: isDark ? '#111827' : '#ffffff'
-        }}
+      <div
+        className={`min-h-screen flex items-center justify-center ${
+          isDark ? 'bg-gray-900' : 'bg-white'
+        }`}
       >
-        <div style={{ color: isDark ? '#ffffff' : '#1f2937' }}>Loading...</div>
+        <div className={isDark ? 'text-white' : 'text-gray-900'}>Loading...</div>
       </div>
     )
   }
@@ -127,82 +122,57 @@ export default function Dashboard() {
   ]
 
   return (
-    <div 
-      className="min-h-screen"
-      style={{
-        minHeight: '100vh',
-        backgroundColor: isDark ? '#111827' : '#ffffff',
-        transition: 'all 0.3s ease'
-      }}
+    <div
+      className={`min-h-screen transition-all duration-300 ${
+        isDark ? 'bg-gray-900' : 'bg-white'
+      }`}
     >
-      <div className="container mx-auto px-4 py-8" style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1rem' }}>
+      <div className="container mx-auto px-4 py-8 max-w-6xl">
         {/* Header */}
-        <div className="mb-8" style={{ marginBottom: '2rem' }}>
-          <h1 
-            className="text-4xl font-bold mb-2"
-            style={{ fontSize: '2.25rem', fontWeight: 'bold', color: '#06b6d4', marginBottom: '0.5rem' }}
-          >
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold mb-2 text-cyan-500">
             Welcome back, {user?.firstName || 'User'}!
           </h1>
-          <p style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>
+          <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>
             Here's your tariff calculation overview and recent activity
           </p>
         </div>
 
         {/* Stats Grid */}
-        <div 
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}
-        >
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {stats.map((stat, index) => {
             const IconComponent = stat.icon
             return (
-              <div 
+              <div
                 key={index}
-                className="p-6 rounded-lg border"
-                style={{
-                  backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                  padding: '1.5rem',
-                  borderRadius: '0.5rem',
-                  border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`
-                }}
+                className={`p-6 rounded-lg border ${
+                  isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+                }`}
               >
-                <div className="flex items-center justify-between mb-4" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                  <div 
-                    className="w-12 h-12 rounded-lg flex items-center justify-center"
-                    style={{
-                      width: '3rem',
-                      height: '3rem',
-                      backgroundColor: 'rgba(6, 182, 212, 0.1)',
-                      borderRadius: '0.5rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    <IconComponent style={{ width: '1.5rem', height: '1.5rem', color: '#06b6d4' }} />
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-cyan-500/10">
+                    <IconComponent className="w-6 h-6 text-cyan-500" />
                   </div>
-                  <div 
-                    className="text-sm font-medium"
-                    style={{ 
-                      fontSize: '0.875rem', 
-                      fontWeight: '500',
-                      color: stat.trend === 'up' ? '#10b981' : '#f59e0b'
-                    }}
+                  <div
+                    className={`text-sm font-medium ${
+                      stat.trend === 'up' ? 'text-emerald-500' : 'text-amber-500'
+                    }`}
                   >
                     {stat.change}
                   </div>
                 </div>
                 <div>
-                  <p 
-                    className="text-2xl font-bold"
-                    style={{ fontSize: '1.5rem', fontWeight: 'bold', color: isDark ? '#ffffff' : '#1f2937' }}
+                  <p
+                    className={`text-2xl font-bold ${
+                      isDark ? 'text-white' : 'text-gray-900'
+                    }`}
                   >
                     {stat.value}
                   </p>
-                  <p 
-                    className="text-sm"
-                    style={{ fontSize: '0.875rem', color: isDark ? '#9ca3af' : '#6b7280' }}
+                  <p
+                    className={`text-sm ${
+                      isDark ? 'text-gray-400' : 'text-gray-500'
+                    }`}
                   >
                     {stat.label}
                   </p>
@@ -213,79 +183,57 @@ export default function Dashboard() {
         </div>
 
         {/* Main Content Grid */}
-        <div 
-          className="grid grid-cols-1 lg:grid-cols-3 gap-8"
-          style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}
-        >
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:grid-cols-[2fr_1fr]">
           {/* Recent Activity */}
-          <div 
-            className="lg:col-span-2"
-            style={{ gridColumn: 'span 1' }}
-          >
-            <div 
-              className="rounded-lg border"
-              style={{
-                backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                borderRadius: '0.5rem',
-                border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`
-              }}
+          <div className="lg:col-span-1">
+            <div
+              className={`rounded-lg border ${
+                isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+              }`}
             >
-              <div 
-                className="p-6 border-b"
-                style={{ padding: '1.5rem', borderBottom: `1px solid ${isDark ? '#374151' : '#e5e7eb'}` }}
+              <div
+                className={`p-6 border-b ${
+                  isDark ? 'border-gray-600' : 'border-gray-200'
+                }`}
               >
-                <h2 
-                  className="text-xl font-semibold"
-                  style={{ fontSize: '1.25rem', fontWeight: '600', color: isDark ? '#ffffff' : '#1f2937' }}
+                <h2
+                  className={`text-xl font-semibold ${
+                    isDark ? 'text-white' : 'text-gray-900'
+                  }`}
                 >
                   Recent Activity
                 </h2>
               </div>
-              <div style={{ padding: '1.5rem' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="p-6">
+                <div className="flex flex-col gap-4">
                   {recentActivity.map((activity, index) => (
-                    <div 
+                    <div
                       key={index}
-                      className="flex items-center justify-between p-4 rounded-lg"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '1rem',
-                        backgroundColor: isDark ? '#374151' : '#f9fafb',
-                        borderRadius: '0.5rem'
-                      }}
+                      className={`flex items-center justify-between p-4 rounded-lg ${
+                        isDark ? 'bg-gray-600' : 'bg-gray-50'
+                      }`}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div 
-                          className="w-2 h-2 rounded-full"
-                          style={{
-                            width: '0.5rem',
-                            height: '0.5rem',
-                            borderRadius: '50%',
-                            backgroundColor: '#10b981'
-                          }}
-                        />
+                      <div className="flex items-center gap-3">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500" />
                         <div>
-                          <p 
-                            className="font-medium"
-                            style={{ fontWeight: '500', color: isDark ? '#ffffff' : '#1f2937' }}
+                          <p
+                            className={`font-medium ${
+                              isDark ? 'text-white' : 'text-gray-900'
+                            }`}
                           >
                             {activity.action}
                           </p>
-                          <p 
-                            className="text-sm"
-                            style={{ fontSize: '0.875rem', color: isDark ? '#9ca3af' : '#6b7280' }}
+                          <p
+                            className={`text-sm ${
+                              isDark ? 'text-gray-400' : 'text-gray-500'
+                            }`}
                           >
                             {activity.time}
                           </p>
                         </div>
                       </div>
                       {activity.amount && (
-                        <div 
-                          className="font-semibold"
-                          style={{ fontWeight: '600', color: '#10b981' }}
-                        >
+                        <div className="font-semibold text-emerald-500">
                           {activity.amount}
                         </div>
                       )}
@@ -298,73 +246,48 @@ export default function Dashboard() {
 
           {/* Quick Actions */}
           <div>
-            <div 
-              className="rounded-lg border"
-              style={{
-                backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                borderRadius: '0.5rem',
-                border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`
-              }}
+            <div
+              className={`rounded-lg border ${
+                isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+              }`}
             >
-              <div 
-                className="p-6 border-b"
-                style={{ padding: '1.5rem', borderBottom: `1px solid ${isDark ? '#374151' : '#e5e7eb'}` }}
+              <div
+                className={`p-6 border-b ${
+                  isDark ? 'border-gray-600' : 'border-gray-200'
+                }`}
               >
-                <h2 
-                  className="text-xl font-semibold"
-                  style={{ fontSize: '1.25rem', fontWeight: '600', color: isDark ? '#ffffff' : '#1f2937' }}
+                <h2
+                  className={`text-xl font-semibold ${
+                    isDark ? 'text-white' : 'text-gray-900'
+                  }`}
                 >
                   Quick Actions
                 </h2>
               </div>
-              <div style={{ padding: '1.5rem' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div className="p-6">
+                <div className="flex flex-col gap-3">
                   {quickActions.map((action, index) => {
                     const IconComponent = action.icon
                     return (
                       <button
                         key={index}
-                        className="flex items-center gap-3 p-3 rounded-lg w-full text-left transition-colors"
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.75rem',
-                          padding: '0.75rem',
-                          borderRadius: '0.5rem',
-                          width: '100%',
-                          textAlign: 'left',
-                          border: 'none',
-                          backgroundColor: 'transparent',
-                          cursor: 'pointer',
-                          transition: 'all 0.3s ease'
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDark ? '#374151' : '#f9fafb'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                        className={`flex items-center gap-3 p-3 rounded-lg w-full text-left transition-all duration-300 border-none bg-transparent cursor-pointer hover:${isDark ? 'bg-gray-600' : 'bg-gray-50'}`}
                       >
-                        <div 
-                          className="w-10 h-10 rounded-lg flex items-center justify-center"
-                          style={{
-                            width: '2.5rem',
-                            height: '2.5rem',
-                            backgroundColor: 'rgba(6, 182, 212, 0.1)',
-                            borderRadius: '0.5rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                          }}
-                        >
-                          <IconComponent style={{ width: '1.25rem', height: '1.25rem', color: '#06b6d4' }} />
+                        <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-cyan-500/10">
+                          <IconComponent className="w-5 h-5 text-cyan-500" />
                         </div>
                         <div>
-                          <p 
-                            className="font-medium"
-                            style={{ fontWeight: '500', color: isDark ? '#ffffff' : '#1f2937' }}
+                          <p
+                            className={`font-medium ${
+                              isDark ? 'text-white' : 'text-gray-900'
+                            }`}
                           >
                             {action.title}
                           </p>
-                          <p 
-                            className="text-sm"
-                            style={{ fontSize: '0.875rem', color: isDark ? '#9ca3af' : '#6b7280' }}
+                          <p
+                            className={`text-sm ${
+                              isDark ? 'text-gray-400' : 'text-gray-500'
+                            }`}
                           >
                             {action.description}
                           </p>
