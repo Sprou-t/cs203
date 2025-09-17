@@ -17,12 +17,25 @@ public interface HtsCodeRepository extends JpaRepository<HtsCode, Long> {
 
     List<HtsCode> findByHtsCode(String htsCode);
 
-    // For HTS suggestion system - direct string comparison 
-    @Query("SELECT h FROM HtsCode h " +
-           "WHERE LOWER(h.briefDescription) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "AND h.countryCode = :countryIso3 " +
-           "ORDER BY h.htsCode")
+    // For HTS suggestion system - PostgreSQL full-text search using GIN index
+    @Query(value = "SELECT h.* FROM hts_codes h " +
+           "WHERE to_tsvector('english', h.brief_description) @@ plainto_tsquery('english', :keyword) " +
+           "AND h.country_code = :countryIso3 " +
+           "ORDER BY ts_rank(to_tsvector('english', h.brief_description), plainto_tsquery('english', :keyword)) DESC, h.hts_code",
+           nativeQuery = true)
     List<HtsCode> findByBriefDescriptionContainingIgnoreCaseAndCountryCode(
+        @Param("keyword") String keyword,
+        @Param("countryIso3") String countryIso3
+    );
+
+    // Fallback method using LIKE search when full-text search returns no results
+    @Query(value = "SELECT h.* FROM hts_codes h " +
+           "WHERE LOWER(h.brief_description) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+           "AND h.country_code = :countryIso3 " +
+           "ORDER BY h.hts_code " +
+           "LIMIT 10",
+           nativeQuery = true)
+    List<HtsCode> findByBriefDescriptionLikeAndCountryCode(
         @Param("keyword") String keyword,
         @Param("countryIso3") String countryIso3
     );
