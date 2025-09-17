@@ -4,8 +4,11 @@ import app.features.tariffs.dto.CalculateTariffRequest;
 import app.features.tariffs.dto.CalculateTariffResponse;
 import app.features.tariffs.dto.HtsSuggestionRequest;
 import app.features.tariffs.dto.HtsSuggestionResponse;
+import app.features.tariffs.dto.HtsDetailsRequest;
+import app.features.tariffs.dto.HtsDetailsResponse;
 import app.features.tariffs.services.TariffCalculatorService;
 import app.features.tariffs.services.HtsSuggestionService;
+import app.features.tariffs.services.HtsDetailsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -19,10 +22,14 @@ public class TariffController {
 
     private final TariffCalculatorService tariffCalculatorService;
     private final HtsSuggestionService htsSuggestionService;
+    private final HtsDetailsService htsDetailsService;
 
-    public TariffController(TariffCalculatorService tariffCalculatorService, HtsSuggestionService htsSuggestionService) {
+    public TariffController(TariffCalculatorService tariffCalculatorService, 
+                           HtsSuggestionService htsSuggestionService,
+                           HtsDetailsService htsDetailsService) {
         this.tariffCalculatorService = tariffCalculatorService;
         this.htsSuggestionService = htsSuggestionService;
+        this.htsDetailsService = htsDetailsService;
     }
 
     @PostMapping("/calculate")
@@ -36,6 +43,13 @@ public class TariffController {
     @Operation(summary = "Get HTS code suggestions based on product details")
     public ResponseEntity<HtsSuggestionResponse> suggestHtsCodes(@Valid @RequestBody HtsSuggestionRequest request) {
         HtsSuggestionResponse resp = htsSuggestionService.suggestHtsCodes(request);
+        return ResponseEntity.ok(resp);
+    }
+
+    @PostMapping("/hts-details")
+    @Operation(summary = "Get HTS code details and form field requirements")
+    public ResponseEntity<HtsDetailsResponse> getHtsDetails(@Valid @RequestBody HtsDetailsRequest request) {
+        HtsDetailsResponse resp = htsDetailsService.getHtsDetails(request);
         return ResponseEntity.ok(resp);
     }
 }

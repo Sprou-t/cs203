@@ -65,6 +65,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html").permitAll()
                         .requestMatchers("/api/admin/hscode/*").permitAll()
                         .requestMatchers("/api/tariffs/**").permitAll()
+                        .requestMatchers("/api/countries/**").permitAll() // Allow countries endpoint
                         .anyRequest().authenticated());
                 
 
