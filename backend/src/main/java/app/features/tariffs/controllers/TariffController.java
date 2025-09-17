@@ -61,12 +61,4 @@ public class TariffController {
         return ResponseEntity.ok(resp);
     }
 
-    // Temporary endpoint to test fuzzy search limit - REMOVE IN PRODUCTION
-    @GetMapping("/test-fuzzy-limit/{countryCode}")
-    @Operation(summary = "Test endpoint to verify fuzzy search limit")
-    public ResponseEntity<String> testFuzzyLimit(@PathVariable String countryCode) {
-        var allHtsCodes = htsCodeRepository.findByCountryCodeWithLimit(countryCode, 100);
-        return ResponseEntity.ok("Fuzzy search retrieved: " + allHtsCodes.size() + " records (limit: 100)");
-    }
-
 }
