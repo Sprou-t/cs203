@@ -30,9 +30,9 @@ const dynamicTariffSchema = z.object({
     quantity: z.string().optional(),
     quantity2: z.string().optional(),
 
-    // Optional fields for better HTS suggestions
-    productName: z.string().optional(),
-    productDescription: z.string().optional(),
+    // Optional fields for better HTS suggestions (with length limits for performance)
+    productName: z.string().max(50, 'Product name too long (max 50 characters)').optional(),
+    productDescription: z.string().max(200, 'Product description too long (max 200 characters)').optional(),
 })
 
 type DynamicTariffForm = z.infer<typeof dynamicTariffSchema>
@@ -158,7 +158,7 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
     const exportCountry = watchedValues.exportCountry || ''
 
     // Countries state - loaded from API
-    const [countries, setCountries] = useState<Array<{value: string, label: string}>>([])
+    const [countries, setCountries] = useState<Array<{ value: string, label: string }>>([])
     const [isLoadingCountries, setIsLoadingCountries] = useState(false)
 
     // Load countries from backend API
@@ -170,26 +170,26 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`)
                 }
-                
+
                 const countriesData: CountryApiResponse[] = await response.json()
-                
-                // Transform to dropdown format
+
+                // Transform to dropdown format using backend ISO3 sorting
                 const formattedCountries = countriesData.map((country) => ({
                     value: country.iso3,
                     label: `${country.iso3} - ${country.name}`
                 }))
-                
+
                 setCountries(formattedCountries)
             } catch (error) {
                 console.error('Failed to fetch countries:', error)
-                // Fallback to basic countries if API fails
+                // Fallback to basic countries if API fails (sorted by ISO3)
                 setCountries([
-                    { value: 'USA', label: 'USA - United States' },
-                    { value: 'CHN', label: 'CHN - China' },
-                    { value: 'CAN', label: 'CAN - Canada' },
-                    { value: 'BRA', label: 'BRA - Brazil' },
-                    { value: 'DEU', label: 'DEU - Germany' },
                     { value: 'AFG', label: 'AFG - Afghanistan' },
+                    { value: 'BRA', label: 'BRA - Brazil' },
+                    { value: 'CAN', label: 'CAN - Canada' },
+                    { value: 'CHN', label: 'CHN - China' },
+                    { value: 'DEU', label: 'DEU - Germany' },
+                    { value: 'USA', label: 'USA - United States' },
                 ])
             } finally {
                 setIsLoadingCountries(false)
@@ -532,12 +532,20 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
                         <label style={labelStyle}>Product Name (Optional - helps with HTS suggestions)</label>
                         <input
                             {...register('productName')}
+                            maxLength={50}
                             style={{
                                 ...inputStyle,
                                 borderColor: errors.productName ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
                             }}
-                            placeholder="e.g., Wireless Bluetooth Headphones"
+                            placeholder="e.g., Wireless Bluetooth Headphones (max 50 chars)"
                         />
+                        <div style={{
+                            fontSize: '0.75rem',
+                            color: isDark ? '#9ca3af' : '#6b7280',
+                            marginTop: '0.25rem'
+                        }}>
+                            💡 Use 3-5 specific product words for best HTS suggestions (searches after 1 second pause)
+                        </div>
                     </div>
 
                     {/* HTS Code */}

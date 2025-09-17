@@ -28,7 +28,7 @@ public class HtsCode {
     private String briefDescription;
 
     @Column(name = "country_code", nullable = false, length = 3)
-    private String countryCode;
+    private String countryCode; // String to match "USA", "CHN", etc.
 
     @Column(name = "quantity_1_code", length = 10)
     private String quantity1Code;
