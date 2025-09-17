@@ -52,4 +52,5 @@ public class TariffController {
         HtsDetailsResponse resp = htsDetailsService.getHtsDetails(request);
         return ResponseEntity.ok(resp);
     }
+
 }
