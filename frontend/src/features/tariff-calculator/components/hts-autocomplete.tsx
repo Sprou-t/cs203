@@ -73,13 +73,16 @@ export function HtsAutocomplete({
         }
     }
 
-    // Debounced search when user types
+    // Debounced search when user types (1 second delay to prevent excessive API calls)
     useEffect(() => {
         const timer = setTimeout(() => {
             if (searchTerm && productName && destinationCountry && searchTerm !== value) {
-                searchHtsCodes()
+                // Only search if we have meaningful input
+                if (productName.trim().length >= 3) {
+                    searchHtsCodes()
+                }
             }
-        }, 300)
+        }, 1000) // Increased from 300ms to 1 second
 
         return () => clearTimeout(timer)
     }, [searchTerm, productName, productDescription, destinationCountry, originCountry, value])

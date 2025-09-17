@@ -13,20 +13,25 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.regex.Pattern;
 
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, timeout = 5) // 5 second timeout to prevent expensive queries
 public class HtsSuggestionService {
 
     private final HtsCodeRepository htsCodeRepository;
     private final HsCodeRepository hsCodeRepository;
     private final CountryRepository countryRepository;
 
+    // Performance limits for cost optimization
+    private static final int MAX_KEYWORDS = 5; // Limit database queries
+    private static final int MAX_INPUT_LENGTH = 50; // characters (reduced for performance)
+    private static final int FUZZY_SEARCH_LIMIT = 100; // Reduce from 1000
+    
     // Common stop words to exclude from keyword matching
     private static final Set<String> STOP_WORDS = Set.of(
         "the", "and", "or", "for", "of", "in", "on", "at", "to", "a", "an",
-        "with", "without", "by", "from", "not", "high", "quality", "good"
+        "with", "without", "by", "from", "not", "high", "quality", "good",
+        "premium", "best", "top", "excellent", "superior", "fine", "great"
     );
 
     public HtsSuggestionService(HtsCodeRepository htsCodeRepository,
@@ -73,10 +78,13 @@ public class HtsSuggestionService {
     private List<String> extractKeywords(String productName, String productDescription) {
         Set<String> keywords = new HashSet<>();
 
-        // Combine product name and description
-        String combined = (productName + " " + (productDescription != null ? productDescription : ""))
-            .toLowerCase()
-            .replaceAll("[^a-zA-Z\\s]", " "); // Remove special characters
+        // Combine product name and description with length limit
+        String combined = (productName + " " + (productDescription != null ? productDescription : ""));
+        if (combined.length() > MAX_INPUT_LENGTH) {
+            combined = combined.substring(0, MAX_INPUT_LENGTH);
+        }
+        
+        combined = combined.toLowerCase().replaceAll("[^a-zA-Z\\s]", " "); // Remove special characters
 
         // Split into words and filter
         String[] words = combined.split("\\s+");
@@ -84,10 +92,17 @@ public class HtsSuggestionService {
             word = word.trim();
             if (word.length() > 2 && !STOP_WORDS.contains(word)) {
                 keywords.add(word);
+                // Limit to maximum keywords for performance
+                if (keywords.size() >= MAX_KEYWORDS) {
+                    System.out.println("🔍 Keyword limit reached: " + MAX_KEYWORDS + " keywords extracted from input: " + productName);
+                    break;
+                }
             }
         }
-
-        return new ArrayList<>(keywords);
+        
+        List<String> result = new ArrayList<>(keywords);
+        System.out.println("🔍 Keywords extracted (" + result.size() + "/" + MAX_KEYWORDS + "): " + result);
+        return result;
     }
 
     private void findExactKeywordMatches(List<String> keywords, String countryIso3, Map<String, HtsSuggestion> suggestionMap) {
@@ -115,8 +130,11 @@ public class HtsSuggestionService {
     }
 
     private void findFuzzyMatches(List<String> keywords, String countryIso3, Map<String, HtsSuggestion> suggestionMap) {
-        // Get all HTS codes for the country and calculate similarity
-        List<HtsCode> allHtsCodes = htsCodeRepository.findByCountryCodeWithLimit(countryIso3, 1000);
+        // Get limited HTS codes for the country and calculate similarity (performance optimization)
+        List<HtsCode> allHtsCodes = htsCodeRepository.findByCountryCodeWithLimit(countryIso3, FUZZY_SEARCH_LIMIT);
+        
+        // Log the actual number retrieved for manual testing
+        System.out.println("🔍 FUZZY SEARCH: Retrieved " + allHtsCodes.size() + " HTS codes (limit: " + FUZZY_SEARCH_LIMIT + ") for country: " + countryIso3);
 
         for (HtsCode hts : allHtsCodes) {
             String key = hts.getHtsCode();

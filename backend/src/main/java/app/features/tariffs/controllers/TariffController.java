@@ -6,9 +6,14 @@ import app.features.tariffs.dto.HtsSuggestionRequest;
 import app.features.tariffs.dto.HtsSuggestionResponse;
 import app.features.tariffs.dto.HtsDetailsRequest;
 import app.features.tariffs.dto.HtsDetailsResponse;
+import app.features.tariffs.dto.HtsSuggestionRequest;
+import app.features.tariffs.dto.HtsSuggestionResponse;
+import app.features.tariffs.dto.HtsDetailsRequest;
+import app.features.tariffs.dto.HtsDetailsResponse;
 import app.features.tariffs.services.TariffCalculatorService;
 import app.features.tariffs.services.HtsSuggestionService;
 import app.features.tariffs.services.HtsDetailsService;
+import app.features.tariffs.repositories.HtsCodeRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -23,13 +28,16 @@ public class TariffController {
     private final TariffCalculatorService tariffCalculatorService;
     private final HtsSuggestionService htsSuggestionService;
     private final HtsDetailsService htsDetailsService;
+    private final HtsCodeRepository htsCodeRepository;
 
     public TariffController(TariffCalculatorService tariffCalculatorService, 
                            HtsSuggestionService htsSuggestionService,
-                           HtsDetailsService htsDetailsService) {
+                           HtsDetailsService htsDetailsService,
+                           HtsCodeRepository htsCodeRepository) {
         this.tariffCalculatorService = tariffCalculatorService;
         this.htsSuggestionService = htsSuggestionService;
         this.htsDetailsService = htsDetailsService;
+        this.htsCodeRepository = htsCodeRepository;
     }
 
     @PostMapping("/calculate")
@@ -52,4 +60,13 @@ public class TariffController {
         HtsDetailsResponse resp = htsDetailsService.getHtsDetails(request);
         return ResponseEntity.ok(resp);
     }
+
+    // Temporary endpoint to test fuzzy search limit - REMOVE IN PRODUCTION
+    @GetMapping("/test-fuzzy-limit/{countryCode}")
+    @Operation(summary = "Test endpoint to verify fuzzy search limit")
+    public ResponseEntity<String> testFuzzyLimit(@PathVariable String countryCode) {
+        var allHtsCodes = htsCodeRepository.findByCountryCodeWithLimit(countryCode, 100);
+        return ResponseEntity.ok("Fuzzy search retrieved: " + allHtsCodes.size() + " records (limit: 100)");
+    }
+
 }

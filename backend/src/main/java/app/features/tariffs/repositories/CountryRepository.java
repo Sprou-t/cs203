@@ -11,5 +11,7 @@ import java.util.Optional;
 @Repository
 public interface CountryRepository extends JpaRepository<Country, Long> {
     Optional<Country> findByIso3(String iso3);
-    List<Country> findAllByOrderByNameAsc();
+    
+    // Returns countries sorted alphabetically by ISO3 code
+    List<Country> findAllByOrderByIso3Asc();
 }

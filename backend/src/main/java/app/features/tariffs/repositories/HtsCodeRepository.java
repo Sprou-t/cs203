@@ -12,22 +12,23 @@ import java.util.Optional;
 
 @Repository
 public interface HtsCodeRepository extends JpaRepository<HtsCode, Long> {
+    // For exact HTS lookup (used in calculations) - direct string comparison
     Optional<HtsCode> findByHtsCodeAndCountryCode(String htsCode, String countryCode);
 
     List<HtsCode> findByHtsCode(String htsCode);
 
-    // For HTS suggestion system
-    @Query("SELECT h FROM HtsCode h JOIN Country c ON h.countryCode = c.iso3 " +
+    // For HTS suggestion system - direct string comparison 
+    @Query("SELECT h FROM HtsCode h " +
            "WHERE LOWER(h.briefDescription) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "AND c.iso3 = :countryIso3 " +
+           "AND h.countryCode = :countryIso3 " +
            "ORDER BY h.htsCode")
     List<HtsCode> findByBriefDescriptionContainingIgnoreCaseAndCountryCode(
         @Param("keyword") String keyword,
         @Param("countryIso3") String countryIso3
     );
 
-    @Query(value = "SELECT h.* FROM hts_codes h JOIN countries c ON h.country_code = c.iso3 " +
-           "WHERE c.iso3 = :countryIso3 " +
+    @Query(value = "SELECT h.* FROM hts_codes h " +
+           "WHERE h.country_code = :countryIso3 " +
            "ORDER BY h.hts_code " +
            "LIMIT :limit", nativeQuery = true)
     List<HtsCode> findByCountryCodeWithLimit(
@@ -35,9 +36,9 @@ public interface HtsCodeRepository extends JpaRepository<HtsCode, Long> {
         @Param("limit") int limit
     );
 
-    @Query(value = "SELECT h.* FROM hts_codes h JOIN countries c ON h.country_code = c.iso3 " +
+    @Query(value = "SELECT h.* FROM hts_codes h " +
            "WHERE h.hts_code LIKE CONCAT(:prefix, '%') " +
-           "AND c.iso3 = :countryIso3 " +
+           "AND h.country_code = :countryIso3 " +
            "ORDER BY h.hts_code " +
            "LIMIT 10", nativeQuery = true)
     List<HtsCode> findByHtsCodeStartingWithAndCountryCode(

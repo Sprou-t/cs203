@@ -8,10 +8,11 @@ import jakarta.validation.constraints.Max;
 public class HtsSuggestionRequest {
 
     @NotBlank(message = "Product name is required")
-    @Size(max = 255, message = "Product name must not exceed 255 characters")
+    @Size(max = 50, message = "Product name must not exceed 50 characters")
     private String productName;
 
-    @Size(max = 1000, message = "Product description must not exceed 1000 characters")
+    // Optional - frontend may not provide this
+    @Size(max = 200, message = "Product description must not exceed 200 characters")
     private String productDescription;
 
     @NotBlank(message = "Destination country is required")

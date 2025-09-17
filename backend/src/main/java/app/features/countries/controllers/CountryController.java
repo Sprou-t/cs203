@@ -22,6 +22,6 @@ public class CountryController {
 
     @GetMapping
     public List<Country> getAllCountries() {
-        return countryRepository.findAllByOrderByNameAsc();
+        return countryRepository.findAllByOrderByIso3Asc();
     }
 }
