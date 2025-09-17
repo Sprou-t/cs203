@@ -40,16 +40,11 @@ export default function IntegratedCalculatorPage() {
     if (!isLoaded) {
         return (
             <div
-                className="flex items-center justify-center min-h-screen"
-                style={{
-                    minHeight: '100vh',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: isDark ? '#111827' : '#ffffff'
-                }}
+                className={`flex items-center justify-center min-h-screen ${
+                    isDark ? 'bg-gray-900' : 'bg-white'
+                }`}
             >
-                <div style={{ color: isDark ? '#ffffff' : '#1f2937' }}>Loading...</div>
+                <div className={isDark ? 'text-white' : 'text-gray-900'}>Loading...</div>
             </div>
         )
     }
@@ -121,75 +116,55 @@ export default function IntegratedCalculatorPage() {
 
     return (
         <div
-            className="min-h-screen"
-            style={{
-                minHeight: '100vh',
-                backgroundColor: isDark ? '#111827' : '#f9fafb',
-                transition: 'all 0.3s ease'
-            }}
+            className={`min-h-screen transition-all duration-300 ${
+                isDark ? 'bg-gray-900' : 'bg-gray-50'
+            }`}
         >
-            <div className="container px-4 py-8 mx-auto" style={{ maxWidth: '1000px', margin: '0 auto', padding: '2rem 1rem' }}>
+            <div className="container px-4 py-8 mx-auto max-w-4xl">
 
                 {/* Header */}
-                <div className="mb-8" style={{ marginBottom: '2rem', textAlign: 'center' }}>
-                    <h1
-                        className="mb-2 text-4xl font-bold"
-                        style={{ fontSize: '2.5rem', fontWeight: 'bold', color: '#06b6d4', marginBottom: '0.5rem' }}
-                    >
+                <div className="mb-8 text-center">
+                    <h1 className="mb-2 text-4xl font-bold text-cyan-500">
                         Smart Tariff Calculator
                     </h1>
-                    <p style={{
-                        color: isDark ? '#9ca3af' : '#6b7280',
-                        fontSize: '1.125rem',
-                        maxWidth: '600px',
-                        margin: '0 auto'
-                    }}>
+                    <p className={`text-lg max-w-2xl mx-auto ${
+                        isDark ? 'text-gray-400' : 'text-gray-500'
+                    }`}>
                         Calculate import duties and fees for your international shipments with our intelligent form that adapts to your product type
                     </p>
                 </div>
 
                 {/* Progress Steps */}
-                <div className="mb-8" style={{ marginBottom: '2rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                <div className="mb-8">
+                    <div className="flex items-center justify-center gap-4 flex-wrap">
                         {steps.map((step, index) => (
-                            <div key={step.number} style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                            <div key={step.number} className="flex items-center gap-4">
+                                <div className="flex items-center gap-3">
                                     <div
-                                        style={{
-                                            width: '3rem',
-                                            height: '3rem',
-                                            borderRadius: '50%',
-                                            backgroundColor: step.completed ? '#10b981' : (currentStep === step.number ? '#06b6d4' : (isDark ? '#374151' : '#e5e7eb')),
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            color: step.completed || currentStep === step.number ? '#ffffff' : (isDark ? '#9ca3af' : '#6b7280'),
-                                            fontSize: '0.875rem',
-                                            fontWeight: '600',
-                                            transition: 'all 0.3s ease'
-                                        }}
+                                        className={`w-12 h-12 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ${
+                                            step.completed ? 'bg-emerald-500 text-white' :
+                                            currentStep === step.number ? 'bg-cyan-500 text-white' :
+                                            isDark ? 'bg-gray-600 text-gray-400' : 'bg-gray-200 text-gray-500'
+                                        }`}
                                     >
                                         {step.completed ? (
-                                            <CheckCircle style={{ width: '1.5rem', height: '1.5rem' }} />
+                                            <CheckCircle className="w-6 h-6" />
                                         ) : (
-                                            <step.icon style={{ width: '1.5rem', height: '1.5rem' }} />
+                                            <step.icon className="w-6 h-6" />
                                         )}
                                     </div>
-                                    <div style={{ textAlign: 'left' }}>
+                                    <div className="text-left">
                                         <div
-                                            style={{
-                                                fontSize: '0.875rem',
-                                                fontWeight: '600',
-                                                color: step.completed || currentStep === step.number ? '#06b6d4' : (isDark ? '#9ca3af' : '#6b7280')
-                                            }}
+                                            className={`text-sm font-semibold ${
+                                                step.completed || currentStep === step.number ? 'text-cyan-500' :
+                                                isDark ? 'text-gray-400' : 'text-gray-500'
+                                            }`}
                                         >
                                             {step.title}
                                         </div>
-                                        <div style={{
-                                            fontSize: '0.75rem',
-                                            color: isDark ? '#6b7280' : '#9ca3af',
-                                            marginTop: '0.125rem'
-                                        }}>
+                                        <div className={`text-xs mt-0.5 ${
+                                            isDark ? 'text-gray-500' : 'text-gray-400'
+                                        }`}>
                                             {step.number === 1 && 'HTS code, countries, value, quantities'}
                                             {step.number === 2 && 'Shipping method, incoterms'}
                                             {step.number === 3 && 'Import duty & fee breakdown'}
@@ -198,12 +173,9 @@ export default function IntegratedCalculatorPage() {
                                 </div>
                                 {index < steps.length - 1 && (
                                     <ArrowRight
-                                        style={{
-                                            width: '1.25rem',
-                                            height: '1.25rem',
-                                            color: isDark ? '#374151' : '#d1d5db',
-                                            flexShrink: 0
-                                        }}
+                                        className={`w-5 h-5 flex-shrink-0 ${
+                                            isDark ? 'text-gray-600' : 'text-gray-300'
+                                        }`}
                                     />
                                 )}
                             </div>
@@ -214,13 +186,9 @@ export default function IntegratedCalculatorPage() {
                 {/* Form Content */}
                 <div>
                     {currentStep === 1 && (
-                        <div style={{
-                            backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                            borderRadius: '1rem',
-                            padding: '0.5rem',
-                            border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-                            boxShadow: '0 4px 6px rgba(0, 0, 0, 0.05)'
-                        }}>
+                        <div className={`rounded-2xl p-2 border shadow-sm ${
+                            isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+                        }`}>
                             <DynamicTariffForm
                                 onSubmit={handleDynamicFormSubmit}
                                 initialData={dynamicFormData || {}}
@@ -229,13 +197,9 @@ export default function IntegratedCalculatorPage() {
                     )}
 
                     {currentStep === 2 && (
-                        <div style={{
-                            backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                            borderRadius: '1rem',
-                            padding: '1.5rem',
-                            border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-                            boxShadow: '0 4px 6px rgba(0, 0, 0, 0.05)'
-                        }}>
+                        <div className={`rounded-2xl p-6 border shadow-sm ${
+                            isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+                        }`}>
                             <ShippingInfoFormComponent
                                 onSubmit={handleShippingInfoSubmit}
                                 onBack={handleBackToDynamicForm}
@@ -248,54 +212,34 @@ export default function IntegratedCalculatorPage() {
                 {/* Loading / Error */}
                 {(loading || error || fieldErrors) && (
                     <div
-                        className="p-4 mt-6 rounded-lg"
-                        style={{
-                            marginTop: '1.5rem',
-                            padding: '1rem',
-                            borderRadius: '0.75rem',
-                            backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                            border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-                            boxShadow: '0 2px 4px rgba(0, 0, 0, 0.05)'
-                        }}
+                        className={`p-4 mt-6 rounded-xl border shadow-sm ${
+                            isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+                        }`}
                     >
                         {loading && (
-                            <div style={{
-                                color: isDark ? '#ffffff' : '#1f2937',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.75rem'
-                            }}>
-                                <div style={{
-                                    width: '1.25rem',
-                                    height: '1.25rem',
-                                    border: '2px solid',
-                                    borderColor: '#06b6d4',
-                                    borderTopColor: 'transparent',
-                                    borderRadius: '50%',
-                                    animation: 'spin 1s linear infinite'
-                                }} />
+                            <div className={`flex items-center gap-3 ${
+                                isDark ? 'text-white' : 'text-gray-900'
+                            }`}>
+                                <div className="w-5 h-5 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
                                 Calculating tariff with optimal duty selection...
                             </div>
                         )}
                         {error && (
-                            <div style={{
-                                color: '#ef4444',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.5rem'
-                            }}>
-                                <span style={{
-                                    fontSize: '1.25rem'
-                                }}>⚠️</span>
+                            <div className="flex items-center gap-2 text-red-500">
+                                <span className="text-xl">⚠️</span>
                                 {error}
                             </div>
                         )}
                         {fieldErrors && (
-                            <div style={{ marginTop: '0.5rem' }}>
-                                <div style={{ color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 600 }}>Validation errors:</div>
-                                <ul style={{ marginTop: '0.5rem', paddingLeft: '1rem', color: isDark ? '#fca5a5' : '#b91c1c' }}>
+                            <div className="mt-2">
+                                <div className={`font-semibold ${
+                                    isDark ? 'text-red-300' : 'text-red-700'
+                                }`}>Validation errors:</div>
+                                <ul className={`mt-2 pl-4 ${
+                                    isDark ? 'text-red-300' : 'text-red-700'
+                                }`}>
                                     {Object.entries(fieldErrors).map(([field, msg]) => (
-                                        <li key={field} style={{ marginBottom: '0.25rem' }}>
+                                        <li key={field} className="mb-1">
                                             <strong>{field}</strong>: {msg}
                                         </li>
                                     ))}
@@ -308,63 +252,67 @@ export default function IntegratedCalculatorPage() {
                 {/* Product Summary (if dynamic form completed) */}
                 {dynamicFormData && currentStep >= 2 && (
                     <div
-                        className="p-4 mt-8 border rounded-lg"
-                        style={{
-                            marginTop: '1.5rem',
-                            padding: '1.5rem',
-                            borderRadius: '0.75rem',
-                            border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-                            backgroundColor: isDark ? '#374151' : '#f8fafc'
-                        }}
+                        className={`p-6 mt-6 border rounded-xl ${
+                            isDark ? 'bg-gray-600 border-gray-600' : 'bg-slate-50 border-gray-200'
+                        }`}
                     >
                         <h3
-                            style={{
-                                fontSize: '1.125rem',
-                                fontWeight: '600',
-                                color: isDark ? '#ffffff' : '#1f2937',
-                                marginBottom: '1rem',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.5rem'
-                            }}
+                            className={`text-lg font-semibold mb-4 flex items-center gap-2 ${
+                                isDark ? 'text-white' : 'text-gray-900'
+                            }`}
                         >
-                            <Calculator style={{ width: '1.25rem', height: '1.25rem', color: '#06b6d4' }} />
+                            <Calculator className="w-5 h-5 text-cyan-500" />
                             Product Summary
                         </h3>
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                            gap: '1rem',
-                            fontSize: '0.875rem'
-                        }}>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 text-sm">
                             <div>
-                                <span style={{ color: isDark ? '#9ca3af' : '#6b7280', fontWeight: '500' }}>Product:</span>
-                                <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontWeight: '600' }}>
+                                <span className={`font-medium ${
+                                    isDark ? 'text-gray-400' : 'text-gray-500'
+                                }`}>Product:</span>
+                                <div className={`font-semibold ${
+                                    isDark ? 'text-white' : 'text-gray-900'
+                                }`}>
                                     {dynamicFormData.productName || 'Not specified'}
                                 </div>
                             </div>
                             <div>
-                                <span style={{ color: isDark ? '#9ca3af' : '#6b7280', fontWeight: '500' }}>Trade Route:</span>
-                                <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontWeight: '600' }}>
+                                <span className={`font-medium ${
+                                    isDark ? 'text-gray-400' : 'text-gray-500'
+                                }`}>Trade Route:</span>
+                                <div className={`font-semibold ${
+                                    isDark ? 'text-white' : 'text-gray-900'
+                                }`}>
                                     {dynamicFormData.exportCountry} → {dynamicFormData.importCountry}
                                 </div>
                             </div>
                             <div>
-                                <span style={{ color: isDark ? '#9ca3af' : '#6b7280', fontWeight: '500' }}>HTS Code:</span>
-                                <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontWeight: '600' }}>
+                                <span className={`font-medium ${
+                                    isDark ? 'text-gray-400' : 'text-gray-500'
+                                }`}>HTS Code:</span>
+                                <div className={`font-semibold ${
+                                    isDark ? 'text-white' : 'text-gray-900'
+                                }`}>
                                     {dynamicFormData.htsCode}
                                 </div>
                             </div>
                             <div>
-                                <span style={{ color: isDark ? '#9ca3af' : '#6b7280', fontWeight: '500' }}>Customs Value:</span>
-                                <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontWeight: '600' }}>
+                                <span className={`font-medium ${
+                                    isDark ? 'text-gray-400' : 'text-gray-500'
+                                }`}>Customs Value:</span>
+                                <div className={`font-semibold ${
+                                    isDark ? 'text-white' : 'text-gray-900'
+                                }`}>
                                     ${parseFloat(dynamicFormData.customsValue).toLocaleString()}
                                 </div>
                             </div>
                             {dynamicFormData.quantity && (
                                 <div>
-                                    <span style={{ color: isDark ? '#9ca3af' : '#6b7280', fontWeight: '500' }}>Quantity:</span>
-                                    <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontWeight: '600' }}>
+                                    <span className={`font-medium ${
+                                        isDark ? 'text-gray-400' : 'text-gray-500'
+                                    }`}>Quantity:</span>
+                                    <div className={`font-semibold ${
+                                        isDark ? 'text-white' : 'text-gray-900'
+                                    }`}>
                                         {dynamicFormData.quantity} {dynamicFormData.quantity2 ? `+ ${dynamicFormData.quantity2}` : ''}
                                     </div>
                                 </div>
@@ -376,116 +324,106 @@ export default function IntegratedCalculatorPage() {
                 {/* Result */}
                 {result && currentStep === 3 && (
                     <div
-                        className="p-6 mt-8 border rounded-lg"
-                        style={{
-                            marginTop: '2rem',
-                            padding: '2rem',
-                            borderRadius: '1rem',
-                            border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-                            backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                            boxShadow: '0 4px 6px rgba(0, 0, 0, 0.07)'
-                        }}
+                        className={`p-8 mt-8 border rounded-2xl shadow-md ${
+                            isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+                        }`}
                     >
                         <h3
-                            style={{
-                                fontSize: '1.5rem',
-                                fontWeight: 700,
-                                color: isDark ? '#ffffff' : '#111827',
-                                marginBottom: '1.5rem',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.75rem'
-                            }}
+                            className={`text-2xl font-bold mb-6 flex items-center gap-3 ${
+                                isDark ? 'text-white' : 'text-gray-900'
+                            }`}
                         >
-                            <CheckCircle style={{ width: '1.75rem', height: '1.75rem', color: '#10b981' }} />
+                            <CheckCircle className="w-7 h-7 text-emerald-500" />
                             Tariff Calculation Result
                         </h3>
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-                            gap: '1rem',
-                            marginBottom: '1.5rem'
-                        }}>
-                            <div style={{
-                                padding: '1rem',
-                                backgroundColor: isDark ? '#374151' : '#f8fafc',
-                                borderRadius: '0.5rem'
-                            }}>
-                                <div style={{ color: isDark ? '#9ca3af' : '#6b7280', fontSize: '0.875rem', marginBottom: '0.25rem' }}>HTS Code</div>
-                                <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontWeight: '600' }}>{result.htsCode}</div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                            <div className={`p-4 rounded-lg ${
+                                isDark ? 'bg-gray-600' : 'bg-slate-50'
+                            }`}>
+                                <div className={`text-sm mb-1 ${
+                                    isDark ? 'text-gray-400' : 'text-gray-500'
+                                }`}>HTS Code</div>
+                                <div className={`font-semibold ${
+                                    isDark ? 'text-white' : 'text-gray-900'
+                                }`}>{result.htsCode}</div>
                             </div>
-                            <div style={{
-                                padding: '1rem',
-                                backgroundColor: isDark ? '#374151' : '#f8fafc',
-                                borderRadius: '0.5rem'
-                            }}>
-                                <div style={{ color: isDark ? '#9ca3af' : '#6b7280', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Agreement</div>
-                                <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontWeight: '600' }}>{result.agreement}</div>
+                            <div className={`p-4 rounded-lg ${
+                                isDark ? 'bg-gray-600' : 'bg-slate-50'
+                            }`}>
+                                <div className={`text-sm mb-1 ${
+                                    isDark ? 'text-gray-400' : 'text-gray-500'
+                                }`}>Agreement</div>
+                                <div className={`font-semibold ${
+                                    isDark ? 'text-white' : 'text-gray-900'
+                                }`}>{result.agreement}</div>
                             </div>
-                            <div style={{
-                                padding: '1rem',
-                                backgroundColor: isDark ? '#374151' : '#f8fafc',
-                                borderRadius: '0.5rem'
-                            }}>
-                                <div style={{ color: isDark ? '#9ca3af' : '#6b7280', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Rate Type</div>
-                                <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontWeight: '600' }}>{result.rateTypeCode}</div>
+                            <div className={`p-4 rounded-lg ${
+                                isDark ? 'bg-gray-600' : 'bg-slate-50'
+                            }`}>
+                                <div className={`text-sm mb-1 ${
+                                    isDark ? 'text-gray-400' : 'text-gray-500'
+                                }`}>Rate Type</div>
+                                <div className={`font-semibold ${
+                                    isDark ? 'text-white' : 'text-gray-900'
+                                }`}>{result.rateTypeCode}</div>
                             </div>
-                            <div style={{
-                                padding: '1rem',
-                                backgroundColor: isDark ? '#374151' : '#f8fafc',
-                                borderRadius: '0.5rem'
-                            }}>
-                                <div style={{ color: isDark ? '#9ca3af' : '#6b7280', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Customs Value</div>
-                                <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontWeight: '600' }}>
+                            <div className={`p-4 rounded-lg ${
+                                isDark ? 'bg-gray-600' : 'bg-slate-50'
+                            }`}>
+                                <div className={`text-sm mb-1 ${
+                                    isDark ? 'text-gray-400' : 'text-gray-500'
+                                }`}>Customs Value</div>
+                                <div className={`font-semibold ${
+                                    isDark ? 'text-white' : 'text-gray-900'
+                                }`}>
                                     ${typeof result.customsValue === 'number' ? result.customsValue.toFixed(2) : result.customsValue}
                                 </div>
                             </div>
                         </div>
 
                         {/* Duty Breakdown */}
-                        <div style={{
-                            padding: '1.5rem',
-                            backgroundColor: isDark ? '#065f46' : '#ecfdf5',
-                            borderRadius: '0.75rem',
-                            border: `1px solid ${isDark ? '#047857' : '#10b981'}`
-                        }}>
-                            <h4 style={{
-                                fontSize: '1.125rem',
-                                fontWeight: '600',
-                                color: isDark ? '#d1fae5' : '#047857',
-                                marginBottom: '1rem'
-                            }}>
+                        <div className={`p-6 rounded-xl border ${
+                            isDark ? 'bg-emerald-900 border-emerald-700' : 'bg-emerald-50 border-emerald-400'
+                        }`}>
+                            <h4 className={`text-lg font-semibold mb-4 ${
+                                isDark ? 'text-emerald-200' : 'text-emerald-700'
+                            }`}>
                                 Duty Breakdown
                             </h4>
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                                gap: '0.75rem'
-                            }}>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                 <div>
-                                    <span style={{ color: isDark ? '#a7f3d0' : '#059669', fontSize: '0.875rem' }}>Ad Valorem:</span>
-                                    <div style={{ color: isDark ? '#ffffff' : '#047857', fontWeight: '600' }}>{result.adValPortion}</div>
+                                    <span className={`text-sm ${
+                                        isDark ? 'text-emerald-300' : 'text-emerald-600'
+                                    }`}>Ad Valorem:</span>
+                                    <div className={`font-semibold ${
+                                        isDark ? 'text-white' : 'text-emerald-700'
+                                    }`}>{result.adValPortion}</div>
                                 </div>
                                 <div>
-                                    <span style={{ color: isDark ? '#a7f3d0' : '#059669', fontSize: '0.875rem' }}>Specific:</span>
-                                    <div style={{ color: isDark ? '#ffffff' : '#047857', fontWeight: '600' }}>{result.specificPortion}</div>
+                                    <span className={`text-sm ${
+                                        isDark ? 'text-emerald-300' : 'text-emerald-600'
+                                    }`}>Specific:</span>
+                                    <div className={`font-semibold ${
+                                        isDark ? 'text-white' : 'text-emerald-700'
+                                    }`}>{result.specificPortion}</div>
                                 </div>
                                 <div>
-                                    <span style={{ color: isDark ? '#a7f3d0' : '#059669', fontSize: '0.875rem' }}>MPF:</span>
-                                    <div style={{ color: isDark ? '#ffffff' : '#047857', fontWeight: '600' }}>{result.mpfPortion}</div>
+                                    <span className={`text-sm ${
+                                        isDark ? 'text-emerald-300' : 'text-emerald-600'
+                                    }`}>MPF:</span>
+                                    <div className={`font-semibold ${
+                                        isDark ? 'text-white' : 'text-emerald-700'
+                                    }`}>{result.mpfPortion}</div>
                                 </div>
-                                <div style={{
-                                    padding: '0.75rem',
-                                    backgroundColor: isDark ? '#047857' : '#ffffff',
-                                    borderRadius: '0.5rem',
-                                    border: `1px solid ${isDark ? '#10b981' : '#047857'}`
-                                }}>
-                                    <span style={{ color: isDark ? '#a7f3d0' : '#047857', fontSize: '0.875rem', fontWeight: '600' }}>Total Duty:</span>
-                                    <div style={{
-                                        color: isDark ? '#ffffff' : '#047857',
-                                        fontWeight: '700',
-                                        fontSize: '1.25rem'
-                                    }}>
+                                <div className={`p-3 rounded-lg border ${
+                                    isDark ? 'bg-emerald-700 border-emerald-400' : 'bg-white border-emerald-700'
+                                }`}>
+                                    <span className={`text-sm font-semibold ${
+                                        isDark ? 'text-emerald-300' : 'text-emerald-700'
+                                    }`}>Total Duty:</span>
+                                    <div className={`text-xl font-bold ${
+                                        isDark ? 'text-white' : 'text-emerald-700'
+                                    }`}>
                                         {result.totalDuty}
                                     </div>
                                 </div>
@@ -495,12 +433,6 @@ export default function IntegratedCalculatorPage() {
                 )}
             </div>
 
-            {/* CSS for spinner animation */}
-            <style jsx>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
         </div>
     )
 }

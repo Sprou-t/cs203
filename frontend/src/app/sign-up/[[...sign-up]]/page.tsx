@@ -26,35 +26,21 @@ export default function SignUpPage() {
 
   if (isLoaded && isSignedIn) {
     return (
-      <div 
-        className="min-h-screen flex items-center justify-center p-8"
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '2rem',
-          backgroundColor: isDark ? '#111827' : '#ffffff',
-          transition: 'all 0.3s ease'
-        }}
+      <div
+        className={`min-h-screen flex items-center justify-center p-8 transition-all duration-300 ${
+          isDark ? 'bg-gray-900' : 'bg-white'
+        }`}
       >
-        <div style={{ color: isDark ? '#ffffff' : '#1f2937' }}>Redirecting to dashboard...</div>
+        <div className={isDark ? 'text-white' : 'text-gray-900'}>Redirecting to dashboard...</div>
       </div>
     )
   }
 
   return (
-    <div 
-      className="min-h-screen flex items-center justify-center p-8"
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem',
-        backgroundColor: isDark ? '#111827' : '#ffffff',
-        transition: 'all 0.3s ease'
-      }}
+    <div
+      className={`min-h-screen flex items-center justify-center p-8 transition-all duration-300 ${
+        isDark ? 'bg-gray-900' : 'bg-white'
+      }`}
     >
       <ThemeAwareAuth type="signup" />
     </div>

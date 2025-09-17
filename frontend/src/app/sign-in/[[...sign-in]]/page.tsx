@@ -36,33 +36,16 @@ export default function SignInPage() {
   // Show redirecting message if user is signed in
   if (isLoaded && isSignedIn) {
     return (
-      <div 
-        className="min-h-screen flex items-center justify-center p-8"
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '2rem',
-          backgroundColor: isDark ? '#111827' : '#ffffff',
-          transition: 'all 0.3s ease'
-        }}
+      <div
+        className={`min-h-screen flex items-center justify-center p-8 transition-all duration-300 ${
+          isDark ? 'bg-gray-900' : 'bg-white'
+        }`}
       >
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ color: isDark ? '#ffffff' : '#1f2937', fontSize: '1.125rem', marginBottom: '1rem' }}>
+        <div className="text-center">
+          <div className={`text-lg mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>
             Redirecting to dashboard...
           </div>
-          <div 
-            style={{
-              width: '2rem',
-              height: '2rem',
-              border: '3px solid #374151',
-              borderTop: '3px solid #06b6d4',
-              borderRadius: '50%',
-              animation: 'spin 1s linear infinite',
-              margin: '0 auto'
-            }}
-          />
+          <div className="w-8 h-8 border-4 border-gray-600 border-t-cyan-500 rounded-full animate-spin mx-auto" />
         </div>
       </div>
     )
@@ -70,17 +53,10 @@ export default function SignInPage() {
 
   // Show sign-in form if not signed in
   return (
-    <div 
-      className="min-h-screen flex items-center justify-center p-8"
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem',
-        backgroundColor: isDark ? '#111827' : '#ffffff',
-        transition: 'all 0.3s ease'
-      }}
+    <div
+      className={`min-h-screen flex items-center justify-center p-8 transition-all duration-300 ${
+        isDark ? 'bg-gray-900' : 'bg-white'
+      }`}
     >
       <ThemeAwareAuth type="signin" />
     </div>

@@ -130,47 +130,22 @@ export function HtsAutocomplete({
         inputRef.current?.focus()
     }
 
-    const inputStyle = {
-        width: '100%',
-        padding: '0.75rem',
-        paddingRight: '5rem',
-        borderRadius: '0.5rem',
-        border: `1px solid ${error ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}`,
-        backgroundColor: isDark ? '#1f2937' : '#ffffff',
-        color: isDark ? '#ffffff' : '#1f2937',
-        fontSize: '0.875rem',
-        transition: 'all 0.3s ease',
-        outline: 'none',
-        boxSizing: 'border-box' as const
-    }
+    // Tailwind classes
+    const inputClasses = `w-full px-3 pr-20 py-3 text-sm rounded-lg border transition-all duration-300 outline-none focus:border-cyan-500 ${
+        error
+            ? 'border-red-500'
+            : isDark
+            ? 'bg-gray-800 border-gray-600 text-white'
+            : 'bg-white border-gray-300 text-gray-900'
+    }`
 
-    const dropdownStyle = {
-        position: 'absolute' as const,
-        top: '100%',
-        left: 0,
-        right: 0,
-        backgroundColor: isDark ? '#1f2937' : '#ffffff',
-        border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
-        borderRadius: '0.5rem',
-        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-        zIndex: 50,
-        maxHeight: '300px',
-        overflowY: 'auto' as const
-    }
-
-    const suggestionStyle = (isHovered: boolean) => ({
-        padding: '0.75rem',
-        borderBottom: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-        cursor: 'pointer',
-        backgroundColor: isHovered
-            ? (isDark ? '#374151' : '#f3f4f6')
-            : 'transparent',
-        transition: 'background-color 0.2s ease'
-    })
+    const dropdownClasses = `absolute top-full left-0 right-0 z-50 max-h-80 overflow-y-auto rounded-lg border shadow-lg ${
+        isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-300'
+    }`
 
     return (
-        <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
-            <div style={{ position: 'relative' }}>
+        <div ref={dropdownRef} className="relative w-full">
+            <div className="relative">
                 <input
                     ref={inputRef}
                     type="text"
@@ -179,47 +154,23 @@ export function HtsAutocomplete({
                     onFocus={() => suggestions.length > 0 && setIsOpen(true)}
                     placeholder={placeholder}
                     disabled={disabled}
-                    style={inputStyle}
+                    className={inputClasses}
                 />
 
-                <div style={{
-                    position: 'absolute',
-                    right: '0.75rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.25rem'
-                }}>
+                <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
                     {loading && (
-                        <div
-                            style={{
-                                width: '1rem',
-                                height: '1rem',
-                                border: '2px solid',
-                                borderColor: isDark ? '#374151' : '#d1d5db',
-                                borderTopColor: '#06b6d4',
-                                borderRadius: '50%',
-                                animation: 'spin 1s linear infinite'
-                            }}
-                        />
+                        <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                     )}
 
-                    {searchTerm && !loading && (
+                    {searchTerm && (
                         <button
                             type="button"
                             onClick={clearInput}
-                            style={{
-                                color: isDark ? '#9ca3af' : '#6b7280',
-                                background: 'none',
-                                border: 'none',
-                                cursor: 'pointer',
-                                padding: '0.125rem',
-                                display: 'flex',
-                                alignItems: 'center'
-                            }}
+                            className={`p-1 flex items-center justify-center cursor-pointer border-none bg-transparent ${
+                                isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'
+                            }`}
                         >
-                            <X style={{ width: '0.875rem', height: '0.875rem' }} />
+                            <X className="w-3.5 h-3.5" />
                         </button>
                     )}
 
@@ -227,89 +178,75 @@ export function HtsAutocomplete({
                         type="button"
                         onClick={searchHtsCodes}
                         disabled={!productName || !destinationCountry || loading}
-                        style={{
-                            color: isDark ? '#9ca3af' : '#6b7280',
-                            background: 'none',
-                            border: 'none',
-                            cursor: !productName || !destinationCountry || loading ? 'not-allowed' : 'pointer',
-                            padding: '0.125rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            opacity: !productName || !destinationCountry ? 0.5 : 1
-                        }}
+                        className={`p-1 flex items-center border-none bg-transparent transition-opacity ${
+                            !productName || !destinationCountry || loading
+                                ? 'cursor-not-allowed opacity-50'
+                                : 'cursor-pointer'
+                        } ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`}
                     >
-                        <Search style={{ width: '0.875rem', height: '0.875rem' }} />
+                        <Search className="w-3.5 h-3.5" />
                     </button>
                 </div>
             </div>
 
             {isOpen && suggestions.length > 0 && (
-                <div style={dropdownStyle}>
+                <div className={dropdownClasses}>
                     {suggestions.map((suggestion, index) => (
                         <div
                             key={`${suggestion.htsCode}-${index}`}
                             onClick={() => handleSuggestionSelect(suggestion)}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.backgroundColor = isDark ? '#374151' : '#f3f4f6'
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.backgroundColor = 'transparent'
-                            }}
-                            style={suggestionStyle(false)}
+                            className={`p-3 cursor-pointer transition-colors duration-200 border-b last:border-b-0 hover:bg-opacity-80 ${
+                                isDark
+                                    ? 'border-gray-600 hover:bg-gray-700'
+                                    : 'border-gray-200 hover:bg-gray-100'
+                            }`}
                         >
-                            <div style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'flex-start',
-                                gap: '0.5rem'
-                            }}>
-                                <div style={{ flex: 1 }}>
-                                    <div style={{
-                                        fontWeight: '600',
-                                        color: isDark ? '#ffffff' : '#1f2937',
-                                        fontSize: '0.875rem',
-                                        marginBottom: '0.125rem'
-                                    }}>
+                            <div className="flex justify-between items-start gap-2">
+                                <div className="flex-1 min-w-0">
+                                    <div className={`font-mono text-sm font-medium ${
+                                        isDark ? 'text-cyan-400' : 'text-cyan-600'
+                                    }`}>
                                         {suggestion.htsCode}
                                     </div>
-                                    <div style={{
-                                        fontSize: '0.75rem',
-                                        color: isDark ? '#d1d5db' : '#4b5563',
-                                        lineHeight: '1.2',
-                                        marginBottom: '0.125rem'
-                                    }}>
+                                    <div className={`text-sm mt-1 leading-relaxed ${
+                                        isDark ? 'text-gray-300' : 'text-gray-700'
+                                    }`}>
                                         {suggestion.description}
                                     </div>
-                                    <div style={{
-                                        fontSize: '0.625rem',
-                                        color: isDark ? '#9ca3af' : '#6b7280',
-                                        fontStyle: 'italic'
-                                    }}>
-                                        {suggestion.matchReason}
-                                    </div>
                                 </div>
-                                <div style={{
-                                    backgroundColor: '#06b6d4',
-                                    color: '#ffffff',
-                                    padding: '0.125rem 0.375rem',
-                                    borderRadius: '0.25rem',
-                                    fontSize: '0.625rem',
-                                    fontWeight: '600',
-                                    flexShrink: 0
-                                }}>
-                                    {suggestion.matchScore}
+                                <div className={`text-xs px-2 py-1 rounded-full flex-shrink-0 ${
+                                    isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'
+                                }`}>
+                                    {(suggestion.confidence * 100).toFixed(0)}%
                                 </div>
                             </div>
                         </div>
                     ))}
+
+                    {/* Show suggestion to manually enter HTS if results are available */}
+                    <div className={`p-3 text-center border-t ${
+                        isDark ? 'border-gray-600 bg-gray-750' : 'border-gray-200 bg-gray-50'
+                    }`}>
+                        <div className={`text-xs ${
+                            isDark ? 'text-gray-400' : 'text-gray-500'
+                        }`}>
+                            💡 Don't see your product? Type the HTS code directly or refine your product description
+                        </div>
+                    </div>
                 </div>
             )}
 
-            <style jsx>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
+            {isOpen && suggestions.length === 0 && !loading && productName && (
+                <div className={dropdownClasses}>
+                    <div className={`p-4 text-center ${
+                        isDark ? 'text-gray-400' : 'text-gray-500'
+                    }`}>
+                        <div className="text-sm">
+                            No HTS suggestions found. Try a more specific product description or enter the HTS code manually.
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

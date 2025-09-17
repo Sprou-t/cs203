@@ -33,9 +33,9 @@ export default function RootLayout({
             defaultTheme="dark"
             enableSystem={false}
           >
-            <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+            <div className="min-h-screen flex flex-col">
               <Header />
-              <main style={{ flex: 1 }}>
+              <main className="flex-1">
                 {children}
               </main>
               <Footer />

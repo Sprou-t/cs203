@@ -352,88 +352,39 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
     }
 
     // Common styles
-    const inputStyle = {
-        width: '100%',
-        padding: '0.75rem',
-        borderRadius: '0.5rem',
-        border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
-        backgroundColor: isDark ? '#1f2937' : '#ffffff',
-        color: isDark ? '#ffffff' : '#1f2937',
-        fontSize: '0.875rem',
-        transition: 'all 0.3s ease',
-        outline: 'none',
-        boxSizing: 'border-box' as const
-    }
+    const inputClasses = `w-full p-3 rounded-lg border text-sm transition-all duration-300 outline-none box-border focus:border-cyan-500 ${
+        isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'
+    }`
 
-    const selectStyle = {
-        ...inputStyle,
-        paddingRight: '2.5rem',
-        appearance: 'none' as const,
-        backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${isDark ? '%23ffffff' : '%23374151'}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e")`,
-        backgroundRepeat: 'no-repeat',
-        backgroundPosition: 'right 0.75rem center',
-        backgroundSize: '1rem'
-    }
+    const selectClasses = `w-full p-3 pr-10 rounded-lg border text-sm transition-all duration-300 outline-none box-border appearance-none focus:border-cyan-500 ${
+        isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'
+    }`
 
-    const labelStyle = {
-        color: isDark ? '#e5e7eb' : '#374151',
-        fontSize: '0.875rem',
-        fontWeight: '500',
-        marginBottom: '0.5rem',
-        display: 'block'
-    }
+    const labelClasses = `block text-sm font-medium mb-2 ${
+        isDark ? 'text-gray-200' : 'text-gray-700'
+    }`
 
-    const errorStyle = {
-        color: '#ef4444',
-        fontSize: '0.75rem',
-        marginTop: '0.25rem'
-    }
+    const errorClasses = 'text-red-500 text-xs mt-1'
 
     return (
-        <div style={{
-            backgroundColor: isDark ? '#1f2937' : '#ffffff',
-            borderRadius: '0.5rem',
-            border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-            padding: '1.5rem',
-            maxWidth: '100%',
-            boxSizing: 'border-box'
-        }}>
+        <div className={`rounded-lg border p-6 max-w-full box-border ${
+            isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+        }`}>
             {/* Header */}
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.75rem',
-                marginBottom: '1.5rem',
-                flexWrap: 'wrap'
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{
-                        width: '2.5rem',
-                        height: '2.5rem',
-                        backgroundColor: '#06b6d4',
-                        borderRadius: '0.5rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0
-                    }}>
-                        <Package style={{ width: '1.25rem', height: '1.25rem', color: '#ffffff' }} />
+            <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-cyan-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <Package className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                        <h2 style={{
-                            fontSize: '1.25rem',
-                            fontWeight: '600',
-                            color: isDark ? '#ffffff' : '#1f2937',
-                            margin: 0
-                        }}>
+                        <h2 className={`text-xl font-semibold m-0 ${
+                            isDark ? 'text-white' : 'text-gray-900'
+                        }`}>
                             Tariff Calculator
                         </h2>
-                        <p style={{
-                            color: isDark ? '#9ca3af' : '#6b7280',
-                            fontSize: '0.875rem',
-                            margin: 0
-                        }}>
+                        <p className={`text-sm m-0 ${
+                            isDark ? 'text-gray-400' : 'text-gray-500'
+                        }`}>
                             Smart form adapts based on your product classification
                         </p>
                     </div>
@@ -442,18 +393,11 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
                 <button
                     type="button"
                     onClick={fillTestData}
-                    style={{
-                        backgroundColor: isDark ? '#374151' : '#f3f4f6',
-                        color: isDark ? '#e5e7eb' : '#374151',
-                        padding: '0.75rem 1rem',
-                        borderRadius: '0.5rem',
-                        border: `1px solid ${isDark ? '#4b5563' : '#d1d5db'}`,
-                        fontSize: '0.875rem',
-                        fontWeight: '500',
-                        cursor: 'pointer',
-                        transition: 'all 0.3s ease',
-                        flexShrink: 0
-                    }}
+                    className={`px-4 py-3 text-sm font-medium rounded-lg border cursor-pointer transition-all duration-300 flex-shrink-0 hover:opacity-80 ${
+                        isDark
+                            ? 'bg-gray-600 text-gray-200 border-gray-500'
+                            : 'bg-gray-100 text-gray-700 border-gray-300'
+                    }`}
                 >
                     Fill Test Data
                 </button>
@@ -461,41 +405,25 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
 
             <form onSubmit={handleSubmit(handleFormSubmit)}>
                 {/* Core Fields Section */}
-                <div style={{
-                    backgroundColor: isDark ? '#111827' : '#f9fafb',
-                    borderRadius: '0.5rem',
-                    padding: '1.5rem',
-                    marginBottom: '1.5rem',
-                    border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`
-                }}>
-                    <h3 style={{
-                        fontSize: '1rem',
-                        fontWeight: '600',
-                        color: isDark ? '#ffffff' : '#1f2937',
-                        margin: '0 0 1rem 0',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem'
-                    }}>
-                        <MapPin style={{ width: '1rem', height: '1rem', color: '#06b6d4' }} />
+                <div className={`rounded-lg p-6 mb-6 border ${
+                    isDark ? 'bg-gray-900 border-gray-600' : 'bg-gray-50 border-gray-200'
+                }`}>
+                    <h3 className={`text-base font-semibold mb-4 flex items-center gap-2 ${
+                        isDark ? 'text-white' : 'text-gray-900'
+                    }`}>
+                        <MapPin className="w-4 h-4 text-cyan-500" />
                         Trade Route & Product
                     </h3>
 
                     {/* Countries Row */}
-                    <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: '1fr 1fr',
-                        gap: '1rem',
-                        marginBottom: '1.5rem'
-                    }}>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                         <div>
-                            <label style={labelStyle}>Export Country (From) *</label>
+                            <label className={labelClasses}>Export Country (From) *</label>
                             <select
                                 {...register('exportCountry')}
-                                style={{
-                                    ...selectStyle,
-                                    borderColor: errors.exportCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                                }}
+                                className={`${selectClasses} ${
+                                    errors.exportCountry ? 'border-red-500' : ''
+                                }`}
                             >
                                 <option value="">Select origin...</option>
                                 {countries.map(country => (
@@ -504,17 +432,16 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
                                     </option>
                                 ))}
                             </select>
-                            {errors.exportCountry && <p style={errorStyle}>{errors.exportCountry.message}</p>}
+                            {errors.exportCountry && <p className={errorClasses}>{errors.exportCountry.message}</p>}
                         </div>
 
                         <div>
-                            <label style={labelStyle}>Import Country (To) *</label>
+                            <label className={labelClasses}>Import Country (To) *</label>
                             <select
                                 {...register('importCountry')}
-                                style={{
-                                    ...selectStyle,
-                                    borderColor: errors.importCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                                }}
+                                className={`${selectClasses} ${
+                                    errors.importCountry ? 'border-red-500' : ''
+                                }`}
                             >
                                 <option value="">Select destination...</option>
                                 {countries.map(country => (
@@ -523,34 +450,31 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
                                     </option>
                                 ))}
                             </select>
-                            {errors.importCountry && <p style={errorStyle}>{errors.importCountry.message}</p>}
+                            {errors.importCountry && <p className={errorClasses}>{errors.importCountry.message}</p>}
                         </div>
                     </div>
 
                     {/* Product Name (Optional) */}
-                    <div style={{ marginBottom: '1.5rem' }}>
-                        <label style={labelStyle}>Product Name (Optional - helps with HTS suggestions)</label>
+                    <div className="mb-6">
+                        <label className={labelClasses}>Product Name (Optional - helps with HTS suggestions)</label>
                         <input
                             {...register('productName')}
                             maxLength={50}
-                            style={{
-                                ...inputStyle,
-                                borderColor: errors.productName ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                            }}
+                            className={`${inputClasses} ${
+                                errors.productName ? 'border-red-500' : ''
+                            }`}
                             placeholder="e.g., Wireless Bluetooth Headphones (max 50 chars)"
                         />
-                        <div style={{
-                            fontSize: '0.75rem',
-                            color: isDark ? '#9ca3af' : '#6b7280',
-                            marginTop: '0.25rem'
-                        }}>
+                        <div className={`text-xs mt-1 ${
+                            isDark ? 'text-gray-400' : 'text-gray-500'
+                        }`}>
                             💡 Use 3-5 specific product words for best HTS suggestions (searches after 1 second pause)
                         </div>
                     </div>
 
                     {/* HTS Code */}
                     <div>
-                        <label style={labelStyle}>HTS Code *</label>
+                        <label className={labelClasses}>HTS Code *</label>
                         <HtsAutocomplete
                             value={htsCode}
                             onChange={(value) => setValue('htsCode', value)}
@@ -561,26 +485,13 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
                             placeholder="Enter HTS code or let us suggest based on your product..."
                             error={errors.htsCode?.message}
                         />
-                        {errors.htsCode && <p style={errorStyle}>{errors.htsCode.message}</p>}
+                        {errors.htsCode && <p className={errorClasses}>{errors.htsCode.message}</p>}
 
                         {isLoadingHts && (
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                marginTop: '0.5rem',
-                                color: isDark ? '#9ca3af' : '#6b7280',
-                                fontSize: '0.75rem'
-                            }}>
-                                <div style={{
-                                    width: '0.875rem',
-                                    height: '0.875rem',
-                                    border: '2px solid',
-                                    borderColor: 'currentColor',
-                                    borderTopColor: 'transparent',
-                                    borderRadius: '50%',
-                                    animation: 'spin 1s linear infinite'
-                                }} />
+                            <div className={`flex items-center gap-2 mt-2 text-xs ${
+                                isDark ? 'text-gray-400' : 'text-gray-500'
+                            }`}>
+                                <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                                 Loading product details...
                             </div>
                         )}
@@ -591,68 +502,40 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
                 {selectedHts && (
                     <div
                         key={selectedHts.htsCode} // Force re-render for animation
-                        style={{
-                            backgroundColor: isDark ? '#111827' : '#f9fafb',
-                            borderRadius: '0.5rem',
-                            padding: '1.5rem',
-                            marginBottom: '1.5rem',
-                            border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-                            animation: 'slideDown 0.5s ease-out',
-                            transformOrigin: 'top'
-                        }}
+                        className={`rounded-lg p-6 mb-6 border animate-[slideDown_0.5s_ease-out] origin-top ${
+                            isDark ? 'bg-gray-900 border-gray-600' : 'bg-gray-50 border-gray-200'
+                        }`}
                     >
-                        <h3 style={{
-                            fontSize: '1rem',
-                            fontWeight: '600',
-                            color: isDark ? '#ffffff' : '#1f2937',
-                            margin: '0 0 0.5rem 0',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem'
-                        }}>
-                            <Scale style={{ width: '1rem', height: '1rem', color: '#06b6d4' }} />
+                        <h3 className={`text-base font-semibold mb-2 flex items-center gap-2 ${
+                            isDark ? 'text-white' : 'text-gray-900'
+                        }`}>
+                            <Scale className="w-4 h-4 text-cyan-500" />
                             Product Measurements
                         </h3>
 
                         {/* HTS Info */}
-                        <div style={{
-                            backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                            borderRadius: '0.375rem',
-                            padding: '0.75rem',
-                            marginBottom: '1rem',
-                            border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`
-                        }}>
-                            <div style={{
-                                fontSize: '0.75rem',
-                                color: isDark ? '#9ca3af' : '#6b7280',
-                                marginBottom: '0.25rem'
-                            }}>
+                        <div className={`rounded-md p-3 mb-4 border ${
+                            isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+                        }`}>
+                            <div className={`text-xs mb-1 ${
+                                isDark ? 'text-gray-400' : 'text-gray-500'
+                            }`}>
                                 Selected Classification:
                             </div>
-                            <div style={{
-                                fontSize: '0.875rem',
-                                fontWeight: '600',
-                                color: isDark ? '#ffffff' : '#1f2937'
-                            }}>
+                            <div className={`text-sm font-semibold ${
+                                isDark ? 'text-white' : 'text-gray-900'
+                            }`}>
                                 {selectedHts.htsCode} - {selectedHts.description}
                             </div>
 
                             {quantityReqs.rateTypeInfo && (
-                                <div style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '0.375rem',
-                                    marginTop: '0.5rem',
-                                    padding: '0.5rem',
-                                    backgroundColor: isDark ? '#065f46' : '#ecfdf5',
-                                    borderRadius: '0.25rem',
-                                    border: `1px solid ${isDark ? '#047857' : '#10b981'}`
-                                }}>
-                                    <Info style={{ width: '0.875rem', height: '0.875rem', color: '#10b981', flexShrink: 0 }} />
-                                    <span style={{
-                                        fontSize: '0.75rem',
-                                        color: isDark ? '#d1fae5' : '#047857'
-                                    }}>
+                                <div className={`flex items-center gap-1.5 mt-2 p-2 rounded border ${
+                                    isDark ? 'bg-emerald-900 border-emerald-700' : 'bg-emerald-50 border-emerald-400'
+                                }`}>
+                                    <Info className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                                    <span className={`text-xs ${
+                                        isDark ? 'text-emerald-200' : 'text-emerald-700'
+                                    }`}>
                                         {quantityReqs.rateTypeInfo}
                                     </span>
                                 </div>
@@ -661,124 +544,75 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
 
                         {/* Quantity Fields */}
                         {(quantityReqs.needsQuantity1 || quantityReqs.needsQuantity2) ? (
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: quantityReqs.needsQuantity1 && quantityReqs.needsQuantity2 ? '1fr 1fr' : '1fr',
-                                gap: '1rem',
-                                marginBottom: '1.5rem'
-                            }}>
+                            <div className={`grid gap-4 mb-6 ${
+                                quantityReqs.needsQuantity1 && quantityReqs.needsQuantity2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
+                            }`}>
                                 {quantityReqs.needsQuantity1 && (
                                     <div>
-                                        <label style={labelStyle}>
+                                        <label className={labelClasses}>
                                             {quantityReqs.quantity1Label} *
                                         </label>
-                                        <div style={{ position: 'relative' }}>
-                                            <Hash style={{
-                                                position: 'absolute',
-                                                left: '0.75rem',
-                                                top: '50%',
-                                                transform: 'translateY(-50%)',
-                                                width: '1rem',
-                                                height: '1rem',
-                                                color: isDark ? '#9ca3af' : '#6b7280',
-                                                pointerEvents: 'none'
-                                            }} />
+                                        <div className="relative">
+                                            <Hash className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${
+                                                isDark ? 'text-gray-400' : 'text-gray-500'
+                                            }`} />
                                             <input
                                                 {...register('quantity')}
                                                 type="number"
                                                 step="0.01"
                                                 min="0"
-                                                style={{
-                                                    ...inputStyle,
-                                                    paddingLeft: '2.5rem',
-                                                    paddingRight: '3rem',
-                                                    borderColor: errors.quantity ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                                                }}
+                                                className={`${inputClasses} pl-10 pr-12 ${
+                                                    errors.quantity ? 'border-red-500' : ''
+                                                }`}
                                                 placeholder="0.00"
                                             />
-                                            <div style={{
-                                                position: 'absolute',
-                                                right: '0.75rem',
-                                                top: '50%',
-                                                transform: 'translateY(-50%)',
-                                                fontSize: '0.75rem',
-                                                fontWeight: '600',
-                                                color: isDark ? '#9ca3af' : '#6b7280',
-                                                backgroundColor: isDark ? '#374151' : '#f3f4f6',
-                                                padding: '0.25rem 0.5rem',
-                                                borderRadius: '0.25rem'
-                                            }}>
+                                            <div className={`absolute right-3 top-1/2 transform -translate-y-1/2 text-xs font-semibold px-2 py-1 rounded ${
+                                                isDark ? 'text-gray-400 bg-gray-600' : 'text-gray-500 bg-gray-100'
+                                            }`}>
                                                 {quantityReqs.quantity1Unit}
                                             </div>
                                         </div>
-                                        {errors.quantity && <p style={errorStyle}>{errors.quantity.message}</p>}
+                                        {errors.quantity && <p className={errorClasses}>{errors.quantity.message}</p>}
                                     </div>
                                 )}
 
                                 {quantityReqs.needsQuantity2 && (
                                     <div>
-                                        <label style={labelStyle}>
+                                        <label className={labelClasses}>
                                             {quantityReqs.quantity2Label} *
                                         </label>
-                                        <div style={{ position: 'relative' }}>
-                                            <Hash style={{
-                                                position: 'absolute',
-                                                left: '0.75rem',
-                                                top: '50%',
-                                                transform: 'translateY(-50%)',
-                                                width: '1rem',
-                                                height: '1rem',
-                                                color: isDark ? '#9ca3af' : '#6b7280',
-                                                pointerEvents: 'none'
-                                            }} />
+                                        <div className="relative">
+                                            <Hash className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${
+                                                isDark ? 'text-gray-400' : 'text-gray-500'
+                                            }`} />
                                             <input
                                                 {...register('quantity2')}
                                                 type="number"
                                                 step="0.01"
                                                 min="0"
-                                                style={{
-                                                    ...inputStyle,
-                                                    paddingLeft: '2.5rem',
-                                                    paddingRight: '3rem',
-                                                    borderColor: errors.quantity2 ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                                                }}
+                                                className={`${inputClasses} pl-10 pr-12 ${
+                                                    errors.quantity2 ? 'border-red-500' : ''
+                                                }`}
                                                 placeholder="0.00"
                                             />
-                                            <div style={{
-                                                position: 'absolute',
-                                                right: '0.75rem',
-                                                top: '50%',
-                                                transform: 'translateY(-50%)',
-                                                fontSize: '0.75rem',
-                                                fontWeight: '600',
-                                                color: isDark ? '#9ca3af' : '#6b7280',
-                                                backgroundColor: isDark ? '#374151' : '#f3f4f6',
-                                                padding: '0.25rem 0.5rem',
-                                                borderRadius: '0.25rem'
-                                            }}>
+                                            <div className={`absolute right-3 top-1/2 transform -translate-y-1/2 text-xs font-semibold px-2 py-1 rounded ${
+                                                isDark ? 'text-gray-400 bg-gray-600' : 'text-gray-500 bg-gray-100'
+                                            }`}>
                                                 {quantityReqs.quantity2Unit}
                                             </div>
                                         </div>
-                                        {errors.quantity2 && <p style={errorStyle}>{errors.quantity2.message}</p>}
+                                        {errors.quantity2 && <p className={errorClasses}>{errors.quantity2.message}</p>}
                                     </div>
                                 )}
                             </div>
                         ) : (
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                padding: '1rem',
-                                backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                                borderRadius: '0.375rem',
-                                border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-                                marginBottom: '1.5rem'
-                            }}>
-                                <CheckCircle style={{ width: '1.25rem', height: '1.25rem', color: '#10b981' }} />
-                                <span style={{
-                                    fontSize: '0.875rem',
-                                    color: isDark ? '#d1d5db' : '#4b5563'
-                                }}>
+                            <div className={`flex items-center gap-2 p-4 rounded-md border mb-6 ${
+                                isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+                            }`}>
+                                <CheckCircle className="w-5 h-5 text-emerald-500" />
+                                <span className={`text-sm ${
+                                    isDark ? 'text-gray-300' : 'text-gray-600'
+                                }`}>
                                     No additional measurements needed for this product - duty calculated as percentage of value
                                 </span>
                             </div>
@@ -786,54 +620,37 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
 
                         {/* Customs Value - Now in dynamic section */}
                         {quantityReqs.needsCustomsValue && (
-                            <div style={{ marginBottom: '1rem' }}>
-                                <label style={labelStyle}>
+                            <div className="mb-4">
+                                <label className={labelClasses}>
                                     Customs Value (USD) *
-                                    <span style={{
-                                        fontSize: '0.75rem',
-                                        fontWeight: '400',
-                                        color: isDark ? '#9ca3af' : '#6b7280',
-                                        marginLeft: '0.5rem'
-                                    }}>
+                                    <span className={`text-xs font-normal ml-2 ${
+                                        isDark ? 'text-gray-400' : 'text-gray-500'
+                                    }`}>
                                         - Transaction value for duty & MPF calculation
                                     </span>
                                 </label>
-                                <div style={{ position: 'relative' }}>
-                                    <DollarSign style={{
-                                        position: 'absolute',
-                                        left: '0.75rem',
-                                        top: '50%',
-                                        transform: 'translateY(-50%)',
-                                        width: '1rem',
-                                        height: '1rem',
-                                        color: isDark ? '#9ca3af' : '#6b7280',
-                                        pointerEvents: 'none'
-                                    }} />
+                                <div className="relative">
+                                    <DollarSign className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${
+                                        isDark ? 'text-gray-400' : 'text-gray-500'
+                                    }`} />
                                     <input
                                         {...register('customsValue')}
                                         type="number"
                                         step="0.01"
                                         min="0"
-                                        style={{
-                                            ...inputStyle,
-                                            paddingLeft: '2.5rem',
-                                            borderColor: errors.customsValue ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                                        }}
+                                        className={`${inputClasses} pl-10 ${
+                                            errors.customsValue ? 'border-red-500' : ''
+                                        }`}
                                         placeholder="e.g., 25000.00"
                                     />
                                 </div>
-                                {errors.customsValue && <p style={errorStyle}>{errors.customsValue.message}</p>}
+                                {errors.customsValue && <p className={errorClasses}>{errors.customsValue.message}</p>}
 
                                 {/* Helper text */}
-                                <div style={{
-                                    fontSize: '0.75rem',
-                                    color: isDark ? '#9ca3af' : '#6b7280',
-                                    marginTop: '0.5rem',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '0.375rem'
-                                }}>
-                                    <Info style={{ width: '0.75rem', height: '0.75rem', flexShrink: 0 }} />
+                                <div className={`text-xs mt-2 flex items-center gap-1.5 ${
+                                    isDark ? 'text-gray-400' : 'text-gray-500'
+                                }`}>
+                                    <Info className="w-3 h-3 flex-shrink-0" />
                                     Include the price paid plus shipping/insurance costs to the border
                                 </div>
                             </div>
@@ -845,45 +662,25 @@ export function DynamicTariffForm({ onSubmit, initialData }: DynamicTariffFormPr
                 <button
                     type="submit"
                     disabled={isSubmitting || !selectedHts}
-                    style={{
-                        backgroundColor: isSubmitting || !selectedHts ? '#6b7280' : '#06b6d4',
-                        color: '#ffffff',
-                        padding: '0.875rem 1.5rem',
-                        borderRadius: '0.5rem',
-                        border: 'none',
-                        fontSize: '0.875rem',
-                        fontWeight: '600',
-                        cursor: isSubmitting || !selectedHts ? 'not-allowed' : 'pointer',
-                        transition: 'all 0.3s ease',
-                        width: '100%',
-                        boxSizing: 'border-box',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.5rem'
-                    }}
+                    className={`w-full py-3.5 px-6 rounded-lg border-none text-sm font-semibold text-white transition-all duration-300 box-border flex items-center justify-center gap-2 ${
+                        isSubmitting || !selectedHts
+                            ? 'bg-gray-500 cursor-not-allowed'
+                            : 'bg-cyan-500 cursor-pointer hover:bg-cyan-600'
+                    }`}
                 >
                     {isSubmitting ? (
                         <>
-                            <div style={{
-                                width: '1rem',
-                                height: '1rem',
-                                border: '2px solid',
-                                borderColor: 'currentColor',
-                                borderTopColor: 'transparent',
-                                borderRadius: '50%',
-                                animation: 'spin 1s linear infinite'
-                            }} />
+                            <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                             Calculating Tariff...
                         </>
                     ) : !selectedHts ? (
                         <>
-                            <AlertCircle style={{ width: '1rem', height: '1rem' }} />
+                            <AlertCircle className="w-4 h-4" />
                             Select HTS Code to Continue
                         </>
                     ) : (
                         <>
-                            <ArrowRight style={{ width: '1rem', height: '1rem' }} />
+                            <ArrowRight className="w-4 h-4" />
                             Continue to Shipping Details
                         </>
                     )}
