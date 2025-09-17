@@ -19,8 +19,6 @@ public class HtsSuggestionRequest {
     @Size(min = 3, max = 3, message = "Country code must be exactly 3 characters")
     private String destinationCountry;
 
-    private String originCountry;
-
     @Min(value = 1, message = "Limit must be at least 1")
     @Max(value = 10, message = "Limit must be at most 10")
     private Integer limit = 5;
@@ -49,13 +47,6 @@ public class HtsSuggestionRequest {
         this.destinationCountry = destinationCountry;
     }
 
-    public String getOriginCountry() {
-        return originCountry;
-    }
-
-    public void setOriginCountry(String originCountry) {
-        this.originCountry = originCountry;
-    }
 
     public Integer getLimit() {
         return limit;

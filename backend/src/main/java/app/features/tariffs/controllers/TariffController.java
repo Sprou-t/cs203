@@ -30,7 +30,7 @@ public class TariffController {
     private final HtsDetailsService htsDetailsService;
     private final HtsCodeRepository htsCodeRepository;
 
-    public TariffController(TariffCalculatorService tariffCalculatorService, 
+    public TariffController(TariffCalculatorService tariffCalculatorService,
                            HtsSuggestionService htsSuggestionService,
                            HtsDetailsService htsDetailsService,
                            HtsCodeRepository htsCodeRepository) {
