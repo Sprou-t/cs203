@@ -25,6 +25,19 @@ jwt:
 
 Here, if the environment variable `JWT_SECRET` is defined, its value is used. Otherwise, Spring Boot falls back to the default value ("mySecretKey123456789012345678901234567890").
 
+### Example: Google Maps API Key
+
+For external API integrations, you should always use environment variables:
+
+```yaml
+google:
+  maps:
+    api:
+      key: ${GOOGLE_MAPS_API_KEY}
+```
+
+This keeps sensitive API keys out of your codebase and allows different keys for different environments.
+
 ## Managing Other Configuration Settings
 
 You can also use environment variables for other configuration values, such as data source details:
@@ -36,6 +49,11 @@ spring:
     username: ${NEON_DB_USER}
     password: ${NEON_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
+
+google:
+  maps:
+    api:
+      key: ${GOOGLE_MAPS_API_KEY}
 ```
 
 This approach decouples sensitive information (like database credentials) from the codebase.

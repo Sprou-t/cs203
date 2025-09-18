@@ -58,6 +58,11 @@ logging:
     org.springframework.security.oauth2: DEBUG
     org.hibernate.SQL: INFO
 
+google:
+  maps:
+    api:
+      key: ${GOOGLE_MAPS_API_KEY}
+
 seed:
   tariffs:
     enabled: false
