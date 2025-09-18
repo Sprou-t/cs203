@@ -32,9 +32,10 @@ public class CountryCoordinatesSeeder {
             
             // List of common country ISO3 codes to pre-cache
             String[] commonCountries = {
-                "USA", "CAN", "MEX", "CHN", "JPN", "KOR", "GBR", "DEU", 
-                "FRA", "ITA", "ESP", "AUS", "NZL", "BRA", "ARG", "IND", 
-                "RUS", "ZAF", "SGP", "MYS"
+                "USA", "CAN"
+                // , "MEX", "CHN", "JPN", "KOR", "GBR", "DEU", 
+                // "FRA", "ITA", "ESP", "AUS", "NZL", "BRA", "ARG", "IND", 
+                // "RUS", "ZAF", "SGP", "MYS"
             };
             
             int cachedCount = 0;

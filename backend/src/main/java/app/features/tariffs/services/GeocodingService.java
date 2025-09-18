@@ -4,10 +4,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import app.features.tariffs.entities.Country;
+import app.features.tariffs.repositories.CountryRepository;
+import jakarta.annotation.PostConstruct;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,11 +28,12 @@ public class GeocodingService {
     
     private static final Logger logger = LoggerFactory.getLogger(GeocodingService.class);
     
-    @Value("${google.maps.api.key:AIzaSyCcPq5U2LP4vihlDgIk1_BgeHAYDqeeqHM}")
+    @Value("${GOOGLE_MAPS_API_KEY}")
     private String apiKey;
     
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
+    private final CountryRepository countryRepository;
     
     // In-memory cache for coordinates to minimize API calls
     private final Map<String, double[]> coordinatesCache = new ConcurrentHashMap<>();
@@ -37,9 +41,19 @@ public class GeocodingService {
     // Base URL for Google Maps Geocoding API
     private static final String GEOCODING_API_URL = "https://maps.googleapis.com/maps/api/geocode/json";
     
-    public GeocodingService(RestTemplate restTemplate, ObjectMapper objectMapper) {
+    public GeocodingService(RestTemplate restTemplate, ObjectMapper objectMapper, CountryRepository countryRepository) {
         this.restTemplate = restTemplate;
         this.objectMapper = objectMapper;
+        this.countryRepository = countryRepository;
+    }
+
+    @PostConstruct
+    public void init() {
+        if (apiKey == null || apiKey.isEmpty()) {
+            logger.error("Google Maps API key is not set. Please set the GOOGLE_MAPS_API_KEY environment variable.");
+        } else {
+            logger.info("Google Maps API key successfully loaded.");
+        }
     }
     
     /**
@@ -55,39 +69,40 @@ public class GeocodingService {
         if (coordinatesCache.containsKey(iso3)) {
             return Optional.of(coordinatesCache.get(iso3));
         }
+
+        // skip api calls if no api key is provided
+        if (apiKey == null || apiKey.isEmpty()) {
+            logger.warn("Google Maps API key is not set. Skipping API call for country: {}", iso3);
+            return Optional.ofNullable(getDefaultCoordinates(iso3));
+        }
         
         try {
+            String countryName = getCountryName(iso3);
+            
+            // Encode country name to handle spaces and special characters
+            String encodedCountryName = countryName.replace(" ", "+");
+            
             // Build the request URL with the country code and API key
-            String url = UriComponentsBuilder.fromHttpUrl(GEOCODING_API_URL)
-                .queryParam("address", iso3)
-                .queryParam("components", "country:" + iso3)
-                .queryParam("key", apiKey)
-                .build()
-                .toUriString();
+            String url = GEOCODING_API_URL + "?address=" + encodedCountryName + "&key=" + apiKey;
+            logger.info("Making Geocoding request for country {} : {}", countryName, url.replace(apiKey, "[REDACTED]"));
             
             // Make the API call
             String response = restTemplate.getForObject(url, String.class);
             
-            // Parse the response
-            JsonNode root = objectMapper.readTree(response);
-            String status = root.path("status").asText();
+            // Extract coordinates from the response
+            Optional<double[]> extractedCoordinates = extractCoordinatesFromResponse(response);
             
-            if ("OK".equals(status) && root.path("results").isArray() && root.path("results").size() > 0) {
-                JsonNode location = root.path("results").path(0).path("geometry").path("location");
+            if (extractedCoordinates.isPresent()) {
+                double[] coordinates = extractedCoordinates.get();
                 
-                if (!location.isMissingNode()) {
-                    double lat = location.path("lat").asDouble();
-                    double lng = location.path("lng").asDouble();
-                    
-                    double[] coordinates = new double[] {lat, lng};
-                    
-                    // Store in cache
-                    coordinatesCache.put(iso3, coordinates);
-                    
-                    return Optional.of(coordinates);
-                }
+                // Store in cache
+                coordinatesCache.put(iso3, coordinates);
+                
+                logger.info("Successfully geocoded country {}: [{}, {}]", countryName, coordinates[0], coordinates[1]);
+                
+                return extractedCoordinates;
             } else {
-                logger.warn("Failed to geocode country with ISO3 code: {}. Status: {}", iso3, status);
+                logger.warn("Failed to geocode country with ISO3 code: {}. Could not extract coordinates.", iso3);
             }
         } catch (Exception e) {
             logger.error("Error geocoding country with ISO3 code: {}", iso3, e);
@@ -127,5 +142,95 @@ public class GeocodingService {
         defaultCoordinates.put("MYS", new double[]{4.2105, 101.9758});
         
         return defaultCoordinates.get(iso3);
+    }
+    
+    /**
+     * Extract coordinates from Google Maps Geocoding API response
+     * 
+     * @param response The JSON response from Google Maps API
+     * @return Optional array with [latitude, longitude] if found
+     */
+    private Optional<double[]> extractCoordinatesFromResponse(String response) {
+        try {
+            JsonNode root = objectMapper.readTree(response);
+            String status = root.path("status").asText();
+            
+            if ("OK".equals(status) && root.path("results").isArray() && root.path("results").size() > 0) {
+                JsonNode location = root.path("results").path(0).path("geometry").path("location");
+                
+                if (!location.isMissingNode()) {
+                    double lat = location.path("lat").asDouble();
+                    double lng = location.path("lng").asDouble();
+                    
+                    logger.debug("Extracted coordinates: [{}, {}]", lat, lng);
+                    return Optional.of(new double[]{lat, lng});
+                } else {
+                    logger.warn("Location information missing in geocoding response");
+                }
+            } else {
+                logger.warn("Failed to geocode. Status: {}", status);
+            }
+        } catch (Exception e) {
+            logger.error("Error parsing geocoding response: {}", e.getMessage(), e);
+        }
+        
+        return Optional.empty();
+    }
+    
+    /**
+     * Get country name from ISO3 code, first from repository, then from fallback map
+     * 
+     * @param iso3 The ISO3 country code
+     * @return Full country name
+     */
+    private String getCountryName(String iso3) {
+        try {
+            // First try to get name from database
+            Optional<Country> country = countryRepository.findByIso3(iso3);
+            if (country.isPresent()) {
+                String name = country.get().getName();
+                if (name != null && !name.isEmpty()) {
+                    return name;
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("Error retrieving country name from repository: {}", e.getMessage());
+        }
+        
+        // Fallback to predefined map
+        return getCountryNameFromISO3(iso3);
+    }
+    
+    /**
+     * Fallback map of ISO3 codes to country names
+     * 
+     * @param iso3 The ISO3 country code
+     * @return Full country name or the ISO3 code if not found
+     */
+    private String getCountryNameFromISO3(String iso3) {
+        Map<String, String> countryNames = new HashMap<>();
+        
+        countryNames.put("USA", "United States");
+        countryNames.put("CAN", "Canada");
+        countryNames.put("MEX", "Mexico");
+        countryNames.put("CHN", "China");
+        countryNames.put("JPN", "Japan");
+        countryNames.put("KOR", "South Korea");
+        countryNames.put("GBR", "United Kingdom");
+        countryNames.put("DEU", "Germany");
+        countryNames.put("FRA", "France");
+        countryNames.put("ITA", "Italy");
+        countryNames.put("ESP", "Spain");
+        countryNames.put("AUS", "Australia");
+        countryNames.put("NZL", "New Zealand");
+        countryNames.put("BRA", "Brazil");
+        countryNames.put("ARG", "Argentina");
+        countryNames.put("IND", "India");
+        countryNames.put("RUS", "Russia");
+        countryNames.put("ZAF", "South Africa");
+        countryNames.put("SGP", "Singapore");
+        countryNames.put("MYS", "Malaysia");
+        
+        return countryNames.getOrDefault(iso3, iso3);
     }
 }
