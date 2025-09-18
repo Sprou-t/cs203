@@ -217,8 +217,10 @@ export function DynamicTariffForm({
 
 	const htsDetailsQuery = useHtsDetailsQuery(htsDetailsRequest, {
 		enabled: htsDetailsEnabled,
-		retry: 1,
+		queryKey: ["hts-details", htsCode, importCountry, exportCountry],
 	});
+
+	console.log("htsDetailsQuery", htsDetailsQuery.data);
 
 	const isLoadingHts = htsDetailsQuery.isFetching;
 
@@ -304,7 +306,17 @@ export function DynamicTariffForm({
 				rateTypeInfo: getRateTypeDescription(selectedRateType.rateTypeCode),
 			});
 		} else {
-			setQuantityReqs({ ...DEFAULT_QUANTITY_REQUIREMENTS });
+			// No rate types found - show error state instead of default
+			setQuantityReqs({
+				needsQuantity1: false,
+				needsQuantity2: false,
+				needsCustomsValue: false,
+				quantity1Label: "Primary Quantity",
+				quantity2Label: "Secondary Quantity",
+				quantity1Unit: "units",
+				quantity2Unit: "units",
+				rateTypeInfo: "No rate types found for this HTS code and trade route. Please verify your selection.",
+			});
 		}
 	}, [htsDetailsQuery.data, importCountry, getRateTypeDescription]);
 
@@ -688,6 +700,9 @@ export function DynamicTariffForm({
 									</div>
 								)}
 							</div>
+						) : quantityReqs.rateTypeInfo && quantityReqs.rateTypeInfo.includes("No rate types found") ? (
+							// Don't show the "No additional measurements needed" message when no rate types are found
+							<div className="mb-6" />
 						) : (
 							<div
 								className={`flex items-center gap-2 p-4 rounded-md border mb-6 ${
