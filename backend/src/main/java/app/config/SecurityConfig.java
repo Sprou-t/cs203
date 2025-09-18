@@ -63,11 +63,7 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/swagger-ui.html").permitAll()
-                        .requestMatchers("/api/admin/hscode/*").permitAll()
-                        .requestMatchers("/api/tariffs/**").permitAll()
-                        .requestMatchers("/api/countries/**").permitAll() // Allow countries endpoint
                         .anyRequest().authenticated());
-                
 
         return http.build();
     }

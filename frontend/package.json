@@ -12,6 +12,8 @@
     "@clerk/nextjs": "^6.32.0",
     "@clerk/themes": "^2.4.19",
     "@hookform/resolvers": "^5.2.1",
+    "@tanstack/react-query": "^5.89.0",
+    "@tanstack/react-query-devtools": "^5.89.0",
     "@uidotdev/usehooks": "^2.4.1",
     "autoprefixer": "^10.4.21",
     "lucide-react": "^0.544.0",

@@ -2,7 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTheme } from "next-themes";
 import {
 	Package,
@@ -16,6 +16,8 @@ import {
 	ArrowRight,
 } from "lucide-react";
 import { HtsAutocomplete } from "./hts-autocomplete";
+import { useCountriesQuery, useHtsDetailsQuery } from "@/lib/api-hooks";
+import { HtsDetailsRequest } from "@/lib/api-client";
 import { z } from "zod";
 
 // Enhanced schema for dynamic form
@@ -52,27 +54,6 @@ interface HtsCodeDetails {
 }
 
 // Backend API Response interfaces
-interface RateTypeDetails {
-	rateTypeCode: string;
-	needsQuantity1: boolean;
-	needsQuantity2: boolean;
-	needsCustomsValue: boolean;
-}
-
-interface CountryApiResponse {
-	id: number;
-	iso3: string;
-	name: string;
-}
-
-interface HtsDetailsApiResponse {
-	htsCode: string;
-	briefDescription: string;
-	quantity1Code?: string;
-	quantity2Code?: string;
-	availableRateTypes: RateTypeDetails[];
-}
-
 interface QuantityRequirement {
 	needsQuantity1: boolean;
 	needsQuantity2: boolean;
@@ -93,6 +74,25 @@ const importToCountries = [
 	{ value: "USA", label: "USA - United States of America (the)" },
 ];
 
+const FALLBACK_COUNTRIES = [
+	{ value: "AFG", label: "AFG - Afghanistan" },
+	{ value: "BRA", label: "BRA - Brazil" },
+	{ value: "CAN", label: "CAN - Canada" },
+	{ value: "CHN", label: "CHN - China" },
+	{ value: "DEU", label: "DEU - Germany" },
+	{ value: "USA", label: "USA - United States" },
+];
+
+const DEFAULT_QUANTITY_REQUIREMENTS: QuantityRequirement = {
+	needsQuantity1: false,
+	needsQuantity2: false,
+	needsCustomsValue: true,
+	quantity1Label: "Primary Quantity",
+	quantity2Label: "Secondary Quantity",
+	quantity1Unit: "units",
+	quantity2Unit: "units",
+};
+
 export function DynamicTariffForm({
 	onSubmit,
 	initialData,
@@ -100,16 +100,9 @@ export function DynamicTariffForm({
 	const { resolvedTheme } = useTheme();
 	const [mounted, setMounted] = useState(false);
 	const [selectedHts, setSelectedHts] = useState<HtsCodeDetails | null>(null);
-	const [quantityReqs, setQuantityReqs] = useState<QuantityRequirement>({
-		needsQuantity1: false,
-		needsQuantity2: false,
-		needsCustomsValue: true,
-		quantity1Label: "Primary Quantity",
-		quantity2Label: "Secondary Quantity",
-		quantity1Unit: "units",
-		quantity2Unit: "units",
-	});
-	const [isLoadingHts, setIsLoadingHts] = useState(false);
+	const [quantityReqs, setQuantityReqs] = useState<QuantityRequirement>(() => ({
+		...DEFAULT_QUANTITY_REQUIREMENTS,
+	}));
 
 	useEffect(() => {
 		setMounted(true);
@@ -190,163 +183,47 @@ export function DynamicTariffForm({
 		}
 	}, [watchedValues.importCountry, setValue]);
 
-	// Countries state - loaded from API
-	const [countries, setCountries] = useState<
-		Array<{ value: string; label: string }>
-	>([]);
-	const [isLoadingCountries, setIsLoadingCountries] = useState(false);
+	const countriesQuery = useCountriesQuery();
 
-	// Load countries from backend API
-	useEffect(() => {
-		const fetchCountries = async () => {
-			setIsLoadingCountries(true);
-			try {
-				const response = await fetch("http://localhost:8080/api/countries");
-				if (!response.ok) {
-					throw new Error(`HTTP error! status: ${response.status}`);
-				}
+	const countries = useMemo(
+		() =>
+			countriesQuery.data?.map((country) => ({
+				value: country.iso3,
+				label: `${country.iso3} - ${country.name}`,
+			})) ?? FALLBACK_COUNTRIES,
+		[countriesQuery.data],
+	);
 
-				const countriesData: CountryApiResponse[] = await response.json();
-
-				// Transform to dropdown format using backend ISO3 sorting
-				const formattedCountries = countriesData.map((country) => ({
-					value: country.iso3,
-					label: `${country.iso3} - ${country.name}`,
-				}));
-
-				setCountries(formattedCountries);
-			} catch (error) {
-				console.error("Failed to fetch countries:", error);
-				// Fallback to basic countries if API fails (sorted by ISO3)
-				setCountries([
-					{ value: "AFG", label: "AFG - Afghanistan" },
-					{ value: "BRA", label: "BRA - Brazil" },
-					{ value: "CAN", label: "CAN - Canada" },
-					{ value: "CHN", label: "CHN - China" },
-					{ value: "DEU", label: "DEU - Germany" },
-					{ value: "USA", label: "USA - United States" },
-				]);
-			} finally {
-				setIsLoadingCountries(false);
-			}
-		};
-
-		fetchCountries();
-	}, []);
+	const isLoadingCountries = countriesQuery.isLoading;
 
 	useEffect(() => {
-		const fetchHtsDetails = async (
-			code: string,
-			importCountry: string,
-			exportCountry: string,
-		) => {
-			setIsLoadingHts(true);
-			try {
-				// Call the real backend API
-				const response = await fetch(
-					"http://localhost:8080/api/tariffs/hts-details",
-					{
-						method: "POST",
-						headers: {
-							"Content-Type": "application/json",
-						},
-						body: JSON.stringify({
-							htsCode: code,
-							importCountryCode: importCountry,
-							exportCountryCode: exportCountry,
-						}),
-					},
-				);
-
-				if (!response.ok) {
-					throw new Error(`HTTP error! status: ${response.status}`);
-				}
-
-				const htsDetailsResponse: HtsDetailsApiResponse = await response.json();
-
-				// Convert backend response to frontend format
-				const mockHtsDetails = {
-					htsCode: htsDetailsResponse.htsCode,
-					description: htsDetailsResponse.briefDescription,
-					quantity1Code: htsDetailsResponse.quantity1Code,
-					quantity2Code: htsDetailsResponse.quantity2Code,
-					countryCode: importCountry,
-				};
-
-				setSelectedHts(mockHtsDetails);
-
-				// Use the FIRST available rate type for form rendering
-				// In production, you might want to pick the lowest duty rate
-				if (
-					htsDetailsResponse.availableRateTypes &&
-					htsDetailsResponse.availableRateTypes.length > 0
-				) {
-					const selectedRateType = htsDetailsResponse.availableRateTypes[0];
-
-					setQuantityReqs({
-						needsQuantity1: selectedRateType.needsQuantity1,
-						needsQuantity2: selectedRateType.needsQuantity2,
-						needsCustomsValue: selectedRateType.needsCustomsValue,
-						quantity1Label: `Primary Quantity${htsDetailsResponse.quantity1Code ? ` (${htsDetailsResponse.quantity1Code})` : ""}`,
-						quantity2Label: `Secondary Quantity${htsDetailsResponse.quantity2Code ? ` (${htsDetailsResponse.quantity2Code})` : ""}`,
-						quantity1Unit: htsDetailsResponse.quantity1Code || "units",
-						quantity2Unit: htsDetailsResponse.quantity2Code || "units",
-						rateTypeInfo: getRateTypeDescription(selectedRateType.rateTypeCode),
-					});
-				} else {
-					// Fallback if no rate types found
-					setQuantityReqs({
-						needsQuantity1: false,
-						needsQuantity2: false,
-						needsCustomsValue: true,
-						quantity1Label: "Primary Quantity",
-						quantity2Label: "Secondary Quantity",
-						quantity1Unit: "units",
-						quantity2Unit: "units",
-						rateTypeInfo:
-							"Unable to determine rate type - please verify HTS code",
-					});
-				}
-			} catch (error) {
-				console.error("Failed to fetch HTS details:", error);
-
-				// Fallback to mock data if API fails
-				const mockHtsDetails = {
-					htsCode: code,
-					description: `Product classification for ${code}`,
-					quantity1Code: "KG",
-					countryCode: importCountry,
-				};
-				setSelectedHts(mockHtsDetails);
-
-				// Use fallback logic
-				const requirements =
-					determineQuantityRequirementsFallback(mockHtsDetails);
-				setQuantityReqs(requirements);
-			} finally {
-				setIsLoadingHts(false);
-			}
-		};
-
-		// Trigger when all required fields are present (minimum 4 characters for HTS)
-		if (htsCode && importCountry && exportCountry && htsCode.length >= 7) {
-			fetchHtsDetails(htsCode, importCountry, exportCountry);
-		} else {
-			setSelectedHts(null);
-			setQuantityReqs({
-				needsQuantity1: false,
-				needsQuantity2: false,
-				needsCustomsValue: true,
-				quantity1Label: "Primary Quantity",
-				quantity2Label: "Secondary Quantity",
-				quantity1Unit: "units",
-				quantity2Unit: "units",
-			});
+		if (countriesQuery.isError) {
+			console.error("Failed to fetch countries:", countriesQuery.error);
 		}
-	}, [htsCode, importCountry, exportCountry]);
+	}, [countriesQuery.isError, countriesQuery.error]);
+
+	const htsDetailsEnabled = Boolean(
+		htsCode && htsCode.length >= 7 && importCountry && exportCountry,
+	);
+
+	const htsDetailsRequest: HtsDetailsRequest = useMemo(
+		() => ({
+			htsCode,
+			importCountryCode: importCountry,
+			exportCountryCode: exportCountry,
+		}),
+		[htsCode, importCountry, exportCountry],
+	);
+
+	const htsDetailsQuery = useHtsDetailsQuery(htsDetailsRequest, {
+		enabled: htsDetailsEnabled,
+		retry: 1,
+	});
+
+	const isLoadingHts = htsDetailsQuery.isFetching;
 
 	// Helper function to get rate type description
-	const getRateTypeDescription = (rateTypeCode: string): string => {
+	const getRateTypeDescription = useCallback((rateTypeCode: string): string => {
 		switch (rateTypeCode) {
 			case "0":
 				return "Duty-free product - no duty charged, MPF still applies";
@@ -367,29 +244,90 @@ export function DynamicTariffForm({
 			default:
 				return "Standard calculation based on available measurements";
 		}
-	};
+	}, []);
 
 	// Fallback function for when API is unavailable - MINIMAL hardcoding
-	const determineQuantityRequirementsFallback = (
-		hts: HtsCodeDetails,
-	): QuantityRequirement => {
-		// When API fails, show conservative form requiring all possible inputs
-		// This ensures users can always input data, even without backend connectivity
-		const hasQ1 = !!hts.quantity1Code;
-		const hasQ2 = !!hts.quantity2Code;
+	const determineQuantityRequirementsFallback = useCallback(
+		(hts: HtsCodeDetails): QuantityRequirement => {
+			// When API fails, show conservative form requiring all possible inputs
+			// This ensures users can always input data, even without backend connectivity
+			const hasQ1 = !!hts.quantity1Code;
+			const hasQ2 = !!hts.quantity2Code;
 
-		return {
-			needsQuantity1: hasQ1, // Show quantity1 field if HTS has a quantity1 code
-			needsQuantity2: hasQ2, // Show quantity2 field if HTS has a quantity2 code
-			needsCustomsValue: true, // Always show customs value as fallback
-			quantity1Label: `Primary Quantity${hts.quantity1Code ? ` (${hts.quantity1Code})` : ""}`,
-			quantity2Label: `Secondary Quantity${hts.quantity2Code ? ` (${hts.quantity2Code})` : ""}`,
-			quantity1Unit: hts.quantity1Code || "units",
-			quantity2Unit: hts.quantity2Code || "units",
-			rateTypeInfo:
-				"Unable to determine rate type - API unavailable. Please check your inputs.",
+			return {
+				needsQuantity1: hasQ1, // Show quantity1 field if HTS has a quantity1 code
+				needsQuantity2: hasQ2, // Show quantity2 field if HTS has a quantity2 code
+				needsCustomsValue: true, // Always show customs value as fallback
+				quantity1Label: `Primary Quantity${hts.quantity1Code ? ` (${hts.quantity1Code})` : ""}`,
+				quantity2Label: `Secondary Quantity${hts.quantity2Code ? ` (${hts.quantity2Code})` : ""}`,
+				quantity1Unit: hts.quantity1Code || "units",
+				quantity2Unit: hts.quantity2Code || "units",
+				rateTypeInfo:
+					"Unable to determine rate type - API unavailable. Please check your inputs.",
+			};
+		},
+		[],
+	);
+
+	useEffect(() => {
+		if (!htsDetailsEnabled) {
+			setSelectedHts(null);
+			setQuantityReqs({ ...DEFAULT_QUANTITY_REQUIREMENTS });
+		}
+	}, [htsDetailsEnabled]);
+
+	useEffect(() => {
+		const details = htsDetailsQuery.data;
+		if (!details) {
+			return;
+		}
+
+		const normalizedHts = {
+			htsCode: details.htsCode,
+			description: details.briefDescription,
+			quantity1Code: details.quantity1Code,
+			quantity2Code: details.quantity2Code,
+			countryCode: importCountry,
 		};
-	};
+		setSelectedHts(normalizedHts);
+
+		if (details.availableRateTypes && details.availableRateTypes.length > 0) {
+			const selectedRateType = details.availableRateTypes[0];
+			setQuantityReqs({
+				needsQuantity1: selectedRateType.needsQuantity1,
+				needsQuantity2: selectedRateType.needsQuantity2,
+				needsCustomsValue: selectedRateType.needsCustomsValue,
+				quantity1Label: `Primary Quantity${details.quantity1Code ? ` (${details.quantity1Code})` : ""}`,
+				quantity2Label: `Secondary Quantity${details.quantity2Code ? ` (${details.quantity2Code})` : ""}`,
+				quantity1Unit: details.quantity1Code || "units",
+				quantity2Unit: details.quantity2Code || "units",
+				rateTypeInfo: getRateTypeDescription(selectedRateType.rateTypeCode),
+			});
+		} else {
+			setQuantityReqs({ ...DEFAULT_QUANTITY_REQUIREMENTS });
+		}
+	}, [htsDetailsQuery.data, importCountry, getRateTypeDescription]);
+
+	useEffect(() => {
+		if (htsDetailsQuery.isError && htsDetailsEnabled) {
+			console.error("Failed to fetch HTS details:", htsDetailsQuery.error);
+			const fallback = {
+				htsCode,
+				description: `Product classification for ${htsCode}`,
+				quantity1Code: "KG",
+				countryCode: importCountry,
+			};
+			setSelectedHts(fallback);
+			setQuantityReqs(determineQuantityRequirementsFallback(fallback));
+		}
+	}, [
+		htsDetailsQuery.isError,
+		htsDetailsQuery.error,
+		htsDetailsEnabled,
+		htsCode,
+		importCountry,
+		determineQuantityRequirementsFallback,
+	]);
 
 	const fillTestData = () => {
 		// Clear HTS first to reset state
