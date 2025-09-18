@@ -435,9 +435,9 @@ export function DynamicTariffForm({
 			}`}
 		>
 			{/* Header */}
-			<div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+			<div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
 				<div className="flex items-center gap-3">
-					<div className="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-lg bg-cyan-500">
+					<div className="w-10 h-10 bg-cyan-500 rounded-lg flex items-center justify-center flex-shrink-0">
 						<Package className="w-5 h-5 text-white" />
 					</div>
 					<div>
@@ -490,7 +490,7 @@ export function DynamicTariffForm({
 					</h3>
 
 					{/* Countries Row */}
-					<div className="grid grid-cols-1 gap-4 mb-6 md:grid-cols-2">
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
 						<div>
 							<label className={labelClasses}>Export Country (From) *</label>
 							<select
@@ -537,7 +537,7 @@ export function DynamicTariffForm({
 						<label className={labelClasses}>
 							Product Name (Optional - helps with HTS suggestions)
 							{!importCountry && (
-								<span className="ml-2 text-xs font-normal text-amber-500">
+								<span className="text-xs font-normal ml-2 text-amber-500">
 									- Select import country first
 								</span>
 							)}
@@ -569,7 +569,7 @@ export function DynamicTariffForm({
 						<label className={labelClasses}>
 							HTS Code *
 							{!importCountry && (
-								<span className="ml-2 text-xs font-normal text-amber-500">
+								<span className="text-xs font-normal ml-2 text-amber-500">
 									- Select import country first
 								</span>
 							)}
@@ -810,7 +810,7 @@ export function DynamicTariffForm({
 										isDark ? "text-gray-400" : "text-gray-500"
 									}`}
 								>
-									<Info className="flex-shrink-0 w-3 h-3" />
+									<Info className="w-3 h-3 flex-shrink-0" />
 									Include the price paid plus shipping/insurance costs to the
 									border
 								</div>
@@ -831,7 +831,7 @@ export function DynamicTariffForm({
 				>
 					{isSubmitting ? (
 						<>
-							<div className="w-4 h-4 border-2 border-current rounded-full border-t-transparent animate-spin" />
+							<div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
 							Calculating Tariff...
 						</>
 					) : !selectedHts ? (

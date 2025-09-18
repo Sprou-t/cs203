@@ -164,9 +164,9 @@ export function HtsAutocomplete({
                     className={inputClasses}
                 />
 
-                <div className="absolute flex items-center gap-1 transform -translate-y-1/2 right-3 top-1/2">
+                <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
                     {loading && (
-                        <div className="w-4 h-4 border-2 border-current rounded-full border-t-transparent animate-spin" />
+                        <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                     )}
 
                     {searchTerm && (
@@ -224,7 +224,7 @@ export function HtsAutocomplete({
                                     : "border-gray-200 hover:bg-gray-100"
                                 }`}
                         >
-                            <div className="flex items-start justify-between gap-2">
+                            <div className="flex justify-between items-start gap-2">
                                 <div className="flex-1 min-w-0">
                                     <div
                                         className={`font-mono text-sm font-medium ${isDark ? "text-cyan-400" : "text-cyan-600"

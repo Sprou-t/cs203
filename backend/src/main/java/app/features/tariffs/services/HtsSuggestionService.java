@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional(readOnly = true, timeout = 5) // 5 second timeout to prevent expensive queries
+@Transactional(readOnly = true)
 public class HtsSuggestionService {
 
     private final HtsCodeRepository htsCodeRepository;

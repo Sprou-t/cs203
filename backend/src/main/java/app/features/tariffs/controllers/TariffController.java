@@ -6,14 +6,9 @@ import app.features.tariffs.dto.HtsSuggestionRequest;
 import app.features.tariffs.dto.HtsSuggestionResponse;
 import app.features.tariffs.dto.HtsDetailsRequest;
 import app.features.tariffs.dto.HtsDetailsResponse;
-import app.features.tariffs.dto.HtsSuggestionRequest;
-import app.features.tariffs.dto.HtsSuggestionResponse;
-import app.features.tariffs.dto.HtsDetailsRequest;
-import app.features.tariffs.dto.HtsDetailsResponse;
 import app.features.tariffs.services.TariffCalculatorService;
 import app.features.tariffs.services.HtsSuggestionService;
 import app.features.tariffs.services.HtsDetailsService;
-import app.features.tariffs.repositories.HtsCodeRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -28,16 +23,13 @@ public class TariffController {
     private final TariffCalculatorService tariffCalculatorService;
     private final HtsSuggestionService htsSuggestionService;
     private final HtsDetailsService htsDetailsService;
-    private final HtsCodeRepository htsCodeRepository;
 
     public TariffController(TariffCalculatorService tariffCalculatorService,
                            HtsSuggestionService htsSuggestionService,
-                           HtsDetailsService htsDetailsService,
-                           HtsCodeRepository htsCodeRepository) {
+                           HtsDetailsService htsDetailsService) {
         this.tariffCalculatorService = tariffCalculatorService;
         this.htsSuggestionService = htsSuggestionService;
         this.htsDetailsService = htsDetailsService;
-        this.htsCodeRepository = htsCodeRepository;
     }
 
     @PostMapping("/calculate")
