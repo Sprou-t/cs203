@@ -6,6 +6,7 @@ import app.features.tariffs.dto.CalculateTariffRequest;
 import app.features.tariffs.dto.CalculateTariffResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import app.features.tariffs.config.TariffConstants;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
