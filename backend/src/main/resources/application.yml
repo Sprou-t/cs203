@@ -66,3 +66,5 @@ google:
 seed:
   tariffs:
     enabled: false
+  coordinates:
+    enabled: false

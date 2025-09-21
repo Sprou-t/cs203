@@ -28,16 +28,17 @@ public class Application {
                 + System.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"));
         System.out.println("DB_HOST: " + System.getProperty("DB_HOST"));
         System.out.println("DB_PASSWORD: " + (System.getProperty("DB_PASSWORD") != null ? "***SET***" : "NOT SET"));
-        System.out.println("GOOGLE_MAPS_API_KEY: " + (System.getProperty("GOOGLE_MAPS_API_KEY") != null ? "***SET***" : "NOT SET"));
+        System.out.println("GOOGLE_MAPS_API_KEY: "
+                + (System.getProperty("GOOGLE_MAPS_API_KEY") != null ? "***SET***" : "NOT SET"));
         System.out.println("=======================================");
 
         System.out.println(">>> Starting CS203 Application...");
-        
+
         // Create SpringApplication and set system properties as environment
         SpringApplication app = new SpringApplication(Application.class);
         app.run(args);
     }
-    
+
     @Component
     static class StartupLogger {
         @EventListener(ApplicationReadyEvent.class)
