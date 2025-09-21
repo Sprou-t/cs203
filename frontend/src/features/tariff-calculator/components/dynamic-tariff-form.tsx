@@ -220,8 +220,6 @@ export function DynamicTariffForm({
 		queryKey: ["hts-details", htsCode, importCountry, exportCountry],
 	});
 
-	console.log("htsDetailsQuery", htsDetailsQuery.data);
-
 	const isLoadingHts = htsDetailsQuery.isFetching;
 
 	// Helper function to get rate type description
@@ -284,6 +282,8 @@ export function DynamicTariffForm({
 		if (!details) {
 			return;
 		}
+
+		console.log("htsDetailsQuery", details);
 
 		const normalizedHts = {
 			htsCode: details.htsCode,
