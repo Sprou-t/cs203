@@ -6,6 +6,7 @@ import app.features.tariffs.dto.CalculateTariffRequest;
 import app.features.tariffs.dto.CalculateTariffResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import app.features.tariffs.config.TariffConstants;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -13,14 +14,6 @@ import java.math.RoundingMode;
 @Service
 @Transactional(readOnly = true)
 public class TariffCalculatorService {
-
-    // Merchandise Processing Fee (MPF) constants
-    private static final BigDecimal MPF_RATE = new BigDecimal("0.003464"); // 0.3464%
-    private static final BigDecimal MPF_MINIMUM = new BigDecimal("32.71");
-    private static final BigDecimal MPF_MAXIMUM = new BigDecimal("634.62");
-    // Manual Surcharge and Informal Entries are to be implemented later
-    // private static final BigDecimal MPF_MANUAL_SURCHARGE = new BigDecimal("3.93");
-
     private final CountryRepository countryRepository;
     private final HtsCodeRepository htsCodeRepository;
     private final AgreementRepository agreementRepository;
@@ -157,12 +150,12 @@ public class TariffCalculatorService {
      * informal entries to be implemented later.
      */
     protected BigDecimal calculateMPF(BigDecimal customsValue) {
-        BigDecimal mpf = customsValue.multiply(MPF_RATE).setScale(2, RoundingMode.HALF_UP);
-        
-        if (mpf.compareTo(MPF_MINIMUM) < 0) {
-            return MPF_MINIMUM;
-        } else if (mpf.compareTo(MPF_MAXIMUM) > 0) {
-            return MPF_MAXIMUM;
+        BigDecimal mpf = customsValue.multiply(TariffConstants.MPF_RATE).setScale(2, RoundingMode.HALF_UP);
+
+        if (mpf.compareTo(TariffConstants.MPF_MINIMUM) < 0) {
+            return TariffConstants.MPF_MINIMUM;
+        } else if (mpf.compareTo(TariffConstants.MPF_MAXIMUM) > 0) {
+            return TariffConstants.MPF_MAXIMUM;
         } 
         
         return mpf;
