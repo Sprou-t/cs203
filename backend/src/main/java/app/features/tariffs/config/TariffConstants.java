@@ -8,12 +8,16 @@ import java.math.BigDecimal;
  */
 public class TariffConstants {
 
-    // Merchandise Processing Fee (MPF) constants
+    /*
+     * Merchandise Processing Fee (MPF) constants without considering the Manual
+     * Surcharge Fee (3.93) from submitting in physical paper instead of electronically.
+     */
     public static final BigDecimal MPF_RATE = new BigDecimal("0.003464"); // 0.3464%
     public static final BigDecimal MPF_MINIMUM = new BigDecimal("32.71");
     public static final BigDecimal MPF_MAXIMUM = new BigDecimal("634.62");
-    // Manual Surcharge to be implemented later
-    public static final BigDecimal MPF_MANUAL_SURCHARGE = new BigDecimal("3.93");
+
+    // Harbor Maintenance Fee (HMF) constant
+    public static final BigDecimal HMF_RATE = new BigDecimal("0.125"); // 0.125%
 
     private TariffConstants() {
         // Prevent instantiation of this utility class
