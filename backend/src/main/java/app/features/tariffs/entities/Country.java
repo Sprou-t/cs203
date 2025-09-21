@@ -1,5 +1,6 @@
 package app.features.tariffs.entities;
 
+import app.features.coordinate.Coordinate;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -24,4 +25,7 @@ public class Country {
 
     @Column(name = "country", nullable = false, length = 120)
     private String name;
+
+    @OneToOne(mappedBy = "country", cascade = CascadeType.ALL, fetch = FetchType.LAZY, optional = true)
+    private Coordinate coordinate;
 }
