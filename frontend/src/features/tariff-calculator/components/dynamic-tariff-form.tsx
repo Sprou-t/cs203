@@ -226,6 +226,7 @@ export function DynamicTariffForm({
 
 	// Helper function to get rate type description
 	const getRateTypeDescription = useCallback((rateTypeCode: string): string => {
+		rateTypeCode = parseInt(rateTypeCode, 10).toString();
 		switch (rateTypeCode) {
 			case "0":
 				return "Duty-free product - no duty charged, MPF still applies";
@@ -244,7 +245,7 @@ export function DynamicTariffForm({
 			case "7":
 				return "Duty calculated as percentage of customs value (ad valorem)";
 			default:
-				return "Standard calculation based on available measurements";
+				return "something went wrong";
 		}
 	}, []);
 
@@ -306,16 +307,17 @@ export function DynamicTariffForm({
 				rateTypeInfo: getRateTypeDescription(selectedRateType.rateTypeCode),
 			});
 		} else {
-			// No rate types found - show error state instead of default
+			// No rate types found - allow customs value input for MPF calculation
 			setQuantityReqs({
 				needsQuantity1: false,
 				needsQuantity2: false,
-				needsCustomsValue: false,
+				needsCustomsValue: true, // Still need customs value for MPF calculation
 				quantity1Label: "Primary Quantity",
 				quantity2Label: "Secondary Quantity",
 				quantity1Unit: "units",
 				quantity2Unit: "units",
-				rateTypeInfo: "No rate types found for this HTS code and trade route. Please verify your selection.",
+				rateTypeInfo:
+					"No tariff rates found for this HTS code and trade route. Customs value is still required for MPF (Merchandise Processing Fee) calculation.",
 			});
 		}
 	}, [htsDetailsQuery.data, importCountry, getRateTypeDescription]);
@@ -330,7 +332,15 @@ export function DynamicTariffForm({
 				countryCode: importCountry,
 			};
 			setSelectedHts(fallback);
-			setQuantityReqs(determineQuantityRequirementsFallback(fallback));
+
+			// Use fallback function but override to ensure customs value is always shown
+			const fallbackReqs = determineQuantityRequirementsFallback(fallback);
+			setQuantityReqs({
+				...fallbackReqs,
+				needsCustomsValue: true, // Always show customs value for MPF calculation
+				rateTypeInfo:
+					"Unable to determine rate type - API unavailable. Please check your inputs. Customs value is still required for MPF calculation.",
+			});
 		}
 	}, [
 		htsDetailsQuery.isError,
@@ -700,7 +710,8 @@ export function DynamicTariffForm({
 									</div>
 								)}
 							</div>
-						) : quantityReqs.rateTypeInfo && quantityReqs.rateTypeInfo.includes("No rate types found") ? (
+						) : quantityReqs.rateTypeInfo &&
+							quantityReqs.rateTypeInfo.includes("No rate types found") ? (
 							// Don't show the "No additional measurements needed" message when no rate types are found
 							<div className="mb-6" />
 						) : (
