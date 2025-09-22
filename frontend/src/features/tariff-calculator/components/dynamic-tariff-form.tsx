@@ -317,7 +317,7 @@ export function DynamicTariffForm({
 				quantity1Unit: "units",
 				quantity2Unit: "units",
 				rateTypeInfo:
-					"No tariff rates found for this HTS code and trade route. Customs value is still required for MPF (Merchandise Processing Fee) calculation.",
+					"No tariff applied for this HTS code and trade route. Customs value is still required for MPF (Merchandise Processing Fee) calculation.",
 			});
 		}
 	}, [htsDetailsQuery.data, importCountry, getRateTypeDescription]);
