@@ -8,9 +8,10 @@ import { DynamicTariffForm } from '@/features/tariff-calculator/components/dynam
 import { ShippingInfoFormComponent } from '@/features/tariff-calculator/components/shipping-info-form'
 import { ShippingInfoForm } from '@/features/tariff-calculator/schema/calculator-schema'
 import { CheckCircle, ArrowRight, ArrowLeft, Calculator, Truck } from 'lucide-react'
-import { api, type CalculateTariffResponse } from '@/lib/api-client'
+import { type CalculateTariffResponse } from '@/lib/api-client'
 import { mapFormsToCalculateTariffRequest } from '@/features/tariff-calculator/utils/mappers'
 import { mapDynamicFormToSchemas, type DynamicTariffForm as DynamicFormData } from '@/features/tariff-calculator/utils/dynamic-form-mapper'
+import { useAuthorizedApi } from '@/lib/use-authorized-api'
 
 export default function IntegratedCalculatorPage() {
     const { isSignedIn, isLoaded } = useUser()
@@ -24,6 +25,7 @@ export default function IntegratedCalculatorPage() {
     const [error, setError] = useState<string | null>(null)
     const [fieldErrors, setFieldErrors] = useState<Record<string, string> | null>(null)
     const [result, setResult] = useState<CalculateTariffResponse | null>(null)
+    const authorizedApi = useAuthorizedApi()
 
     useEffect(() => {
         setMounted(true)
@@ -87,7 +89,7 @@ export default function IntegratedCalculatorPage() {
             console.log('📋 API payload:', payload)
 
             console.log('🌐 Calling backend API...')
-            const resp = await api.calculateTariff(payload)
+            const resp = await authorizedApi.calculateTariff(payload)
             console.log('✅ Backend response:', resp)
 
             setResult(resp)
