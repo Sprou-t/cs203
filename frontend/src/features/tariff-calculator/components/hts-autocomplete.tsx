@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 import { useDebounce } from "@uidotdev/usehooks";
 import { Search, X } from "lucide-react";
-import { api, type HtsSuggestion } from "@/lib/api-client";
+import { type HtsSuggestion } from "@/lib/api-client";
+import { useHtsSuggestionsQuery } from "@/lib/api-hooks";
 
 interface HtsAutocompleteProps {
 	value: string;
@@ -30,8 +31,6 @@ export function HtsAutocomplete({
 	const { resolvedTheme } = useTheme();
 	const [mounted, setMounted] = useState(false);
 	const [isOpen, setIsOpen] = useState(false);
-	const [suggestions, setSuggestions] = useState<HtsSuggestion[]>([]);
-	const [loading, setLoading] = useState(false);
 	const [searchTerm, setSearchTerm] = useState(value);
 
 	const dropdownRef = useRef<HTMLDivElement>(null);
@@ -39,6 +38,25 @@ export function HtsAutocomplete({
 
 	// Debounce the product name to prevent excessive API calls
 	const debouncedProductName = useDebounce(productName, 300);
+	const suggestionsEnabled = Boolean(
+		debouncedProductName &&
+		destinationCountry &&
+		debouncedProductName.trim().length >= 3
+	);
+	const suggestionsQuery = useHtsSuggestionsQuery(
+		{
+			productName: debouncedProductName?.trim() ?? "",
+			productDescription: productDescription || "",
+			destinationCountry,
+			limit: 8,
+		},
+		{
+			enabled: suggestionsEnabled,
+			retry: 1,
+		}
+	);
+	const suggestions = suggestionsQuery.data?.suggestions ?? [];
+	const loading = suggestionsQuery.isFetching;
 
 	useEffect(() => {
 		setMounted(true);
@@ -50,55 +68,24 @@ export function HtsAutocomplete({
 
 	const isDark = mounted ? resolvedTheme === "dark" : true;
 
-	// Single useEffect to handle debounced API calls with cancellation
 	useEffect(() => {
-		const controller = new AbortController();
+		if (!suggestionsEnabled) {
+			setIsOpen(false);
+			return;
+		}
 
-		const searchWithCancellation = async () => {
-			if (
-				!debouncedProductName ||
-				!destinationCountry ||
-				debouncedProductName.trim().length < 3
-			) {
-				setSuggestions([]);
-				return;
-			}
+		if (suggestions.length > 0) {
+			setIsOpen(true);
+		} else if (!loading) {
+			setIsOpen(false);
+		}
+	}, [suggestionsEnabled, suggestions, loading]);
 
-			try {
-				setLoading(true);
-				const response = await api.suggestHtsCodes({
-					productName: debouncedProductName,
-					productDescription: productDescription || "",
-					destinationCountry,
-					limit: 8,
-				});
-
-				// Only update state if the request wasn't cancelled
-				if (!controller.signal.aborted) {
-					setSuggestions(response.suggestions || []);
-					if ((response.suggestions?.length || 0) > 0) {
-						setIsOpen(true);
-					}
-				}
-			} catch (error) {
-				if (!controller.signal.aborted) {
-					console.error("Failed to fetch HTS suggestions:", error);
-					setSuggestions([]);
-				}
-			} finally {
-				if (!controller.signal.aborted) {
-					setLoading(false);
-				}
-			}
-		};
-
-		searchWithCancellation();
-
-		// Cleanup function to cancel the request
-		return () => {
-			controller.abort();
-		};
-	}, [debouncedProductName, destinationCountry, productDescription]);
+	useEffect(() => {
+		if (suggestionsQuery.isError) {
+			console.error("Failed to fetch HTS suggestions:", suggestionsQuery.error);
+		}
+	}, [suggestionsQuery.isError, suggestionsQuery.error]);
 
 	// Close dropdown on outside click
 	useEffect(() => {
