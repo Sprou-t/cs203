@@ -1,4 +1,4 @@
-package app.features.tariffs.dto;
+package app.features.freight.dto;
 
 import java.math.BigDecimal;
 

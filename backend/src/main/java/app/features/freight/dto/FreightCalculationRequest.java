@@ -1,4 +1,4 @@
-package app.features.tariffs.dto;
+package app.features.freight.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;

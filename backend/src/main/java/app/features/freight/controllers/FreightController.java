@@ -1,14 +1,15 @@
-package app.features.tariffs.controllers;
+package app.features.freight.controllers;
 
+import org.springframework.context.annotation.Description;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import app.features.tariffs.dto.FreightCalculationRequest;
-import app.features.tariffs.dto.FreightCalculationResponse;
-import app.features.tariffs.services.FreightCalculationService;
+import app.features.freight.dto.FreightCalculationRequest;
+import app.features.freight.dto.FreightCalculationResponse;
+import app.features.freight.services.FreightCalculationService;
 import jakarta.validation.Valid;
 
 @RestController
@@ -28,6 +29,7 @@ public class FreightController {
      * @return FreightCalculationResponse with cost and transit time
      */
     @PostMapping("/calculate")
+    @Description("Calculate freight costs based on origin, destination, and transport mode")
     public ResponseEntity<FreightCalculationResponse> calculateFreight(@Valid @RequestBody FreightCalculationRequest request) {
         FreightCalculationResponse response = freightCalculationService.calculateFreight(request);
         return ResponseEntity.ok(response);

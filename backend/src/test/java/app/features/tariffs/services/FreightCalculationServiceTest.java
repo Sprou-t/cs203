@@ -16,8 +16,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import app.features.coordinate.services.GeocodingService;
-import app.features.tariffs.dto.FreightCalculationRequest;
-import app.features.tariffs.dto.FreightCalculationResponse;
+import app.features.freight.dto.FreightCalculationRequest;
+import app.features.freight.dto.FreightCalculationResponse;
+import app.features.freight.services.FreightCalculationService;
 import app.features.tariffs.entities.Country;
 import app.features.tariffs.repositories.CountryRepository;
 

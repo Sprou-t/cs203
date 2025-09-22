@@ -1,16 +1,12 @@
-package app.features.tariffs.services;
+package app.features.freight.services;
 
 import org.springframework.stereotype.Service;
 
 import app.features.coordinate.services.GeocodingService;
-import app.features.tariffs.config.FreightConstants;
-import app.features.tariffs.dto.FreightCalculationRequest;
-import app.features.tariffs.dto.FreightCalculationResponse;
-import app.features.tariffs.entities.Country;
+import app.features.freight.config.FreightConstants;
+import app.features.freight.dto.FreightCalculationRequest;
+import app.features.freight.dto.FreightCalculationResponse;
 import app.features.tariffs.repositories.CountryRepository;
-import app.features.tariffs.services.freight.DistanceCalculator;
-import app.features.tariffs.services.freight.FreightMetricsCalculator;
-import app.features.tariffs.services.freight.FreightRateCalculator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

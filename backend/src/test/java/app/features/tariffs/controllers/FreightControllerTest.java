@@ -21,9 +21,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.exceptions.GlobalExceptionHandler;
-import app.features.tariffs.dto.FreightCalculationRequest;
-import app.features.tariffs.dto.FreightCalculationResponse;
-import app.features.tariffs.services.FreightCalculationService;
+import app.features.freight.controllers.FreightController;
+import app.features.freight.dto.FreightCalculationRequest;
+import app.features.freight.dto.FreightCalculationResponse;
+import app.features.freight.services.FreightCalculationService;
 
 public class FreightControllerTest {
 
