@@ -6,7 +6,6 @@ import app.features.tariffs.dto.CalculateTariffRequest;
 import app.features.tariffs.dto.CalculateTariffResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import app.features.tariffs.config.TariffConstants;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -134,31 +133,10 @@ public class TariffCalculatorService {
         }
 
         BigDecimal total = adValPortion.add(specificPortion).add(otherPortion).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal mpfPortion = calculateMPF(req.getCustomsValue());
-        total = total.add(mpfPortion).setScale(2, RoundingMode.HALF_UP);
 
         return new CalculateTariffResponse(
                 hts.getHtsCode(), agreement.getAgreement(), measure.getRateTypeCode(),
-                req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, mpfPortion, total);
-    }
-
-    /**
-     * Calculate Merchandise Processing Fee (MPF) based on customs value.
-     * MPF is 0.3464% of customs value, with minimum of $32.71 and maximum of $634.62.
-     * 
-     * Note: Manual surcharge ($3.93) for manual processing and special handling for
-     * informal entries to be implemented later.
-     */
-    protected BigDecimal calculateMPF(BigDecimal customsValue) {
-        BigDecimal mpf = customsValue.multiply(TariffConstants.MPF_RATE).setScale(2, RoundingMode.HALF_UP);
-
-        if (mpf.compareTo(TariffConstants.MPF_MINIMUM) < 0) {
-            return TariffConstants.MPF_MINIMUM;
-        } else if (mpf.compareTo(TariffConstants.MPF_MAXIMUM) > 0) {
-            return TariffConstants.MPF_MAXIMUM;
-        } 
-        
-        return mpf;
+                req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, total);
     }
 
     private static BigDecimal percentage(BigDecimal base, BigDecimal rate) {
