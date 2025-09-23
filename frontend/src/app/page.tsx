@@ -41,7 +41,6 @@ export default function HomePage() {
     'Multi-currency support with live exchange rates',
     'Save and manage calculation history',
     'Export results in multiple formats',
-    'Mobile-friendly responsive design'
   ]
 
   return (
