@@ -12,8 +12,10 @@ import app.features.freight.dto.FreightCalculationResponse;
 import app.features.freight.services.FreightCalculationService;
 import jakarta.validation.Valid;
 
+import app.utilities.constants.ApiConstants;
+
 @RestController
-@RequestMapping("/api/freight")
+@RequestMapping(ApiConstants.FREIGHT_CONTROLLER_BASE_PATH)
 public class FreightController {
 
     private final FreightCalculationService freightCalculationService;

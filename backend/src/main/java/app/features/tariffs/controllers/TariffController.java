@@ -9,6 +9,8 @@ import app.features.tariffs.dto.HtsDetailsResponse;
 import app.features.tariffs.services.TariffCalculatorService;
 import app.features.tariffs.services.HtsSuggestionService;
 import app.features.tariffs.services.HtsDetailsService;
+import app.utilities.constants.ApiConstants;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -16,7 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/tariffs")
+@RequestMapping(ApiConstants.TARIFF_CONTROLLER_BASE_PATH)
 @Tag(name = "Tariff Calculator", description = "Calculate duties based on HTS and agreements")
 public class TariffController {
 
