@@ -1,4 +1,4 @@
-package app.features.tariffs.services;
+package app.features.freight.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,7 +33,7 @@ public class FreightCalculationServiceTest {
     private double[] importCoordinates;
     private double[] exportCoordinates;
 
-    @BeforeEach
+        @BeforeEach
     void setUp() {
         // Mock dependencies
         countryRepository = Mockito.mock(CountryRepository.class);
@@ -59,11 +59,18 @@ public class FreightCalculationServiceTest {
         importCoordinates = new double[] { 40.7128, -74.0060 }; // New York
         exportCoordinates = new double[] { 39.9042, 116.4074 }; // Beijing
 
-        // Set up mock responses
-        when(countryRepository.findByIso3("USA")).thenReturn(Optional.of(importCountry));
-        when(countryRepository.findByIso3("CHN")).thenReturn(Optional.of(exportCountry));
-        when(geocodingService.getCountryCoordinates(importCountry)).thenReturn(Optional.of(importCoordinates));
-        when(geocodingService.getCountryCoordinates(exportCountry)).thenReturn(Optional.of(exportCoordinates));
+        // Set up mock responses for country existence checks
+        when(countryRepository.existsByIso3(Mockito.eq("USA"))).thenReturn(true);
+        when(countryRepository.existsByIso3(Mockito.eq("CHN"))).thenReturn(true);
+        when(countryRepository.existsByIso3(Mockito.eq("CAN"))).thenReturn(true);
+        when(countryRepository.existsByIso3(Mockito.eq("ABC"))).thenReturn(true);
+        when(countryRepository.existsByIso3(Mockito.eq("XYZ"))).thenReturn(false);
+        
+        // Set up mock responses for getCoordinatesByIso3
+        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("USA"))).thenReturn(Optional.of(importCoordinates));
+        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("CHN"))).thenReturn(Optional.of(exportCoordinates));
+        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("CAN"))).thenReturn(Optional.of(new double[] { 43.6532, -79.3832 }));
+        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("ABC"))).thenReturn(Optional.empty());
     }
 
     private FreightCalculationRequest createBaseRequest() {
@@ -229,10 +236,6 @@ public class FreightCalculationServiceTest {
     @Test
     @DisplayName("Coordinates not found throws exception")
     void testCoordinatesNotFound() {
-        Country testCountry = Country.builder().id(3L).iso3("ABC").name("Test Country").build();
-        when(geocodingService.getCountryCoordinates(testCountry)).thenReturn(Optional.empty());
-        when(countryRepository.findByIso3("ABC")).thenReturn(Optional.of(testCountry));
-
         FreightCalculationRequest request = createBaseRequest();
         request.setExportIso3("ABC");
 

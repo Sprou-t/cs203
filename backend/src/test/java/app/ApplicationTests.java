@@ -6,11 +6,16 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.ContextConfiguration;
 
 @SpringBootTest
-@TestPropertySource(properties = "spring.flyway.enabled=false")
+@TestPropertySource(properties = {
+    "spring.flyway.enabled=false",
+    "seed.coordinates.enabled=false",
+    "GOOGLE_MAPS_API_KEY=test-api-key-for-unit-tests",
+    "spring.main.allow-bean-definition-overriding=true"
+})
 @ContextConfiguration(initializers = DotenvTestInitializer.class)
 class ApplicationTests {
-// Empty for now
     @Test
     void contextLoads() {
+        // Empty test that verifies the application context loads successfully
     }
 }
