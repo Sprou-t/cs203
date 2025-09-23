@@ -12,8 +12,10 @@ import app.features.customs.dto.CustomsCalculationResponse;
 import app.features.customs.services.CustomsCalculationService;
 import jakarta.validation.Valid;
 
+import app.utilities.constants.ApiConstants;
+
 @RestController
-@RequestMapping("/api/customs")
+@RequestMapping(ApiConstants.CUSTOMS_CONTROLLER_BASE_PATH)
 public class CustomsController {
 
     private final CustomsCalculationService customsCalculationService;

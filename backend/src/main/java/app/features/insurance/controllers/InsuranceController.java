@@ -9,13 +9,14 @@ import org.springframework.web.bind.annotation.RestController;
 import app.features.insurance.dto.InsuranceCalculationRequest;
 import app.features.insurance.dto.InsuranceCalculationResponse;
 import app.features.insurance.services.InsuranceCalculationService;
+import app.utilities.constants.ApiConstants;
 import jakarta.validation.Valid;
 
 /**
  * REST controller for insurance calculations.
  */
 @RestController
-@RequestMapping("/api/v1/insurance")
+@RequestMapping(ApiConstants.INSURANCE_CONTROLLER_BASE_PATH)
 public class InsuranceController {
 
     private final InsuranceCalculationService insuranceCalculationService;

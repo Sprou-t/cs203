@@ -13,16 +13,8 @@ import jakarta.validation.Valid;
 
 import app.utilities.constants.ApiConstants;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-
 @RestController
 @RequestMapping(ApiConstants.FREIGHT_CONTROLLER_BASE_PATH)
-@Tag(name = "Freight Calculator", description = "Calculate shipping and freight costs for international trade")
 public class FreightController {
 
     private final FreightCalculationService freightCalculationService;
