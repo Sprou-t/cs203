@@ -2,9 +2,7 @@ package app.features.coordinate.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyDouble;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -18,7 +16,8 @@ import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import app.features.coordinate.CoordinateDTO;
+import app.features.coordinate.Coordinate;
+import app.features.coordinate.CoordinateRepository;
 import app.features.tariffs.entities.Country;
 import app.features.tariffs.repositories.CountryRepository;
 
@@ -32,7 +31,7 @@ public class GeocodingServiceTest {
     private CountryRepository countryRepository;
 
     @Mock
-    private CoordinateService coordinateService;
+    private CoordinateRepository coordinateRepository;
 
     private ObjectMapper objectMapper;
     private GeocodingService geocodingService;
@@ -40,7 +39,7 @@ public class GeocodingServiceTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        geocodingService = new GeocodingService(restTemplate, objectMapper, countryRepository, coordinateService);
+        geocodingService = new GeocodingService(restTemplate, objectMapper, countryRepository, coordinateRepository);
         
         // Set the API key and seeding flag via reflection
         try {
@@ -60,20 +59,21 @@ public class GeocodingServiceTest {
     void testGetCountryCoordinatesByIso3_ExistingInDatabase() {
         // Arrange
         String iso3 = "USA";
-        CoordinateDTO coordinateDTO = new CoordinateDTO();
-        coordinateDTO.setLatitude(37.0902);
-        coordinateDTO.setLongitude(-95.7129);
+        Country country = new Country();
+        country.setIso3(iso3);
+        country.setName("United States");
 
+        Coordinate coordinate = new Coordinate(country, 37.0902, -95.7129);
 
-        when(coordinateService.getCoordinateByCountryIso3(iso3)).thenReturn(Optional.of(coordinateDTO));
+        when(coordinateRepository.findByCountry_Iso3(iso3)).thenReturn(Optional.of(coordinate));
 
         // Act
-        Optional<CoordinateDTO> result = geocodingService.getCountryCoordinatesByIso3(iso3);
+        Optional<double[]> result = geocodingService.getCountryCoordinatesByIso3(iso3);
 
         // Assert
         assertTrue(result.isPresent());
-        assertEquals(37.0902, result.get().getLatitude(), 0.0001);
-        assertEquals(-95.7129, result.get().getLongitude(), 0.0001);
+        assertEquals(37.0902, result.get()[0], 0.0001);
+        assertEquals(-95.7129, result.get()[1], 0.0001);
     }
 
     @Test
@@ -83,29 +83,17 @@ public class GeocodingServiceTest {
         Country country = new Country();
         country.setIso3(iso3);
         country.setName("United States");
-        
-        CoordinateDTO coordinateDTO = new CoordinateDTO();
-        coordinateDTO.setLatitude(37.0902);
-        coordinateDTO.setLongitude(-95.7129);
 
-        // First call returns empty (not in DB), second call returns the newly saved coordinates
-        when(coordinateService.getCoordinateByCountryIso3(iso3))
-            .thenReturn(Optional.empty())
-            .thenReturn(Optional.of(coordinateDTO));
-            
+        when(coordinateRepository.findByCountry_Iso3(iso3)).thenReturn(Optional.empty());
         when(countryRepository.findByIso3(iso3)).thenReturn(Optional.of(country));
-        when(coordinateService.saveCoordinates(anyString(), anyDouble(), anyDouble())).thenReturn(true);
-        
-        // Mock for RestTemplate to prevent the null response error
-        when(restTemplate.getForObject(anyString(), eq(String.class)))
-            .thenReturn("{\"status\":\"OK\",\"results\":[]}");
+        when(coordinateRepository.save(any(Coordinate.class))).thenReturn(new Coordinate());
 
         // Act
-        Optional<CoordinateDTO> result = geocodingService.getCountryCoordinatesByIso3(iso3);
+        Optional<double[]> result = geocodingService.getCountryCoordinatesByIso3(iso3);
 
         // Assert
         assertTrue(result.isPresent());
-        assertEquals(37.0902, result.get().getLatitude(), 0.0001);
-        assertEquals(-95.7129, result.get().getLongitude(), 0.0001);
+        assertEquals(37.0902, result.get()[0], 0.0001);
+        assertEquals(-95.7129, result.get()[1], 0.0001);
     }
 }
