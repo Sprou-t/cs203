@@ -2,6 +2,7 @@ package app.features.freight.services;
 
 import org.springframework.stereotype.Service;
 
+import app.features.coordinate.CoordinateDTO;
 import app.features.coordinate.services.GeocodingService;
 import app.features.freight.config.FreightConstants;
 import app.features.freight.dto.FreightCalculationRequest;
@@ -40,8 +41,8 @@ public class FreightCalculationService {
 
         // Get coordinates directly by ISO3 code to avoid loading the full Country
         // entity
-        Optional<double[]> exportCoordinates = geocodingService.getCountryCoordinatesByIso3(request.getExportIso3());
-        Optional<double[]> importCoordinates = geocodingService.getCountryCoordinatesByIso3(request.getImportIso3());
+        Optional<CoordinateDTO> exportCoordinates = geocodingService.getCountryCoordinatesByIso3(request.getExportIso3());
+        Optional<CoordinateDTO> importCoordinates = geocodingService.getCountryCoordinatesByIso3(request.getImportIso3());
 
         if (exportCoordinates.isEmpty() || importCoordinates.isEmpty()) {
             throw new IllegalStateException("Could not retrieve coordinates for one or both countries");
@@ -49,8 +50,8 @@ public class FreightCalculationService {
 
         // Calculate distance in kilometers
         double distanceKm = DistanceCalculator.calculateDistance(
-                exportCoordinates.get()[0], exportCoordinates.get()[1],
-                importCoordinates.get()[0], importCoordinates.get()[1]);
+                exportCoordinates.get().getLatitude(), exportCoordinates.get().getLongitude(),
+                importCoordinates.get().getLatitude(), importCoordinates.get().getLongitude());
 
         // Calculate base rate based on transport mode and distance
         BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(request.getTransportMode(), distanceKm);

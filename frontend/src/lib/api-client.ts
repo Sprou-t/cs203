@@ -36,6 +36,10 @@ export interface Country {
 	id: number;
 	iso3: string;
 	name: string;
+	coordinate? : {
+		latitude: number;
+		longitude: number;
+	};
 }
 
 export interface HtsSuggestion {
@@ -192,7 +196,7 @@ export async function suggestHtsCodes(
 export async function getCountries(
 	options?: RequestOptions,
 ): Promise<Country[]> {
-	return http<Country[]>("/api/countries", {
+	return http<Country[]>("/api/v1/countries", {
 		method: "GET",
 		signal: options?.signal,
 		baseUrl: options?.baseUrl,
@@ -204,7 +208,7 @@ export async function getHtsDetails(
 	data: HtsDetailsRequest,
 	options?: RequestOptions,
 ): Promise<HtsDetailsResponse> {
-	return http<HtsDetailsResponse>("/api/tariffs/hts-details", {
+	return http<HtsDetailsResponse>("/api/v1/tariffs/hts-details", {
 		method: "POST",
 		body: JSON.stringify(data),
 		signal: options?.signal,

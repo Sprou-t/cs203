@@ -17,6 +17,7 @@ public interface CoordinateRepository extends JpaRepository<Coordinate, Long> {
     Optional<Coordinate> findByCountry(Country country);
 
     // Find coordinate by country's ISO3 code
+    @Query("SELECT c FROM Coordinate c WHERE c.country.iso3 = :iso3")
     Optional<Coordinate> findByCountry_Iso3(String iso3);
     
     // Find coordinate by country id

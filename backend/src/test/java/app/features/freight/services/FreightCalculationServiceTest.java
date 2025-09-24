@@ -18,7 +18,7 @@ import org.mockito.Mockito;
 import app.features.coordinate.services.GeocodingService;
 import app.features.freight.dto.FreightCalculationRequest;
 import app.features.freight.dto.FreightCalculationResponse;
-import app.features.freight.services.FreightCalculationService;
+
 import app.features.tariffs.entities.Country;
 import app.features.tariffs.repositories.CountryRepository;
 
@@ -66,10 +66,23 @@ public class FreightCalculationServiceTest {
         when(countryRepository.existsByIso3(Mockito.eq("ABC"))).thenReturn(true);
         when(countryRepository.existsByIso3(Mockito.eq("XYZ"))).thenReturn(false);
         
+        // Create CoordinateDTOs for mocking
+        app.features.coordinate.CoordinateDTO usaDTO = new app.features.coordinate.CoordinateDTO();
+        usaDTO.setLatitude(importCoordinates[0]);
+        usaDTO.setLongitude(importCoordinates[1]);
+        
+        app.features.coordinate.CoordinateDTO chnDTO = new app.features.coordinate.CoordinateDTO();
+        chnDTO.setLatitude(exportCoordinates[0]);
+        chnDTO.setLongitude(exportCoordinates[1]);
+        
+        app.features.coordinate.CoordinateDTO canDTO = new app.features.coordinate.CoordinateDTO();
+        canDTO.setLatitude(43.6532);
+        canDTO.setLongitude(-79.3832);
+        
         // Set up mock responses for getCoordinatesByIso3
-        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("USA"))).thenReturn(Optional.of(importCoordinates));
-        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("CHN"))).thenReturn(Optional.of(exportCoordinates));
-        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("CAN"))).thenReturn(Optional.of(new double[] { 43.6532, -79.3832 }));
+        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("USA"))).thenReturn(Optional.of(usaDTO));
+        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("CHN"))).thenReturn(Optional.of(chnDTO));
+        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("CAN"))).thenReturn(Optional.of(canDTO));
         when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("ABC"))).thenReturn(Optional.empty());
     }
 
@@ -249,10 +262,18 @@ public class FreightCalculationServiceTest {
         Country usaCountry = Country.builder().id(1L).iso3("USA").name("United States").build();
         Country canadaCountry = Country.builder().id(3L).iso3("CAN").name("Canada").build();
 
-        when(geocodingService.getCountryCoordinates(usaCountry))
-                .thenReturn(Optional.of(new double[] { 40.7128, -74.0060 }));
-        when(geocodingService.getCountryCoordinates(canadaCountry))
-                .thenReturn(Optional.of(new double[] { 40.7128, -74.0061 })); // Very close
+        // Create very close coordinates for testing minimum charge
+        app.features.coordinate.CoordinateDTO usaCloseDTO = new app.features.coordinate.CoordinateDTO();
+        usaCloseDTO.setLatitude(40.7128);
+        usaCloseDTO.setLongitude(-74.0060);
+        
+        app.features.coordinate.CoordinateDTO canCloseDTO = new app.features.coordinate.CoordinateDTO();
+        canCloseDTO.setLatitude(40.7128);
+        canCloseDTO.setLongitude(-74.0061); // Very close
+        
+        // Override previous mocking for this specific test
+        when(geocodingService.getCountryCoordinatesByIso3("USA")).thenReturn(Optional.of(usaCloseDTO));
+        when(geocodingService.getCountryCoordinatesByIso3("CAN")).thenReturn(Optional.of(canCloseDTO));
         when(countryRepository.findByIso3("USA")).thenReturn(Optional.of(usaCountry));
         when(countryRepository.findByIso3("CAN")).thenReturn(Optional.of(canadaCountry));
 
