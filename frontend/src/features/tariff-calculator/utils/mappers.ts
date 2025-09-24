@@ -1,5 +1,6 @@
 import { type ProductInfoForm, type ShippingInfoForm } from '@/features/tariff-calculator/schema/calculator-schema'
-import { type CalculateTariffRequest } from '@/lib/api-client'
+import { CalculateCustomsRequest, ShippingInfoRequest, CalculateTariffRequest} from '@/lib/api-client'
+import { map } from 'zod'
 
 function sanitizeNumberString(value: string): string {
   return value
@@ -43,8 +44,55 @@ export function mapFormsToCalculateTariffRequest(
 
   // quantity2 is optional and depends on HTS/rate types; leave undefined for now
   // agreementName and rateTypeCode can be optionally set by the UI later
-
   return request
 }
 
+export function mapFormsToShippingInfoRequest(product: ProductInfoForm, shipping: ShippingInfoForm): ShippingInfoRequest {
+  const tariffRequest = mapFormsToCalculateTariffRequest(product, shipping)
+
+  // Validate and convert weightKg
+  const weightKg = toNumberOrThrow(shipping.weightKg, 'weightKg')
+  if (!weightKg || weightKg <= 0) {
+    throw new Error('Weight must be a positive number')
+  }
+  
+  if (!shipping.shippingMethod) {
+    throw new Error('Shipping method is required')
+  }
+
+  if (!shipping.volumeCubicMeters) {
+    throw new Error('Volume is required')
+  }
+
+
+  const request: ShippingInfoRequest = {
+    importIso3: tariffRequest.importIso3,
+    exportIso3: tariffRequest.exportIso3,
+    // Note: ShippingInfoRequest uses "transportMode" instead of "shippingMethod"
+    transportMode: shipping.shippingMethod,
+    volumeCubicMeters: toNumberOrThrow(shipping.volumeCubicMeters, 'volume'),
+    weightKg: weightKg,
+    isHazardous: shipping.isHazardous == 'yes',
+    isRefrigerated: shipping.isRefrigerated == 'yes',
+    isFragile: shipping.isFragile == 'yes',
+  }
+  return request
+}
+
+export function mapFormsToCalculateCustomsRequest(
+  product: ProductInfoForm,
+  shipping: ShippingInfoForm) : CalculateCustomsRequest {
+    const tariffRequest = mapFormsToCalculateTariffRequest(product, shipping)
+
+    const request: CalculateCustomsRequest = {
+        importIso3: tariffRequest.importIso3,
+        exportIso3: tariffRequest.exportIso3,
+        htsCode: tariffRequest.htsCode,
+        customsValue: tariffRequest.customsValue,
+        transportMode: shipping.shippingMethod
+    }
+
+    return request
+
+  }
 

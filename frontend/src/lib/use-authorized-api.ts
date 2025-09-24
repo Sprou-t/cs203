@@ -12,6 +12,11 @@ import {
   HtsDetailsResponse,
   Country,
   RequestOptions,
+  ShippingInfoResponse,
+  ShippingInfoRequest,
+  getCustoms,
+  CalculateCustomsResponse,
+  CalculateCustomsRequest,
 } from '@/lib/api-client'
 
 function withToken<T>(token: string | null, options?: RequestOptions) {
@@ -43,6 +48,18 @@ export function useAuthorizedApi() {
     [callWithToken]
   )
 
+  const getShippingInfo = useCallback(
+    async (data: ShippingInfoRequest,options?: RequestOptions): Promise<ShippingInfoResponse> =>
+      callWithToken((token) => api.getShippingInfo(data, withToken(token, options))),
+    [callWithToken]
+  )
+
+  const getCustoms = useCallback(
+    async (data: CalculateCustomsRequest, options?: RequestOptions): Promise<CalculateCustomsResponse> =>
+      callWithToken((token) => api.getCustoms(data, withToken(token, options))),
+    [callWithToken]
+  )
+
   const fetchCountries = useCallback(
     async (options?: RequestOptions): Promise<Country[]> =>
       callWithToken((token) => api.getCountries(withToken(token, options))),
@@ -66,5 +83,7 @@ export function useAuthorizedApi() {
     fetchCountries,
     fetchHtsDetails,
     fetchHtsSuggestions,
+    getShippingInfo,
+    getCustoms,
   }
 }

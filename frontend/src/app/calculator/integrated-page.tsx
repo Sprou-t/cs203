@@ -8,10 +8,11 @@ import { DynamicTariffForm } from '@/features/tariff-calculator/components/dynam
 import { ShippingInfoFormComponent } from '@/features/tariff-calculator/components/shipping-info-form'
 import { ShippingInfoForm } from '@/features/tariff-calculator/schema/calculator-schema'
 import { CheckCircle, ArrowRight, ArrowLeft, Calculator, Truck } from 'lucide-react'
-import { type CalculateTariffResponse } from '@/lib/api-client'
-import { mapFormsToCalculateTariffRequest } from '@/features/tariff-calculator/utils/mappers'
+import { CalculateCustomsResponse, ShippingInfoResponse, type CalculateTariffResponse } from '@/lib/api-client'
+import { mapFormsToCalculateCustomsRequest, mapFormsToCalculateTariffRequest, mapFormsToShippingInfoRequest } from '@/features/tariff-calculator/utils/mappers'
 import { mapDynamicFormToSchemas, type DynamicTariffForm as DynamicFormData } from '@/features/tariff-calculator/utils/dynamic-form-mapper'
 import { useAuthorizedApi } from '@/lib/use-authorized-api'
+import { set } from 'zod'
 
 export default function IntegratedCalculatorPage() {
     const { isSignedIn, isLoaded } = useUser()
@@ -24,7 +25,9 @@ export default function IntegratedCalculatorPage() {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [fieldErrors, setFieldErrors] = useState<Record<string, string> | null>(null)
-    const [result, setResult] = useState<CalculateTariffResponse | null>(null)
+    const [tariffResult, setTariffResult] = useState<CalculateTariffResponse | null>(null)
+    const [customsResult, setCustomsResult] = useState<CalculateCustomsResponse | null>(null)
+    const [shippingResult, setShippingResult] = useState<ShippingInfoResponse | null>(null)
     const authorizedApi = useAuthorizedApi()
 
     useEffect(() => {
@@ -63,9 +66,12 @@ export default function IntegratedCalculatorPage() {
 
     const handleShippingInfoSubmit = async (data: ShippingInfoForm) => {
         console.log('🚀 Calculate Tariffs button clicked!', data)
+        console.log('🔍 Current dynamic form data:', dynamicFormData)
         setShippingData(data)
         setError(null)
-        setResult(null)
+        setTariffResult(null)
+        setCustomsResult(null)
+        setShippingResult(null)
         setFieldErrors(null)
 
         if (!dynamicFormData) {
@@ -73,6 +79,7 @@ export default function IntegratedCalculatorPage() {
             setError('Please complete product information first.')
             return
         }
+        console.log('✅ Dynamic form data is available:', dynamicFormData)
 
         try {
             setLoading(true)
@@ -85,14 +92,51 @@ export default function IntegratedCalculatorPage() {
             // Use the provided shipping data instead of the mapped default
             const finalShippingInfo = { ...shippingInfo, ...data }
 
-            const payload = mapFormsToCalculateTariffRequest(productInfo, finalShippingInfo)
-            console.log('📋 API payload:', payload)
+            const tariffPayload = mapFormsToCalculateTariffRequest(productInfo, finalShippingInfo)
+            console.log('📋 API payload:', tariffPayload)
 
-            console.log('🌐 Calling backend API...')
-            const resp = await authorizedApi.calculateTariff(payload)
-            console.log('✅ Backend response:', resp)
+            const shippingPayload = mapFormsToShippingInfoRequest(productInfo, finalShippingInfo)
+            console.log('🚚 Shipping API payload:', shippingPayload)
 
-            setResult(resp)
+            const customsResp = mapFormsToCalculateCustomsRequest(productInfo, finalShippingInfo)
+            console.log('📦 Customs API payload:', customsResp)
+
+            console.log('🌐 Calling backend API for tariff...')
+            console.log('Tariff API URL: /api/v1/tariffs/calculate')
+            console.log('Tariff payload:', JSON.stringify(tariffPayload))
+            try {
+                const tariffResp = await authorizedApi.calculateTariff(tariffPayload)
+                console.log('✅ Tariff API successful response:', tariffResp)
+                setTariffResult(tariffResp)
+            } catch (tariffErr) {
+                console.error('❌ Tariff API error:', tariffErr)
+                throw tariffErr
+            }
+
+            console.log('🌐 Calling backend API for customs...')
+            console.log('Customs API URL: /api/v1/customs/calculate')
+            console.log('Customs payload:', JSON.stringify(customsResp))
+            try {
+                const customsResponse = await authorizedApi.getCustoms(customsResp)
+                console.log('✅ Customs API successful response:', customsResponse)
+                setCustomsResult(customsResponse)
+            } catch (customsErr) {
+                console.error('❌ Customs API error:', customsErr)
+                throw customsErr
+            }
+
+            console.log('🌐 Calling backend API for shipping info...')
+            console.log('Shipping API URL: /api/v1/freight/calculate')
+            console.log('Shipping payload:', JSON.stringify(shippingPayload))
+            try {
+                const shippingResp = await authorizedApi.getShippingInfo(shippingPayload)
+                console.log('✅ Shipping API successful response:', shippingResp)
+                setShippingResult(shippingResp)
+            } catch (shippingErr) {
+                console.error('❌ Shipping API error:', shippingErr)
+                throw shippingErr
+            }
+
             setCurrentStep(3)
         } catch (e: any) {
             console.log('❌ Error occurred:', e)
@@ -113,7 +157,7 @@ export default function IntegratedCalculatorPage() {
     const steps = [
         { number: 1, title: 'Product Classification', completed: dynamicFormData !== null, icon: Calculator },
         { number: 2, title: 'Shipping Terms', completed: shippingData !== null, icon: Truck },
-        { number: 3, title: 'Duty Calculation', completed: !!result, icon: CheckCircle },
+        { number: 3, title: 'Duty Calculation', completed: !!(tariffResult && customsResult && shippingResult), icon: CheckCircle },
     ]
 
     return (
@@ -324,7 +368,7 @@ export default function IntegratedCalculatorPage() {
                 )}
 
                 {/* Result */}
-                {result && currentStep === 3 && (
+                {customsResult && tariffResult && shippingResult && currentStep === 3 && (
                     <div
                         className={`p-8 mt-8 border rounded-2xl shadow-md ${
                             isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
@@ -347,7 +391,7 @@ export default function IntegratedCalculatorPage() {
                                 }`}>HTS Code</div>
                                 <div className={`font-semibold ${
                                     isDark ? 'text-white' : 'text-gray-900'
-                                }`}>{result.htsCode}</div>
+                                }`}>{tariffResult.htsCode}</div>
                             </div>
                             <div className={`p-4 rounded-lg ${
                                 isDark ? 'bg-gray-600' : 'bg-slate-50'
@@ -357,7 +401,7 @@ export default function IntegratedCalculatorPage() {
                                 }`}>Agreement</div>
                                 <div className={`font-semibold ${
                                     isDark ? 'text-white' : 'text-gray-900'
-                                }`}>{result.agreement}</div>
+                                }`}>{tariffResult.agreement}</div>
                             </div>
                             <div className={`p-4 rounded-lg ${
                                 isDark ? 'bg-gray-600' : 'bg-slate-50'
@@ -367,7 +411,7 @@ export default function IntegratedCalculatorPage() {
                                 }`}>Rate Type</div>
                                 <div className={`font-semibold ${
                                     isDark ? 'text-white' : 'text-gray-900'
-                                }`}>{result.rateTypeCode}</div>
+                                }`}>{tariffResult.rateTypeCode}</div>
                             </div>
                             <div className={`p-4 rounded-lg ${
                                 isDark ? 'bg-gray-600' : 'bg-slate-50'
@@ -378,7 +422,7 @@ export default function IntegratedCalculatorPage() {
                                 <div className={`font-semibold ${
                                     isDark ? 'text-white' : 'text-gray-900'
                                 }`}>
-                                    ${typeof result.customsValue === 'number' ? result.customsValue.toFixed(2) : result.customsValue}
+                                    ${typeof tariffResult.customsValue === 'number' ? tariffResult.customsValue.toFixed(2) : tariffResult.customsValue}
                                 </div>
                             </div>
                         </div>
@@ -399,7 +443,7 @@ export default function IntegratedCalculatorPage() {
                                     }`}>Ad Valorem:</span>
                                     <div className={`font-semibold ${
                                         isDark ? 'text-white' : 'text-emerald-700'
-                                    }`}>{result.adValPortion}</div>
+                                    }`}>{tariffResult.adValPortion}</div>
                                 </div>
                                 <div>
                                     <span className={`text-sm ${
@@ -407,7 +451,7 @@ export default function IntegratedCalculatorPage() {
                                     }`}>Specific:</span>
                                     <div className={`font-semibold ${
                                         isDark ? 'text-white' : 'text-emerald-700'
-                                    }`}>{result.specificPortion}</div>
+                                    }`}>{tariffResult.specificPortion}</div>
                                 </div>
                                 <div>
                                     <span className={`text-sm ${
@@ -415,7 +459,13 @@ export default function IntegratedCalculatorPage() {
                                     }`}>MPF:</span>
                                     <div className={`font-semibold ${
                                         isDark ? 'text-white' : 'text-emerald-700'
-                                    }`}>{result.mpfPortion}</div>
+                                    }`}>{customsResult.mpfPortion}</div>
+                                    <span className={`text-sm ${
+                                        isDark ? 'text-emerald-300' : 'text-emerald-600'
+                                    }`}>HMF:</span>
+                                    <div className={`font-semibold ${
+                                        isDark ? 'text-white' : 'text-emerald-700'
+                                    }`}>{customsResult.hmfPortion}</div>
                                 </div>
                                 <div className={`p-3 rounded-lg border ${
                                     isDark ? 'bg-emerald-700 border-emerald-400' : 'bg-white border-emerald-700'
@@ -426,7 +476,9 @@ export default function IntegratedCalculatorPage() {
                                     <div className={`text-xl font-bold ${
                                         isDark ? 'text-white' : 'text-emerald-700'
                                     }`}>
-                                        {result.totalDuty}
+                                        {customsResult.total + tariffResult.totalDuty
+                                            ? `$${(customsResult.total + tariffResult.totalDuty).toFixed(2)}`
+                                            : '$0.00'}
                                     </div>
                                 </div>
                             </div>
