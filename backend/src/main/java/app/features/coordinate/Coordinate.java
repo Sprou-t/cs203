@@ -1,9 +1,14 @@
 package app.features.coordinate;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import app.features.tariffs.entities.Country;
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 
@@ -15,10 +20,13 @@ import lombok.Builder;
 @Table(name = "coordinates", indexes = {
         @Index(name = "idx_coordinates_country_id", columnList = "country_id")
 })
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@ToString(exclude = "country")
+@EqualsAndHashCode(exclude = "country")
 public class Coordinate {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,6 +34,7 @@ public class Coordinate {
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "country_id", referencedColumnName = "country_id", nullable = false, unique = true)
+    @JsonIgnore
     private Country country;
 
     @Column(nullable = false)

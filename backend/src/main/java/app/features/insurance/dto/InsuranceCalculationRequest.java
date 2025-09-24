@@ -1,11 +1,14 @@
-package app.features.tariffs.dto;
+package app.features.insurance.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
-public class FreightCalculationRequest {
+/**
+ * Data Transfer Object for insurance calculation requests.
+ */
+public class InsuranceCalculationRequest {
 
     @NotBlank
     private String importIso3;
@@ -14,17 +17,18 @@ public class FreightCalculationRequest {
     private String exportIso3;
 
     @NotBlank
+    private String htsCode;
+
+    @NotBlank
     private String transportMode; // "sea", "air", "land", etc.
 
     @NotNull
-    @DecimalMin(value = "0.0", inclusive = true)
-    private BigDecimal weightKg;
+    @DecimalMin(value = "0.0", inclusive = false)
+    private BigDecimal customsValue;
 
-    @NotNull
-    @DecimalMin(value = "0.0", inclusive = true)
-    private BigDecimal volumeCubicMeters;
+    private String currency;
 
-    // Optional fields
+    // Optional fields for risk assessment
     private Boolean isHazardous = false;
     private Boolean isRefrigerated = false;
     private Boolean isFragile = false;
@@ -42,8 +46,24 @@ public class FreightCalculationRequest {
         return exportIso3;
     }
 
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
     public void setExportIso3(String exportIso3) {
         this.exportIso3 = exportIso3;
+    }
+
+    public String getHtsCode() {
+        return htsCode;
+    }
+
+    public void setHtsCode(String htsCode) {
+        this.htsCode = htsCode;
     }
 
     public String getTransportMode() {
@@ -54,20 +74,12 @@ public class FreightCalculationRequest {
         this.transportMode = transportMode;
     }
 
-    public BigDecimal getWeightKg() {
-        return weightKg;
+    public BigDecimal getCustomsValue() {
+        return customsValue;
     }
 
-    public void setWeightKg(BigDecimal weightKg) {
-        this.weightKg = weightKg;
-    }
-
-    public BigDecimal getVolumeCubicMeters() {
-        return volumeCubicMeters;
-    }
-
-    public void setVolumeCubicMeters(BigDecimal volumeCubicMeters) {
-        this.volumeCubicMeters = volumeCubicMeters;
+    public void setCustomsValue(BigDecimal customsValue) {
+        this.customsValue = customsValue;
     }
 
     public Boolean getIsHazardous() {

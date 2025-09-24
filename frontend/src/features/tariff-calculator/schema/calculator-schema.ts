@@ -35,8 +35,19 @@ export const productInfoSchema = z.object({
 })
 
 export const shippingInfoSchema = z.object({
-  shippingMethod: z.enum(['air', 'sea', 'land', 'express']),
-  incoterms: z.enum(['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF']),
+  shippingMethod: z.enum(['air', 'sea', 'land']),
+  volumeCubicMeters: z.string()
+    .min(1, 'Volume is required')
+    .regex(/^\s*-?(\d{1,3}(,\d{3})*|\d+)(\.\d+)?\s*$/,
+      'Enter a valid number (e.g., 100 or 1,000.50)'),
+  weightKg: z.string()
+    .min(1, 'Weight is required')
+    .regex(/^\s*-?(\d{1,3}(,\d{3})*|\d+)(\.\d+)?\s*$/,
+      'Enter a valid number (e.g., 100 or 1,000.50)'),
+  // Special handling requirements
+  isHazardous: z.enum(['yes', 'no']).default('no'),
+  isRefrigerated: z.enum(['yes', 'no']).default('no'),
+  isFragile: z.enum(['yes', 'no']).default('no'),
 })
 
 export const calculatorFormSchema = z.object({

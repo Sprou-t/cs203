@@ -1,4 +1,4 @@
-package app.features.tariffs.config;
+package app.features.freight.config;
 
 /**
  * Constants for freight calculations, including transport rates, speeds,

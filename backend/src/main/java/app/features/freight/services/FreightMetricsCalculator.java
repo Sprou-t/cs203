@@ -1,9 +1,9 @@
-package app.features.tariffs.services.freight;
+package app.features.freight.services;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-import app.features.tariffs.config.FreightConstants;
+import app.features.freight.config.FreightConstants;
 
 /**
  * Helper class for transit time and emissions calculations in freight services.

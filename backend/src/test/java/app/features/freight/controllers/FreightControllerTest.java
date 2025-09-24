@@ -1,4 +1,4 @@
-package app.features.tariffs.controllers;
+package app.features.freight.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -21,9 +21,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.exceptions.GlobalExceptionHandler;
-import app.features.tariffs.dto.FreightCalculationRequest;
-import app.features.tariffs.dto.FreightCalculationResponse;
-import app.features.tariffs.services.FreightCalculationService;
+import app.features.freight.controllers.FreightController;
+import app.features.freight.dto.FreightCalculationRequest;
+import app.features.freight.dto.FreightCalculationResponse;
+import app.features.freight.services.FreightCalculationService;
 
 public class FreightControllerTest {
 
@@ -46,7 +47,7 @@ public class FreightControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/freight/calculate - Success")
+    @DisplayName("POST /api/v1/freight/calculate - Success")
     void testCalculateFreight_Success() throws Exception {
         // Create a request
         FreightCalculationRequest request = new FreightCalculationRequest();
@@ -76,7 +77,7 @@ public class FreightControllerTest {
                 .thenReturn(mockResponse);
 
         // Perform the POST request
-        mockMvc.perform(post("/api/freight/calculate")
+        mockMvc.perform(post("/api/v1/freight/calculate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -90,21 +91,21 @@ public class FreightControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/freight/calculate - Validation Error")
+    @DisplayName("POST /api/v1/freight/calculate - Validation Error")
     void testCalculateFreight_ValidationError() throws Exception {
         // Create an invalid request (missing required fields)
         FreightCalculationRequest request = new FreightCalculationRequest();
         // Don't set required fields
 
         // Perform the POST request with invalid data
-        mockMvc.perform(post("/api/freight/calculate")
+        mockMvc.perform(post("/api/v1/freight/calculate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    @DisplayName("POST /api/freight/calculate - Invalid Transport Mode")
+    @DisplayName("POST /api/v1/freight/calculate - Invalid Transport Mode")
     void testCalculateFreight_InvalidTransportMode() throws Exception {
         // Create a request with invalid transport mode
         FreightCalculationRequest request = new FreightCalculationRequest();
@@ -119,7 +120,7 @@ public class FreightControllerTest {
                 .thenThrow(new IllegalArgumentException("Invalid transport mode: invalid"));
 
         // Perform the POST request
-        mockMvc.perform(post("/api/freight/calculate")
+        mockMvc.perform(post("/api/v1/freight/calculate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());

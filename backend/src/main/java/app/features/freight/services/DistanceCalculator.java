@@ -1,6 +1,6 @@
-package app.features.tariffs.services.freight;
+package app.features.freight.services;
 
-import app.features.tariffs.config.FreightConstants;
+import app.features.freight.config.FreightConstants;
 
 /**
  * Helper class for distance calculations in freight services.

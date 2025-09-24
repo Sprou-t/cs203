@@ -1,6 +1,5 @@
 package app.features.tariffs.repositories;
 
-import app.features.coordinate.Coordinate;
 import app.features.tariffs.entities.Country;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,4 +19,12 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
     
     // Returns countries sorted alphabetically by ISO3 code
     List<Country> findAllByOrderByIso3Asc();
+    
+    // Query that explicitly avoids loading the coordinate relationship
+    @Query("SELECT new Country(c.id, c.iso3, c.name, null) FROM Country c WHERE c.iso3 = :iso3")
+    Optional<Country> findByIso3WithoutCoordinates(String iso3);
+    
+    // Query that explicitly avoids loading any coordinates, for listing countries
+    @Query("SELECT new Country(c.id, c.iso3, c.name, null) FROM Country c ORDER BY c.iso3 ASC")
+    List<Country> findAllByOrderByIso3AscWithoutCoordinates();
 }
