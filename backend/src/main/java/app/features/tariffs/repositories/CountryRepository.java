@@ -1,6 +1,5 @@
 package app.features.tariffs.repositories;
 
-import app.features.coordinate.Coordinate;
 import app.features.tariffs.entities.Country;
 
 import org.springframework.data.jpa.repository.JpaRepository;
