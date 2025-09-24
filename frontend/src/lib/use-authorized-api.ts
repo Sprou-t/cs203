@@ -91,7 +91,7 @@ export function useAuthorizedApi() {
         async (data: HtsSuggestionRequest, options?: RequestOptions): Promise<HtsSuggestionResponse> =>
             callWithToken((token) => api.suggestHtsCodes(data, withToken(token, options))),
         [callWithToken]
-    )
+    ) 
 
     const fetchAgreementNames = useCallback(
         async (options?: RequestOptions): Promise<string[]> =>
