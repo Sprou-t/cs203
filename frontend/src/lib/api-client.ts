@@ -63,6 +63,28 @@ export interface ShippingInfoResponse {
   fuelSurcharge: number;
 }
 
+export interface InsuranceInfoRequest {
+  importIso3: string;
+  exportIso3: string;
+  htsCode: string;
+  customsValue: number;
+  transportMode: "air" | "sea" | "land";
+  currency?: string;
+  isHazardous?: boolean;
+  isRefrigerated?: boolean;
+  isFragile?: boolean;
+}
+
+export interface InsuranceInfoResponse {
+  transportMode: string;
+  htsCode: string;
+  customsValue: number;
+  riskLevel: string;
+  insuranceRate: number;
+  insuranceCost: number;
+  currency: string;
+}
+
 export interface HtsSuggestionRequest {
   productName: string;
   productDescription?: string;
@@ -247,6 +269,20 @@ export async function getShippingInfo(
   });
 }
 
+export async function getInsuranceInfo(
+  data: InsuranceInfoRequest,
+  options?: RequestOptions
+): Promise<InsuranceInfoResponse> {
+  return http<InsuranceInfoResponse>("/api/v1/insurance/calculate", {
+	method: "POST",
+	body: JSON.stringify(data),	
+	signal: options?.signal,
+	baseUrl: options?.baseUrl,
+	// Custom option consumed by http() to attach Authorization header
+	...(options?.token ? { token: options.token } : {}),
+  });
+}
+
 export async function suggestHtsCodes(
   data: HtsSuggestionRequest,
   options?: RequestOptions
@@ -292,4 +328,5 @@ export const api = {
   getHtsDetails,
   getShippingInfo,
   getCustoms,
+  getInsuranceInfo,
 };

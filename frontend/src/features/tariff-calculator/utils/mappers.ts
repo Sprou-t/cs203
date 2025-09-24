@@ -96,3 +96,24 @@ export function mapFormsToCalculateCustomsRequest(
 
   }
 
+export function mapFormsToInsuranceInfoRequest(
+  product: ProductInfoForm,
+  shipping: ShippingInfoForm
+) {
+  const tariffRequest = mapFormsToCalculateTariffRequest(product, shipping)
+  const shippingRequest = mapFormsToShippingInfoRequest(product, shipping)
+
+
+  return {
+    importIso3: tariffRequest.importIso3,
+    exportIso3: tariffRequest.exportIso3,
+    htsCode: tariffRequest.htsCode,
+    customsValue: tariffRequest.customsValue,
+    transportMode: shippingRequest.transportMode,
+    currency: product.currency || 'USD',
+    isHazardous: shippingRequest.isHazardous || false,
+    isRefrigerated: shippingRequest.isRefrigerated || false,
+    isFragile: shippingRequest.isFragile || false,
+  }
+}
+

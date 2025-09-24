@@ -26,6 +26,7 @@ import {
 import {
   mapFormsToCalculateCustomsRequest,
   mapFormsToCalculateTariffRequest,
+  mapFormsToInsuranceInfoRequest,
   mapFormsToShippingInfoRequest,
 } from "@/features/tariff-calculator/utils/mappers";
 import {
@@ -118,12 +119,9 @@ export default function IntegratedCalculatorPage() {
       setError("Please complete product information first.");
       return;
     }
-    console.log("✅ Dynamic form data is available:", dynamicFormData);
 
     try {
       setLoading(true);
-      console.log("📦 Dynamic form data:", dynamicFormData);
-      console.log("🚢 Shipping data:", data);
 
       // Convert dynamic form data to old schema format
       const { productInfo, shippingInfo } =
@@ -132,27 +130,12 @@ export default function IntegratedCalculatorPage() {
       // Use the provided shipping data instead of the mapped default
       const finalShippingInfo = { ...shippingInfo, ...data };
 
+      // tariff
       const tariffPayload = mapFormsToCalculateTariffRequest(
         productInfo,
         finalShippingInfo
       );
       console.log("📋 API payload:", tariffPayload);
-
-      const shippingPayload = mapFormsToShippingInfoRequest(
-        productInfo,
-        finalShippingInfo
-      );
-      console.log("🚚 Shipping API payload:", shippingPayload);
-
-      const customsResp = mapFormsToCalculateCustomsRequest(
-        productInfo,
-        finalShippingInfo
-      );
-      console.log("📦 Customs API payload:", customsResp);
-
-      console.log("🌐 Calling backend API for tariff...");
-      console.log("Tariff API URL: /api/v1/tariffs/calculate");
-      console.log("Tariff payload:", JSON.stringify(tariffPayload));
       try {
         const tariffResp = await authorizedApi.calculateTariff(tariffPayload);
         console.log("✅ Tariff API successful response:", tariffResp);
@@ -162,11 +145,14 @@ export default function IntegratedCalculatorPage() {
         throw tariffErr;
       }
 
-      console.log("🌐 Calling backend API for customs...");
-      console.log("Customs API URL: /api/v1/customs/calculate");
-      console.log("Customs payload:", JSON.stringify(customsResp));
+      // customs - hmf, mpf
+      const customsPayload = mapFormsToCalculateCustomsRequest(
+        productInfo,
+        finalShippingInfo
+      );
+      console.log("📦 Customs API payload:", customsPayload);
       try {
-        const customsResponse = await authorizedApi.getCustoms(customsResp);
+        const customsResponse = await authorizedApi.getCustoms(customsPayload);
         console.log("✅ Customs API successful response:", customsResponse);
         setCustomsResult(customsResponse);
       } catch (customsErr) {
@@ -174,9 +160,12 @@ export default function IntegratedCalculatorPage() {
         throw customsErr;
       }
 
-      console.log("🌐 Calling backend API for shipping info...");
-      console.log("Shipping API URL: /api/v1/freight/calculate");
-      console.log("Shipping payload:", JSON.stringify(shippingPayload));
+      // shipping / freight
+      const shippingPayload = mapFormsToShippingInfoRequest(
+        productInfo,
+        finalShippingInfo
+      );
+      console.log("🚚 Shipping API payload:", shippingPayload);
       try {
         const shippingResp = await authorizedApi.getShippingInfo(
           shippingPayload
@@ -186,6 +175,22 @@ export default function IntegratedCalculatorPage() {
       } catch (shippingErr) {
         console.error("❌ Shipping API error:", shippingErr);
         throw shippingErr;
+      }
+
+      // insurance
+      const insurancePayload = mapFormsToInsuranceInfoRequest(
+        productInfo,
+        finalShippingInfo
+      );
+      console.log("📦 Insurance API payload:", insurancePayload);
+      try {
+        const insuranceResp = await authorizedApi.getInsuranceInfo(
+          insurancePayload
+        );
+        console.log("✅ Insurance API successful response:", insuranceResp);
+      } catch (insuranceErr) {
+        console.error("❌ Insurance API error:", insuranceErr);
+        throw insuranceErr;
       }
       setCurrentStep(3);
     } catch (e: any) {
