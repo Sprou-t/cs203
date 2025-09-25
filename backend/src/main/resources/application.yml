@@ -21,6 +21,9 @@ spring:
     # Remove or set to false once everyone is on the same baseline.
     ignore-missing-migrations: true
     validate-on-migrate: false
+    baseline-on-migrate: true
+    baseline-version: 4
+
 
   docker:
     compose:
