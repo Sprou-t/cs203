@@ -8,7 +8,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
@@ -23,6 +23,7 @@ spring:
     validate-on-migrate: false
     baseline-on-migrate: true
     baseline-version: 4
+
 
   docker:
     compose:
