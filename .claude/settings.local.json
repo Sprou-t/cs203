@@ -18,7 +18,10 @@
       "Bash(git fetch:*)",
       "Bash(cat:*)",
       "Read(//c/Users/lauwe/OneDrive/Pictures/Screenshots/**)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(taskkill:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)"
     ],
     "deny": [],
     "ask": []
