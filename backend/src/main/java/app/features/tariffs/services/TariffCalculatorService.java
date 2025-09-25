@@ -13,14 +13,6 @@ import java.math.RoundingMode;
 @Service
 @Transactional(readOnly = true)
 public class TariffCalculatorService {
-
-    // Merchandise Processing Fee (MPF) constants
-    private static final BigDecimal MPF_RATE = new BigDecimal("0.003464"); // 0.3464%
-    private static final BigDecimal MPF_MINIMUM = new BigDecimal("32.71");
-    private static final BigDecimal MPF_MAXIMUM = new BigDecimal("634.62");
-    // Manual Surcharge and Informal Entries are to be implemented later
-    // private static final BigDecimal MPF_MANUAL_SURCHARGE = new BigDecimal("3.93");
-
     private final CountryRepository countryRepository;
     private final HtsCodeRepository htsCodeRepository;
     private final AgreementRepository agreementRepository;
@@ -141,31 +133,10 @@ public class TariffCalculatorService {
         }
 
         BigDecimal total = adValPortion.add(specificPortion).add(otherPortion).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal mpfPortion = calculateMPF(req.getCustomsValue());
-        total = total.add(mpfPortion).setScale(2, RoundingMode.HALF_UP);
 
         return new CalculateTariffResponse(
                 hts.getHtsCode(), agreement.getAgreement(), measure.getRateTypeCode(),
-                req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, mpfPortion, total);
-    }
-
-    /**
-     * Calculate Merchandise Processing Fee (MPF) based on customs value.
-     * MPF is 0.3464% of customs value, with minimum of $32.71 and maximum of $634.62.
-     * 
-     * Note: Manual surcharge ($3.93) for manual processing and special handling for
-     * informal entries to be implemented later.
-     */
-    protected BigDecimal calculateMPF(BigDecimal customsValue) {
-        BigDecimal mpf = customsValue.multiply(MPF_RATE).setScale(2, RoundingMode.HALF_UP);
-        
-        if (mpf.compareTo(MPF_MINIMUM) < 0) {
-            return MPF_MINIMUM;
-        } else if (mpf.compareTo(MPF_MAXIMUM) > 0) {
-            return MPF_MAXIMUM;
-        } 
-        
-        return mpf;
+                req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, total);
     }
 
     private static BigDecimal percentage(BigDecimal base, BigDecimal rate) {

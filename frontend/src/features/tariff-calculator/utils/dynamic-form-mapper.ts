@@ -10,6 +10,16 @@ export interface DynamicTariffForm {
     quantity2?: string
     productName?: string
     productDescription?: string
+
+    shippingMethod?: 'air' | 'sea' | 'land'
+    volumeCubicMeters?: string
+    weight?: number
+    weightUnit?: 'kg' | 'lbs'
+    currency?: string
+    // Additional shipping info
+    isHazardous?: 'yes' | 'no'
+    isRefrigerated?: 'yes' | 'no'
+    isFragile?: 'yes' | 'no'
 }
 
 export function mapDynamicFormToSchemas(data: DynamicTariffForm): {
@@ -33,8 +43,13 @@ export function mapDynamicFormToSchemas(data: DynamicTariffForm): {
 
     // Map to ShippingInfoForm (with defaults)
     const shippingInfo: ShippingInfoForm = {
-        shippingMethod: 'air',
-        incoterms: 'CIF' // Common default for imports
+        shippingMethod: data.shippingMethod || 'sea', // Default method
+        volumeCubicMeters: data.volumeCubicMeters || '1', // Default volume
+        weightKg: data.weight ? data.weight.toString() : '1', // Default weight
+        // Additional shipping info with defaults
+        isHazardous: data.isHazardous || 'no',
+        isRefrigerated: data.isRefrigerated || 'no',
+        isFragile: data.isFragile || 'no'
     }
 
     return { productInfo, shippingInfo }
