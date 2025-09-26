@@ -25,7 +25,8 @@ public class TariffMeasureService {
     // CREATE - Create a new tariff measure
     public TariffMeasure createTariffMeasure(TariffMeasure tariffMeasure, String createdBy) {
         tariffMeasure.setCreatedBy(createdBy);
-        tariffMeasure.setUpdatedBy(createdBy);
+        // updatedBy should be NULL on creation - only set during updates
+        tariffMeasure.setUpdatedBy(null);
         tariffMeasure.setEffectiveFrom(LocalDateTime.now());
         return tariffMeasureRepository.save(tariffMeasure);
     }
@@ -133,6 +134,16 @@ public class TariffMeasureService {
         tariffMeasure.setEffectiveTo(LocalDateTime.now());
         tariffMeasure.setUpdatedBy(deletedBy);
         tariffMeasureRepository.save(tariffMeasure);
+    }
+
+    // DELETE - Permanent delete (completely remove from database)
+    public void permanentlyDeleteTariffMeasure(Long id, String deletedBy) {
+        TariffMeasure tariffMeasure = findTariffMeasureById(id);
+        // Only allow permanent deletion of records created by the user requesting deletion
+        if (!deletedBy.equals(tariffMeasure.getCreatedBy())) {
+            throw new IllegalStateException("Cannot permanently delete tariff measure created by another user");
+        }
+        tariffMeasureRepository.delete(tariffMeasure);
     }
 
     // READ - Find all distinct rate type codes

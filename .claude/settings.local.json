@@ -21,7 +21,10 @@
       "Bash(npm install:*)",
       "Bash(taskkill:*)",
       "Bash(netstat:*)",
-      "Bash(findstr:*)"
+      "Bash(findstr:*)",
+      "Bash(grep:*)",
+      "Bash(tasklist)",
+      "Bash(mvnw.cmd spring-boot:*)"
     ],
     "deny": [],
     "ask": []

@@ -1,9 +1,12 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { useAuthorizedApi } from '@/lib/use-authorized-api'
+import { useTheme } from 'next-themes'
+import { useUser } from '@clerk/nextjs'
 import { TariffMeasure } from '@/lib/api-client'
-import { Edit, Trash2, Plus, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { useTariffMeasuresQuery, useDeleteTariffMeasureMutation, usePermanentlyDeleteTariffMeasureMutation } from '@/lib/api-hooks'
+import { RateTypeSelect } from '@/components/ui/rate-type-select'
+import { Edit, Trash2, Plus, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 
 interface TariffMeasuresTableProps {
     onEdit?: (measure: TariffMeasure) => void
@@ -11,86 +14,88 @@ interface TariffMeasuresTableProps {
 }
 
 export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps) {
-    const [measures, setMeasures] = useState<TariffMeasure[]>([])
-    const [filteredMeasures, setFilteredMeasures] = useState<TariffMeasure[]>([])
-    const [loading, setLoading] = useState(false)
     const [currentPage, setCurrentPage] = useState(0)
-    const [totalPages, setTotalPages] = useState(0)
     const [pageSize] = useState(10)
-    const [deletingId, setDeletingId] = useState<number | null>(null)
     const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null)
+    const [deleteMode, setDeleteMode] = useState<'soft' | 'permanent'>('soft')
+
+    const { user } = useUser()
 
     // Search and filter states
     const [searchTerm, setSearchTerm] = useState('')
     const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'expired'>('all')
     const [rateTypeFilter, setRateTypeFilter] = useState('')
 
-    const api = useAuthorizedApi()
+    // Theme support
+    const { resolvedTheme } = useTheme()
+    const isDark = resolvedTheme === 'dark'
 
-    const loadMeasures = React.useCallback(async (page: number = 0) => {
-        setLoading(true)
-        try {
-            const response = await api.getTariffMeasures(page, pageSize)
-            setMeasures(response.content)
-            setTotalPages(response.totalPages)
-            setCurrentPage(page)
-        } catch (error) {
-            console.error('Failed to load tariff measures:', error)
-            alert('Failed to load tariff measures')
-        } finally {
-            setLoading(false)
-        }
-    }, [api, pageSize])
+    // React Query hooks - use filters directly in the query
+    const { data: response, isLoading, error } = useTariffMeasuresQuery(currentPage, pageSize, {
+        search: searchTerm,
+        rateType: rateTypeFilter
+    })
 
-    // Filter measures based on search term and filters
-    React.useEffect(() => {
-        let filtered = [...measures]
-
-        // Apply search filter
-        if (searchTerm) {
-            filtered = filtered.filter(measure =>
-                measure.htsCode?.htsCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                measure.htsCode?.briefDescription?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                measure.agreement?.agreementName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                measure.rateTypeCode?.toLowerCase().includes(searchTerm.toLowerCase())
-            )
-        }
-
-        // Apply status filter
-        if (statusFilter !== 'all') {
-            filtered = filtered.filter(measure => {
-                const isActive = !measure.effectiveTo
-                return statusFilter === 'active' ? isActive : !isActive
-            })
-        }
-
-        // Apply rate type filter
-        if (rateTypeFilter) {
-            filtered = filtered.filter(measure =>
-                measure.rateTypeCode === rateTypeFilter
-            )
-        }
-
-        setFilteredMeasures(filtered)
-    }, [measures, searchTerm, statusFilter, rateTypeFilter])
-
-    useEffect(() => {
-        loadMeasures()
-    }, [loadMeasures])
-
-    const handleDelete = async (id: number) => {
-        setDeletingId(id)
-        try {
-            await api.deleteTariffMeasure(id)
-            alert('Tariff measure deleted successfully')
-            await loadMeasures(currentPage)
-        } catch (error) {
+    const deleteMutation = useDeleteTariffMeasureMutation({
+        onSuccess: () => {
+            setShowDeleteConfirm(null)
+        },
+        onError: (error) => {
             console.error('Failed to delete tariff measure:', error)
             alert('Failed to delete tariff measure')
-        } finally {
-            setDeletingId(null)
-            setShowDeleteConfirm(null)
         }
+    })
+
+    const permanentDeleteMutation = usePermanentlyDeleteTariffMeasureMutation({
+        onSuccess: () => {
+            setShowDeleteConfirm(null)
+        },
+        onError: (error) => {
+            console.error('Failed to permanently delete tariff measure:', error)
+            alert('Failed to permanently delete tariff measure')
+        }
+    })
+
+    const measures = response?.content || []
+    const totalPages = response?.totalPages || 0
+
+    // Apply client-side status filter only (since backend doesn't handle this)
+    const filteredMeasures = React.useMemo(() => {
+        if (statusFilter === 'all') {
+            return measures
+        }
+
+        return measures.filter(measure => {
+            const isActive = !measure.effectiveTo
+            return statusFilter === 'active' ? isActive : !isActive
+        })
+    }, [measures, statusFilter])
+
+    const handleDelete = (id: number) => {
+        if (deleteMode === 'permanent') {
+            permanentDeleteMutation.mutate(id)
+        } else {
+            deleteMutation.mutate(id)
+        }
+    }
+
+    const getUserIdentifier = () => {
+        return user?.username ||
+               user?.firstName ||
+               user?.emailAddresses?.[0]?.emailAddress ||
+               user?.id ||
+               'unknown-user'
+    }
+
+    const canPermanentlyDelete = (measure: TariffMeasure) => {
+        if (!measure.createdBy || !user) return false
+        const currentUserIdentifier = getUserIdentifier()
+        return measure.createdBy === currentUserIdentifier
+    }
+
+    const openDeleteConfirm = (id: number, measure: TariffMeasure) => {
+        setShowDeleteConfirm(id)
+        setDeleteMode(canPermanentlyDelete(measure) ? 'soft' : 'soft') // Default to soft delete
     }
 
     const formatDate = (dateString: string) => {
@@ -102,20 +107,20 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
     }
 
     return (
-        <div className="bg-white dark:bg-gray-800 shadow rounded-lg">
-            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className={`shadow rounded-lg ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+            <div className={`px-6 py-4 border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
                 <div className="flex items-center justify-between mb-4">
                     <div>
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                        <h3 className={`text-lg font-medium ${isDark ? 'text-white' : 'text-gray-900'}`}>
                             Tariff Measures
                         </h3>
-                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        <p className={`mt-1 text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                             Manage tariff rates and measures for different HTS codes and trade agreements
                         </p>
                     </div>
                     <button
                         onClick={onAdd}
-                        className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                        className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-cyan-600 hover:bg-cyan-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500"
                     >
                         <Plus className="h-4 w-4 mr-2" />
                         Add New
@@ -135,7 +140,10 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
                                 placeholder="Search HTS codes, descriptions, agreements..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white dark:bg-gray-700 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 text-sm"
+                                className={`block w-full pl-10 pr-3 py-2 border rounded-md leading-5 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-sm transition-colors ${isDark
+                                    ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400'
+                                    : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'
+                                    }`}
                             />
                         </div>
                     </div>
@@ -145,7 +153,10 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
                         <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'expired')}
-                            className="block w-full px-3 py-2 border border-gray-300 rounded-md leading-5 bg-white dark:bg-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 text-sm"
+                            className={`block w-full px-3 py-2 border rounded-md leading-5 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-sm transition-colors ${isDark
+                                ? 'bg-gray-700 border-gray-600 text-white'
+                                : 'bg-white border-gray-300 text-gray-900'
+                                }`}
                         >
                             <option value="all">All Status</option>
                             <option value="active">Active</option>
@@ -154,18 +165,12 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
                     </div>
 
                     {/* Rate Type Filter */}
-                    <div className="sm:w-40">
-                        <select
+                    <div className="sm:w-60">
+                        <RateTypeSelect
                             value={rateTypeFilter}
-                            onChange={(e) => setRateTypeFilter(e.target.value)}
-                            className="block w-full px-3 py-2 border border-gray-300 rounded-md leading-5 bg-white dark:bg-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 text-sm"
-                        >
-                            <option value="">All Rate Types</option>
-                            <option value="ADVAL">Ad Valorem</option>
-                            <option value="SPECIFIC">Specific</option>
-                            <option value="COMPOUND">Compound</option>
-                            <option value="MIXED">Mixed</option>
-                        </select>
+                            onChange={setRateTypeFilter}
+                            placeholder="All Rate Types"
+                        />
                     </div>
 
                     {/* Filter Reset */}
@@ -185,59 +190,63 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
             </div>
 
             <div className="px-6 py-4">
-                {loading ? (
+                {isLoading ? (
                     <div className="flex justify-center py-8">
                         <div className="text-gray-500">Loading...</div>
                     </div>
+                ) : error ? (
+                    <div className="flex justify-center py-8">
+                        <div className="text-red-500">Error loading data</div>
+                    </div>
                 ) : (
                     <>
-                        <div className="overflow-hidden shadow ring-1 ring-black ring-opacity-5 rounded-lg">
-                            <table className="min-w-full divide-y divide-gray-300 dark:divide-gray-700">
-                                <thead className="bg-gray-50 dark:bg-gray-700">
+                        <div className={`overflow-x-auto shadow ring-opacity-5 rounded-lg ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
+                            <table className={`min-w-full divide-y ${isDark ? 'divide-gray-700' : 'divide-gray-300'}`}>
+                                <thead className={`${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
                                     <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                        <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
                                             HTS Code
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                        <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
                                             Agreement
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                        <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
                                             Rate Type
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                        <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
                                             Ad Val Rate
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                        <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
                                             Specific Rate
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                        <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
                                             Status
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                        <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
                                             Effective Period
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                        <th className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
                                             Actions
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                                <tbody className={`divide-y ${isDark ? 'bg-gray-800 divide-gray-700' : 'bg-white divide-gray-200'}`}>
                                     {measures.length === 0 ? (
                                         <tr>
-                                            <td colSpan={8} className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
+                                            <td colSpan={8} className={`px-6 py-8 text-center ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                                                 No tariff measures found
                                             </td>
                                         </tr>
                                     ) : (
                                         filteredMeasures.map((measure) => (
-                                            <tr key={measure.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                                            <tr key={measure.id} className={`transition-colors ${isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-50'}`}>
                                                 <td className="px-6 py-4 whitespace-nowrap">
                                                     <div>
-                                                        <div className="text-sm font-mono text-gray-900 dark:text-white">
+                                                        <div className={`text-sm font-mono ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                                             {measure.htsCode?.htsCode || 'N/A'}
                                                         </div>
                                                         {measure.htsCode?.briefDescription && (
-                                                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                                            <div className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                                                                 {measure.htsCode.briefDescription.slice(0, 50)}...
                                                             </div>
                                                         )}
@@ -246,11 +255,11 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
                                                 <td className="px-6 py-4 whitespace-nowrap">
                                                     {measure.agreement ? (
                                                         <div>
-                                                            <div className="text-sm font-medium text-gray-900 dark:text-white">
-                                                                {measure.agreement.agreementName}
+                                                            <div className={`text-sm font-medium ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                                                {measure.agreement.agreement}
                                                             </div>
                                                             <div className="text-xs text-gray-500 dark:text-gray-400">
-                                                                {measure.agreement.exportIso3} → {measure.agreement.importIso3}
+                                                                {measure.agreement.exportCountry?.iso3} → {measure.agreement.importCountry?.iso3}
                                                             </div>
                                                         </div>
                                                     ) : (
@@ -264,16 +273,16 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                                     {formatRate(measure.adValRate)}
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                                     {measure.specificRate || 'N/A'}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap">
                                                     <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${measure.effectiveTo
-                                                            ? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
-                                                            : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                                                        ? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                                                        : 'bg-green-100 text-white dark:bg-green-600 dark:text-green-200'
                                                         }`}>
                                                         {measure.effectiveTo ? 'Expired' : 'Active'}
                                                     </span>
@@ -285,16 +294,16 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
                                                     )}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                    <div className="flex items-center gap-2">
+                                                    <div className="flex items-center justify-end gap-2">
                                                         <button
                                                             onClick={() => onEdit?.(measure)}
-                                                            className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                                                            className="text-cyan-600 hover:text-cyan-900 dark:text-cyan-400 dark:hover:text-cyan-300"
                                                         >
                                                             <Edit className="h-4 w-4" />
                                                         </button>
                                                         <button
-                                                            onClick={() => setShowDeleteConfirm(measure.id || 0)}
-                                                            disabled={deletingId === measure.id}
+                                                            onClick={() => openDeleteConfirm(measure.id || 0, measure)}
+                                                            disabled={deleteMutation.isPending || permanentDeleteMutation.isPending}
                                                             className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50"
                                                         >
                                                             <Trash2 className="h-4 w-4" />
@@ -311,22 +320,28 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
                         {/* Pagination */}
                         {totalPages > 1 && (
                             <div className="flex items-center justify-between pt-4">
-                                <p className="text-sm text-gray-500">
+                                <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
                                     Page {currentPage + 1} of {totalPages}
                                 </p>
                                 <div className="flex items-center gap-2">
                                     <button
-                                        onClick={() => loadMeasures(currentPage - 1)}
-                                        disabled={currentPage === 0 || loading}
-                                        className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600"
+                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                        disabled={currentPage === 0 || isLoading}
+                                        className={`inline-flex items-center px-3 py-2 border text-sm leading-4 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${isDark
+                                            ? 'bg-gray-700 text-white border-gray-600 hover:bg-gray-600'
+                                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                                            }`}
                                     >
                                         <ChevronLeft className="h-4 w-4" />
                                         Previous
                                     </button>
                                     <button
-                                        onClick={() => loadMeasures(currentPage + 1)}
-                                        disabled={currentPage >= totalPages - 1 || loading}
-                                        className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600"
+                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                        disabled={currentPage >= totalPages - 1 || isLoading}
+                                        className={`inline-flex items-center px-3 py-2 border text-sm leading-4 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${isDark
+                                            ? 'bg-gray-700 text-white border-gray-600 hover:bg-gray-600'
+                                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                                            }`}
                                     >
                                         Next
                                         <ChevronRight className="h-4 w-4" />
@@ -340,29 +355,92 @@ export function TariffMeasuresTable({ onEdit, onAdd }: TariffMeasuresTableProps)
 
             {/* Delete Confirmation Modal */}
             {showDeleteConfirm && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
+                <div className="fixed inset-0 bg-black bg-opacity-20 backdrop-blur-sm flex items-center justify-center z-50">
+                    <div className={`rounded-lg p-6 max-w-lg w-full mx-4 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
+                        <h3 className={`text-lg font-medium mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>
                             Delete Tariff Measure
                         </h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-                            Are you sure you want to delete this tariff measure?
-                            This action cannot be undone and will create a new temporal version.
-                        </p>
-                        <div className="flex justify-end gap-3">
-                            <button
-                                onClick={() => setShowDeleteConfirm(null)}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={() => handleDelete(showDeleteConfirm)}
-                                className="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                            >
-                                Delete
-                            </button>
-                        </div>
+
+                        {(() => {
+                            const measure = measures.find(m => m.id === showDeleteConfirm)
+                            const canPermDelete = measure && canPermanentlyDelete(measure)
+
+                            return (
+                                <>
+                                    <div className={`text-sm mb-6 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                                        <p className="mb-3">
+                                            Choose how you want to delete this tariff measure:
+                                        </p>
+
+                                        {/* Delete Mode Selection */}
+                                        <div className="space-y-3">
+                                            <label className="flex items-start gap-3">
+                                                <input
+                                                    type="radio"
+                                                    name="deleteMode"
+                                                    value="soft"
+                                                    checked={deleteMode === 'soft'}
+                                                    onChange={(e) => setDeleteMode(e.target.value as 'soft')}
+                                                    className="mt-1"
+                                                />
+                                                <div>
+                                                    <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                                                        Deactivate (Recommended)
+                                                    </div>
+                                                    <div className="text-xs">
+                                                        Mark as expired while preserving the record for audit purposes
+                                                    </div>
+                                                </div>
+                                            </label>
+
+                                            {canPermDelete && (
+                                                <label className="flex items-start gap-3">
+                                                    <input
+                                                        type="radio"
+                                                        name="deleteMode"
+                                                        value="permanent"
+                                                        checked={deleteMode === 'permanent'}
+                                                        onChange={(e) => setDeleteMode(e.target.value as 'permanent')}
+                                                        className="mt-1"
+                                                    />
+                                                    <div>
+                                                        <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                                                            Permanently Delete
+                                                        </div>
+                                                        <div className="text-xs text-red-500">
+                                                            Remove completely from database (cannot be undone)
+                                                        </div>
+                                                    </div>
+                                                </label>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-end gap-3">
+                                        <button
+                                            onClick={() => setShowDeleteConfirm(null)}
+                                            className={`px-4 py-2 text-sm font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 transition-colors ${
+                                                isDark
+                                                    ? 'bg-gray-700 text-white border-gray-600 hover:bg-gray-600'
+                                                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                                            }`}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={() => handleDelete(showDeleteConfirm)}
+                                            className={`px-4 py-2 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors ${
+                                                deleteMode === 'permanent'
+                                                    ? 'bg-red-700 hover:bg-red-800 focus:ring-red-500'
+                                                    : 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
+                                            }`}
+                                        >
+                                            {deleteMode === 'permanent' ? 'Permanently Delete' : 'Deactivate'}
+                                        </button>
+                                    </div>
+                                </>
+                            )
+                        })()}
                     </div>
                 </div>
             )}

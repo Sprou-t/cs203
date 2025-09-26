@@ -107,10 +107,15 @@ public class TariffMeasureController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Soft delete tariff measure")
+    @Operation(summary = "Delete tariff measure (soft delete by default, permanent delete if specified)")
     public ResponseEntity<Void> deleteTariffMeasure(@PathVariable Long id,
-                                                   @RequestParam String deletedBy) {
-        tariffMeasureService.deleteTariffMeasure(id, deletedBy);
+                                                   @RequestParam String deletedBy,
+                                                   @RequestParam(defaultValue = "false") boolean permanent) {
+        if (permanent) {
+            tariffMeasureService.permanentlyDeleteTariffMeasure(id, deletedBy);
+        } else {
+            tariffMeasureService.deleteTariffMeasure(id, deletedBy);
+        }
         return ResponseEntity.noContent().build();
     }
 

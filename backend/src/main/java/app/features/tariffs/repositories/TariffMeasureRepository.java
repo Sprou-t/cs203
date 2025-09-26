@@ -85,14 +85,13 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     @Query("SELECT DISTINCT tm.rateTypeCode FROM TariffMeasure tm WHERE tm.rateTypeCode IS NOT NULL ORDER BY tm.rateTypeCode")
     List<String> findDistinctRateTypeCodes();
 
-    // Complex filtering query with optional parameters
+    // Complex filtering query with optional parameters - shows all records (active and deactivated)
     @Query("SELECT tm FROM TariffMeasure tm " +
            "LEFT JOIN tm.htsCode hc " +
            "LEFT JOIN tm.agreement a " +
            "LEFT JOIN a.importCountry ic " +
            "LEFT JOIN a.exportCountry ec " +
-           "WHERE tm.effectiveTo IS NULL " +
-           "AND (:search IS NULL OR :search = '' OR " +
+           "WHERE (:search IS NULL OR :search = '' OR " +
            "     LOWER(hc.htsCode) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "     LOWER(hc.briefDescription) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "     LOWER(a.agreement) LIKE LOWER(CONCAT('%', :search, '%'))) " +
@@ -102,7 +101,8 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
            "AND (:rateType IS NULL OR :rateType = '' OR " +
            "     tm.rateTypeCode = :rateType OR " +
            "     tm.rateTypeCode = CONCAT(:rateType, '.0') OR " +
-           "     REPLACE(tm.rateTypeCode, '.0', '') = :rateType)")
+           "     REPLACE(tm.rateTypeCode, '.0', '') = :rateType) " +
+           "ORDER BY CASE WHEN tm.effectiveTo IS NULL THEN 0 ELSE 1 END, tm.effectiveFrom DESC")
     Page<TariffMeasure> findTariffMeasuresWithFilters(
             Pageable pageable,
             @Param("search") String search,
