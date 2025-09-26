@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -38,9 +39,16 @@ public class TariffMeasureController {
     }
 
     @GetMapping
-    @Operation(summary = "Get all tariff measures with pagination")
-    public ResponseEntity<Page<TariffMeasure>> getAllTariffMeasures(Pageable pageable) {
-        Page<TariffMeasure> measures = tariffMeasureService.findAllTariffMeasures(pageable);
+    @Operation(summary = "Get all tariff measures with pagination and optional filtering")
+    public ResponseEntity<Page<TariffMeasure>> getAllTariffMeasures(
+            Pageable pageable,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String agreement,
+            @RequestParam(required = false) String countryCode,
+            @RequestParam(required = false) String rateType) {
+        
+        Page<TariffMeasure> measures = tariffMeasureService.findTariffMeasuresWithFilters(
+                pageable, search, agreement, countryCode, rateType);
         return ResponseEntity.ok(measures);
     }
 
@@ -104,5 +112,17 @@ public class TariffMeasureController {
                                                    @RequestParam String deletedBy) {
         tariffMeasureService.deleteTariffMeasure(id, deletedBy);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/rate-types")
+    @Operation(summary = "Get all distinct rate type codes")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<String>> getDistinctRateTypeCodes() {
+        try {
+            List<String> rateTypeCodes = tariffMeasureService.findDistinctRateTypeCodes();
+            return ResponseEntity.ok(rateTypeCodes);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 }

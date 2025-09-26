@@ -30,7 +30,15 @@ public class TariffMeasureService {
         return tariffMeasureRepository.save(tariffMeasure);
     }
 
-    // READ - Find all tariff measures with pagination
+    // READ - Find all tariff measures with pagination and filtering
+    @Transactional(readOnly = true)
+    public Page<TariffMeasure> findTariffMeasuresWithFilters(Pageable pageable, String search, 
+            String agreement, String countryCode, String rateType) {
+        return tariffMeasureRepository.findTariffMeasuresWithFilters(
+                pageable, search, agreement, countryCode, rateType);
+    }
+
+    // READ - Find all tariff measures with pagination (original method)
     @Transactional(readOnly = true)
     public Page<TariffMeasure> findAllTariffMeasures(Pageable pageable) {
         return tariffMeasureRepository.findAll(pageable);
@@ -125,5 +133,11 @@ public class TariffMeasureService {
         tariffMeasure.setEffectiveTo(LocalDateTime.now());
         tariffMeasure.setUpdatedBy(deletedBy);
         tariffMeasureRepository.save(tariffMeasure);
+    }
+
+    // READ - Find all distinct rate type codes
+    @Transactional(readOnly = true)
+    public List<String> findDistinctRateTypeCodes() {
+        return tariffMeasureRepository.findDistinctRateTypeCodes();
     }
 }

@@ -16,7 +16,8 @@ import {
     ArrowRight,
 } from "lucide-react";
 import { HtsAutocomplete } from "./hts-autocomplete";
-import { useCountriesQuery, useHtsDetailsQuery } from "@/lib/api-hooks";
+import { CountrySelect } from "@/components/ui/country-select";
+import { useHtsDetailsQuery } from "@/lib/api-hooks";
 import { HtsDetailsRequest } from "@/lib/api-client";
 import { z } from "zod";
 
@@ -69,19 +70,6 @@ interface DynamicTariffFormProps {
     onSubmit: (data: DynamicTariffForm) => void;
     initialData?: Partial<DynamicTariffForm>;
 }
-
-const importToCountries = [
-    { value: "USA", label: "USA - United States of America (the)" },
-];
-
-const FALLBACK_COUNTRIES = [
-    { value: "AFG", label: "AFG - Afghanistan" },
-    { value: "BRA", label: "BRA - Brazil" },
-    { value: "CAN", label: "CAN - Canada" },
-    { value: "CHN", label: "CHN - China" },
-    { value: "DEU", label: "DEU - Germany" },
-    { value: "USA", label: "USA - United States" },
-];
 
 const DEFAULT_QUANTITY_REQUIREMENTS: QuantityRequirement = {
     needsQuantity1: false,
@@ -182,25 +170,6 @@ export function DynamicTariffForm({
             setSelectedHts(null);
         }
     }, [watchedValues.importCountry, setValue]);
-
-    const countriesQuery = useCountriesQuery();
-
-    const countries = useMemo(
-        () =>
-            countriesQuery.data?.map((country) => ({
-                value: country.iso3,
-                label: `${country.iso3} - ${country.name}`,
-            })) ?? FALLBACK_COUNTRIES,
-        [countriesQuery.data],
-    );
-
-    const isLoadingCountries = countriesQuery.isLoading;
-
-    useEffect(() => {
-        if (countriesQuery.isError) {
-            console.error("Failed to fetch countries:", countriesQuery.error);
-        }
-    }, [countriesQuery.isError, countriesQuery.error]);
 
     const htsDetailsEnabled = Boolean(
         htsCode && htsCode.length >= 7 && importCountry && exportCountry,
@@ -371,13 +340,8 @@ export function DynamicTariffForm({
 
     // Common styles
     const inputClasses = `w-full p-3 rounded-lg border text-sm transition-all duration-300 outline-none box-border focus:border-cyan-500 ${isDark
-            ? "bg-gray-800 border-gray-600 text-white"
-            : "bg-white border-gray-300 text-gray-900"
-        }`;
-
-    const selectClasses = `w-full p-3 pr-10 rounded-lg border text-sm transition-all duration-300 outline-none box-border appearance-none focus:border-cyan-500 ${isDark
-            ? "bg-gray-800 border-gray-600 text-white"
-            : "bg-white border-gray-300 text-gray-900"
+        ? "bg-gray-800 border-gray-600 text-white"
+        : "bg-white border-gray-300 text-gray-900"
         }`;
 
     const labelClasses = `block text-sm font-medium mb-2 ${isDark ? "text-gray-200" : "text-gray-700"
@@ -416,8 +380,8 @@ export function DynamicTariffForm({
                     type="button"
                     onClick={fillTestData}
                     className={`px-4 py-3 text-sm font-medium rounded-lg border cursor-pointer transition-all duration-300 flex-shrink-0 hover:opacity-80 ${isDark
-                            ? "bg-gray-600 text-gray-200 border-gray-500"
-                            : "bg-gray-100 text-gray-700 border-gray-300"
+                        ? "bg-gray-600 text-gray-200 border-gray-500"
+                        : "bg-gray-100 text-gray-700 border-gray-300"
                         }`}
                 >
                     Fill Test Data
@@ -428,8 +392,8 @@ export function DynamicTariffForm({
                 {/* Core Fields Section */}
                 <div
                     className={`rounded-lg p-6 mb-6 border ${isDark
-                            ? "bg-gray-900 border-gray-600"
-                            : "bg-gray-50 border-gray-200"
+                        ? "bg-gray-900 border-gray-600"
+                        : "bg-gray-50 border-gray-200"
                         }`}
                 >
                     <h3
@@ -442,43 +406,23 @@ export function DynamicTariffForm({
 
                     {/* Countries Row */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                        <div>
-                            <label className={labelClasses}>Export Country (From) *</label>
-                            <select
-                                {...register("exportCountry")}
-                                className={`${selectClasses} ${errors.exportCountry ? "border-red-500" : ""
-                                    }`}
-                            >
-                                <option value="">Select origin...</option>
-                                {countries.map((country) => (
-                                    <option key={country.value} value={country.value}>
-                                        {country.label}
-                                    </option>
-                                ))}
-                            </select>
-                            {errors.exportCountry && (
-                                <p className={errorClasses}>{errors.exportCountry.message}</p>
-                            )}
-                        </div>
+                        <CountrySelect
+                            value={watchedValues.exportCountry || ""}
+                            onChange={(value) => setValue("exportCountry", value)}
+                            label="Export Country (From) *"
+                            placeholder="Select origin..."
+                            error={errors.exportCountry?.message}
+                            countries="all"
+                        />
 
-                        <div>
-                            <label className={labelClasses}>Import Country (To) *</label>
-                            <select
-                                {...register("importCountry")}
-                                className={`${selectClasses} ${errors.importCountry ? "border-red-500" : ""
-                                    }`}
-                            >
-                                <option value="">Select destination...</option>
-                                {importToCountries.map((country) => (
-                                    <option key={country.value} value={country.value}>
-                                        {country.label}
-                                    </option>
-                                ))}
-                            </select>
-                            {errors.importCountry && (
-                                <p className={errorClasses}>{errors.importCountry.message}</p>
-                            )}
-                        </div>
+                        <CountrySelect
+                            value={watchedValues.importCountry || ""}
+                            onChange={(value) => setValue("importCountry", value)}
+                            label="Import Country (To) *"
+                            placeholder="Select destination..."
+                            error={errors.importCountry?.message}
+                            countries="import-only"
+                        />
                     </div>
 
                     {/* Product Name (Optional) */}
@@ -556,8 +500,8 @@ export function DynamicTariffForm({
                     <div
                         key={selectedHts.htsCode} // Force re-render for animation
                         className={`rounded-lg p-6 mb-6 border animate-[slideDown_0.5s_ease-out] origin-top ${isDark
-                                ? "bg-gray-900 border-gray-600"
-                                : "bg-gray-50 border-gray-200"
+                            ? "bg-gray-900 border-gray-600"
+                            : "bg-gray-50 border-gray-200"
                             }`}
                     >
                         <h3
@@ -571,8 +515,8 @@ export function DynamicTariffForm({
                         {/* HTS Info */}
                         <div
                             className={`rounded-md p-3 mb-4 border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                ? "bg-gray-800 border-gray-600"
+                                : "bg-white border-gray-200"
                                 }`}
                         >
                             <div
@@ -591,8 +535,8 @@ export function DynamicTariffForm({
                             {quantityReqs.rateTypeInfo && (
                                 <div
                                     className={`flex items-center gap-1.5 mt-2 p-2 rounded border ${isDark
-                                            ? "bg-emerald-900 border-emerald-700"
-                                            : "bg-emerald-50 border-emerald-400"
+                                        ? "bg-emerald-900 border-emerald-700"
+                                        : "bg-emerald-50 border-emerald-400"
                                         }`}
                                 >
                                     <Info className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
@@ -610,8 +554,8 @@ export function DynamicTariffForm({
                         {quantityReqs.needsQuantity1 || quantityReqs.needsQuantity2 ? (
                             <div
                                 className={`grid gap-4 mb-6 ${quantityReqs.needsQuantity1 && quantityReqs.needsQuantity2
-                                        ? "grid-cols-1 md:grid-cols-2"
-                                        : "grid-cols-1"
+                                    ? "grid-cols-1 md:grid-cols-2"
+                                    : "grid-cols-1"
                                     }`}
                             >
                                 {quantityReqs.needsQuantity1 && (
@@ -635,8 +579,8 @@ export function DynamicTariffForm({
                                             />
                                             <div
                                                 className={`absolute right-3 top-1/2 transform -translate-y-1/2 text-xs font-semibold px-2 py-1 rounded ${isDark
-                                                        ? "text-gray-400 bg-gray-600"
-                                                        : "text-gray-500 bg-gray-100"
+                                                    ? "text-gray-400 bg-gray-600"
+                                                    : "text-gray-500 bg-gray-100"
                                                     }`}
                                             >
                                                 {quantityReqs.quantity1Unit}
@@ -669,8 +613,8 @@ export function DynamicTariffForm({
                                             />
                                             <div
                                                 className={`absolute right-3 top-1/2 transform -translate-y-1/2 text-xs font-semibold px-2 py-1 rounded ${isDark
-                                                        ? "text-gray-400 bg-gray-600"
-                                                        : "text-gray-500 bg-gray-100"
+                                                    ? "text-gray-400 bg-gray-600"
+                                                    : "text-gray-500 bg-gray-100"
                                                     }`}
                                             >
                                                 {quantityReqs.quantity2Unit}
@@ -689,8 +633,8 @@ export function DynamicTariffForm({
                         ) : (
                             <div
                                 className={`flex items-center gap-2 p-4 rounded-md border mb-6 ${isDark
-                                        ? "bg-gray-800 border-gray-600"
-                                        : "bg-white border-gray-200"
+                                    ? "bg-gray-800 border-gray-600"
+                                    : "bg-white border-gray-200"
                                     }`}
                             >
                                 <CheckCircle className="w-5 h-5 text-emerald-500" />
@@ -754,8 +698,8 @@ export function DynamicTariffForm({
                     type="submit"
                     disabled={isSubmitting || !selectedHts}
                     className={`w-full py-3.5 px-6 rounded-lg border-none text-sm font-semibold text-white transition-all duration-300 box-border flex items-center justify-center gap-2 ${isSubmitting || !selectedHts
-                            ? "bg-gray-500 cursor-not-allowed"
-                            : "bg-cyan-500 cursor-pointer hover:bg-cyan-600"
+                        ? "bg-gray-500 cursor-not-allowed"
+                        : "bg-cyan-500 cursor-pointer hover:bg-cyan-600"
                         }`}
                 >
                     {isSubmitting ? (

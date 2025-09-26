@@ -31,11 +31,11 @@ public class Agreement {
     @Column(name = "agreement", nullable = false, length = 255)
     private String agreement;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "import_country_id", nullable = false)
     private Country importCountry;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "export_country_id", nullable = false)
     private Country exportCountry;
 
