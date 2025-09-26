@@ -30,7 +30,7 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/todos")
-
+@Hidden
 @Tag(name = "Todo Management", description = "Operations related to todo items")
 @Validated
 @CrossOrigin(origins = "*", maxAge = 3600)
