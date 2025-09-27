@@ -66,6 +66,12 @@ public class AgreementService {
         return agreementRepository.findActiveAgreementsByCountries(importIso3, exportIso3);
     }
 
+    // READ - Get all unique agreement names/types
+    @Transactional(readOnly = true)
+    public List<String> findDistinctAgreementNames() {
+        return agreementRepository.findDistinctAgreementNames();
+    }
+
     // UPDATE - Update agreement (creates new temporal version)
     public Agreement updateAgreement(Long id, Agreement updatedAgreement, String updatedBy) {
         Agreement currentAgreement = findAgreementById(id);

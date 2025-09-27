@@ -42,6 +42,10 @@ public interface AgreementRepository extends JpaRepository<Agreement, Long> {
     List<Agreement> findActiveAgreementsByCountries(@Param("importIso3") String importIso3,
                                                    @Param("exportIso3") String exportIso3);
 
+    // Get all unique agreement names/types
+    @Query("SELECT DISTINCT a.agreement FROM Agreement a WHERE a.status = 'active' ORDER BY a.agreement")
+    List<String> findDistinctAgreementNames();
+
     // Legacy methods for backward compatibility
     Optional<Agreement> findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(String agreement, String importIso3,
             String exportIso3);

@@ -122,10 +122,17 @@ export interface HtsDetailsRequest {
 }
 
 export interface RateTypeDetails {
+    tariffMeasureId: number;
     rateTypeCode: string;
+    agreementName: string;
     needsQuantity1: boolean;
     needsQuantity2: boolean;
     needsCustomsValue: boolean;
+    adValRate?: number;
+    specificRate?: number;
+    otherRate?: number;
+    createdAt: string;
+    createdBy?: string;
 }
 
 export interface HtsDetailsResponse {
@@ -134,6 +141,139 @@ export interface HtsDetailsResponse {
     quantity1Code?: string;
     quantity2Code?: string;
     availableRateTypes: RateTypeDetails[];
+}
+
+// HTS Code entity interface for lookups
+export interface HtsCode {
+    id: number;
+    htsCode: string;
+    briefDescription: string;
+    countryCode: string;
+    quantity1Code?: string;
+    quantity2Code?: string;
+    createdAt: string;
+    updatedAt: string;
+    createdBy?: string;
+    updatedBy?: string;
+    effectiveFrom: string;
+    effectiveTo?: string;
+}
+
+// Agreement entity interface
+export interface Agreement {
+    id: number;
+    agreement: string;
+    importCountry: {
+        id: number;
+        iso3: string;
+        name: string;
+    };
+    exportCountry: {
+        id: number;
+        iso3: string;
+        name: string;
+    };
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+    createdBy?: string;
+    updatedBy?: string;
+    effectiveFrom: string;
+    effectiveTo?: string;
+}
+
+// Tariff Measure interfaces for CRUD operations
+export interface TariffMeasure {
+    id: number;
+    htsCode: {
+        id: number;
+        htsCode: string;
+        briefDescription: string;
+        countryCode: string;
+        quantity1Code?: string;
+        quantity2Code?: string;
+        createdAt: string;
+        updatedAt: string;
+        createdBy?: string;
+        updatedBy?: string;
+        effectiveFrom: string;
+        effectiveTo?: string;
+    };
+    agreement: {
+        id: number;
+        agreement: string;
+        importCountry: {
+            id: number;
+            iso3: string;
+            name: string;
+        };
+        exportCountry: {
+            id: number;
+            iso3: string;
+            name: string;
+        };
+        status: string;
+        createdAt: string;
+        updatedAt: string;
+        createdBy?: string;
+        updatedBy?: string;
+        effectiveFrom: string;
+        effectiveTo?: string;
+    };
+    rateTypeCode: string;
+    adValRate: number;
+    specificRate: number;
+    otherRate: number;
+    createdAt: string;
+    updatedAt: string;
+    createdBy?: string;
+    updatedBy?: string;
+    effectiveFrom: string;
+    effectiveTo?: string;
+}
+
+export interface TariffMeasuresResponse {
+    content: TariffMeasure[];
+    pageable: {
+        pageNumber: number;
+        pageSize: number;
+        sort: {
+            sorted: boolean;
+            unsorted: boolean;
+            empty: boolean;
+        };
+        offset: number;
+        paged: boolean;
+        unpaged: boolean;
+    };
+    totalPages: number;
+    totalElements: number;
+    last: boolean;
+    numberOfElements: number;
+    first: boolean;
+    size: number;
+    number: number;
+    sort: {
+        sorted: boolean;
+        unsorted: boolean;
+        empty: boolean;
+    };
+    empty: boolean;
+}
+
+export interface CreateTariffMeasureRequest {
+    htsCodeId: number;
+    agreementId: number;
+    rateTypeCode: string;
+    adValRate?: number;
+    specificRate?: number;
+    otherRate?: number;
+    effectiveFrom: string;
+    effectiveTo?: string;
+}
+
+export interface UpdateTariffMeasureRequest extends CreateTariffMeasureRequest {
+    id: number;
 }
 
 export class ApiError extends Error {
@@ -321,6 +461,183 @@ export async function getHtsDetails(
     });
 }
 
+// Tariff Measure CRUD operations with optional filtering
+export async function getTariffMeasures(
+    page: number = 0,
+    size: number = 20,
+    filters?: {
+        search?: string;
+        agreement?: string;
+        countryCode?: string;
+        rateType?: string;
+    },
+    options?: RequestOptions
+): Promise<TariffMeasuresResponse> {
+    // Build query parameters
+    const params = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString(),
+    });
+
+    // Add filter parameters if provided
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.agreement) params.append('agreement', filters.agreement);
+    if (filters?.countryCode) params.append('countryCode', filters.countryCode);
+    if (filters?.rateType) params.append('rateType', filters.rateType);
+
+    return http<TariffMeasuresResponse>(
+        `/api/v1/tariffs/measures?${params.toString()}`,
+        {
+            method: "GET",
+            signal: options?.signal,
+            baseUrl: options?.baseUrl,
+            ...(options?.token ? { token: options.token } : {}),
+        }
+    );
+}
+
+export async function getTariffMeasureById(
+    id: number,
+    options?: RequestOptions
+): Promise<TariffMeasure> {
+    return http<TariffMeasure>(`/api/v1/tariffs/measures/${id}`, {
+        method: "GET",
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+export async function createTariffMeasure(
+    data: any, // Backend expects full TariffMeasure entity, not just DTO
+    createdBy: string, // Pass the actual username
+    options?: RequestOptions
+): Promise<TariffMeasure> {
+    const params = new URLSearchParams({
+        createdBy: createdBy
+    });
+
+    return http<TariffMeasure>(`/api/v1/tariffs/measures?${params.toString()}`, {
+        method: "POST",
+        body: JSON.stringify(data),
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+export async function updateTariffMeasure(
+    id: number,
+    data: UpdateTariffMeasureRequest,
+    updatedBy: string,
+    options?: RequestOptions
+): Promise<TariffMeasure> {
+    const params = new URLSearchParams({
+        updatedBy: updatedBy
+    });
+
+    return http<TariffMeasure>(`/api/v1/tariffs/measures/${id}?${params.toString()}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+export async function deleteTariffMeasure(
+    id: number,
+    deletedBy: string,
+    options?: RequestOptions
+): Promise<void> {
+    const params = new URLSearchParams({
+        deletedBy: deletedBy
+    });
+
+    return http<void>(`/api/v1/tariffs/measures/${id}?${params.toString()}`, {
+        method: "DELETE",
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+export async function permanentlyDeleteTariffMeasure(
+    id: number,
+    deletedBy: string,
+    options?: RequestOptions
+): Promise<void> {
+    const params = new URLSearchParams({
+        deletedBy: deletedBy,
+        permanent: 'true'
+    });
+
+    return http<void>(`/api/v1/tariffs/measures/${id}?${params.toString()}`, {
+        method: "DELETE",
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Get all unique agreement names/types
+export async function getAgreementNames(options?: RequestOptions): Promise<string[]> {
+    return http<string[]>('/api/v1/tariffs/agreements/names', {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Get all unique rate type codes
+export async function getRateTypeCodes(options?: RequestOptions): Promise<string[]> {
+    return http<string[]>('/api/v1/tariffs/measures/rate-types', {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Get agreements between two countries
+export async function getAgreementsBetweenCountries(
+    importIso3: string,
+    exportIso3: string,
+    options?: RequestOptions
+): Promise<Agreement[]> {
+    const params = new URLSearchParams({
+        importIso3,
+        exportIso3,
+    });
+
+    return http<Agreement[]>(`/api/v1/tariffs/agreements/between-countries?${params.toString()}`, {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Lookup HTS code to get the database ID and details
+export async function lookupHtsCode(
+    htsCode: string,
+    countryCode: string,
+    options?: RequestOptions
+): Promise<HtsCode> {
+    const params = new URLSearchParams({
+        htsCode,
+        countryCode,
+    });
+
+    return http<HtsCode>(`/api/v1/tariffs/hts-codes/current?${params.toString()}`, {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
 export const api = {
     calculateTariff,
     suggestHtsCodes,
@@ -329,4 +646,17 @@ export const api = {
     getShippingInfo,
     getCustoms,
     getInsuranceInfo,
+    // Tariff Measure CRUD operations
+    getTariffMeasures,
+    getTariffMeasureById,
+    createTariffMeasure,
+    updateTariffMeasure,
+    deleteTariffMeasure,
+    permanentlyDeleteTariffMeasure,
+    // Agreement operations
+    getAgreementNames,
+    getRateTypeCodes,
+    getAgreementsBetweenCountries,
+    // HTS code operations
+    lookupHtsCode,
 };

@@ -80,6 +80,13 @@ public class AgreementController {
         return ResponseEntity.ok(agreements);
     }
 
+    @GetMapping("/names")
+    @Operation(summary = "Get all unique agreement names/types")
+    public ResponseEntity<List<String>> getDistinctAgreementNames() {
+        List<String> agreementNames = agreementService.findDistinctAgreementNames();
+        return ResponseEntity.ok(agreementNames);
+    }
+
     @PutMapping("/{id}")
     @Operation(summary = "Update agreement (creates new temporal version)")
     public ResponseEntity<Agreement> updateAgreement(@PathVariable Long id,

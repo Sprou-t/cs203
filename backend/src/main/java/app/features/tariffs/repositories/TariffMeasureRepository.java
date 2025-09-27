@@ -2,6 +2,8 @@ package app.features.tariffs.repositories;
 
 import app.features.tariffs.entities.TariffMeasure;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -80,4 +82,32 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
             @Param("htsCodeId") Long htsCodeId,
             @Param("importIso3") String importIso3,
             @Param("exportIso3") String exportIso3);
+    @Query("SELECT DISTINCT tm.rateTypeCode FROM TariffMeasure tm WHERE tm.rateTypeCode IS NOT NULL ORDER BY tm.rateTypeCode")
+    List<String> findDistinctRateTypeCodes();
+
+    // Complex filtering query with optional parameters - shows all records (active and deactivated)
+    @Query("SELECT tm FROM TariffMeasure tm " +
+           "LEFT JOIN tm.htsCode hc " +
+           "LEFT JOIN tm.agreement a " +
+           "LEFT JOIN a.importCountry ic " +
+           "LEFT JOIN a.exportCountry ec " +
+           "WHERE (:search IS NULL OR :search = '' OR " +
+           "     LOWER(hc.htsCode) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "     LOWER(hc.briefDescription) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "     LOWER(a.agreement) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:agreement IS NULL OR :agreement = '' OR a.agreement = :agreement) " +
+           "AND (:countryCode IS NULL OR :countryCode = '' OR " +
+           "     ic.iso3 = :countryCode OR ec.iso3 = :countryCode) " +
+           "AND (:rateType IS NULL OR :rateType = '' OR " +
+           "     tm.rateTypeCode = :rateType OR " +
+           "     tm.rateTypeCode = CONCAT(:rateType, '.0') OR " +
+           "     REPLACE(tm.rateTypeCode, '.0', '') = :rateType) " +
+           "ORDER BY CASE WHEN tm.effectiveTo IS NULL THEN 0 ELSE 1 END, tm.effectiveFrom DESC")
+    Page<TariffMeasure> findTariffMeasuresWithFilters(
+            Pageable pageable,
+            @Param("search") String search,
+            @Param("agreement") String agreement, 
+            @Param("countryCode") String countryCode,
+            @Param("rateType") String rateType);
+
 }

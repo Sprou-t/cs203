@@ -21,7 +21,13 @@
       "Bash(npm install:*)",
       "Bash(taskkill:*)",
       "Bash(netstat:*)",
-      "Bash(findstr:*)"
+      "Bash(findstr:*)",
+      "Bash(grep:*)",
+      "Bash(tasklist)",
+      "Bash(mvnw.cmd spring-boot:*)",
+      "Bash(./gradlew test:*)",
+      "Bash(.mvnw.cmd test:*)",
+      "Bash(java:*)"
     ],
     "deny": [],
     "ask": []

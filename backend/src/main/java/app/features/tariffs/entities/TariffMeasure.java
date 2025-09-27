@@ -25,11 +25,11 @@ public class TariffMeasure {
     @Column(name = "measure_id")
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "hts_code_id", nullable = false)
     private HtsCode htsCode;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "agreement_id", nullable = false)
     private Agreement agreement;
 
