@@ -8,8 +8,8 @@ import {
 	useTariffMeasuresQuery,
 	useDeleteTariffMeasureMutation,
 	usePermanentlyDeleteTariffMeasureMutation,
+	useRateTypeCodesQuery,
 } from "@/lib/api-hooks";
-import { RateTypeSelect } from "@/components/ui/rate-type-select";
 import {
 	Dialog,
 	DialogContent,
@@ -19,12 +19,19 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
 	Edit,
 	Trash2,
 	Plus,
 	ChevronLeft,
 	ChevronRight,
 	Search,
+	ChevronDown,
 } from "lucide-react";
 
 interface TariffMeasuresTableProps {
@@ -65,6 +72,85 @@ export function TariffMeasuresTable({
 		search: searchTerm,
 		rateType: rateTypeFilter,
 	});
+
+	// Rate type codes for the dropdown
+	const { data: rateTypeCodes } = useRateTypeCodesQuery();
+
+	// Rate type code descriptions mapping
+	const getRateTypeDescription = (code: string): string => {
+		// Clean the code (remove .0000 suffixes)
+		const cleanCode = code.replace(/\.0+$/, "");
+
+		// Handle numeric rate type codes (0-7) from database
+		switch (cleanCode) {
+			case "0":
+				return "Duty-free product";
+			case "1":
+				return "Duty based on weight";
+			case "2":
+				return "Duty based on quantity";
+			case "3":
+				return "Duty on both measurements";
+			case "4":
+				return "Compound rate (weight/quantity + value)";
+			case "5":
+				return "Compound rate (quantity + value)";
+			case "6":
+				return "Complex duty (all measurements + value)";
+			case "7":
+				return "Ad Valorem (percentage of value)";
+			case "9":
+				return "Special rate";
+			// Handle letter-based codes
+			case "AD":
+			case "ADVAL":
+				return "Ad Valorem (percentage of value)";
+			case "SP":
+			case "SPECIFIC":
+				return "Specific (fixed amount per unit)";
+			case "CP":
+			case "COMPOUND":
+				return "Compound (ad valorem + specific)";
+			case "MX":
+			case "MIXED":
+				return "Mixed (higher of ad valorem or specific)";
+			case "FR":
+			case "FREE":
+				return "Free (duty-free)";
+			case "IL":
+				return "In-line rate";
+			case "K":
+				return "Kilogram rate";
+			case "N":
+				return "Number rate";
+			case "Q":
+				return "Quantity rate";
+			case "T":
+				return "Ton rate";
+			case "X":
+				return "Special calculation";
+			default:
+				return "Other rate type";
+		}
+	};
+
+	// Create unique rate type options for the dropdown
+	const rateTypeOptions = React.useMemo(() => {
+		if (!rateTypeCodes) return [];
+
+		const seen = new Set<string>();
+		return rateTypeCodes
+			.map((code) => {
+				const cleanCode = code.replace(/\.0+$/, "");
+				return { original: code, clean: cleanCode };
+			})
+			.filter(({ clean }) => {
+				if (seen.has(clean.toUpperCase()) || clean === "nan") return false;
+				seen.add(clean.toUpperCase());
+				return true;
+			})
+			.sort((a, b) => a.clean.localeCompare(b.clean));
+	}, [rateTypeCodes]);
 
 	const deleteMutation = useDeleteTariffMeasureMutation({
 		onSuccess: () => {
@@ -202,30 +288,121 @@ export function TariffMeasuresTable({
 
 					{/* Status Filter */}
 					<div className="sm:w-40">
-						<select
-							value={statusFilter}
-							onChange={(e) =>
-								setStatusFilter(e.target.value as "all" | "active" | "expired")
-							}
-							className={`block w-full px-3 py-2 border rounded-md leading-5 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-sm transition-colors ${
-								isDark
-									? "bg-gray-700 border-gray-600 text-white"
-									: "bg-white border-gray-300 text-gray-900"
-							}`}
-						>
-							<option value="all">All Status</option>
-							<option value="active">Active</option>
-							<option value="expired">Expired</option>
-						</select>
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<button
+									type="button"
+									className={`inline-flex items-center justify-between w-full px-3 py-2 border rounded-md leading-5 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-sm transition-colors ${
+										isDark
+											? "bg-gray-700 border-gray-600 text-white hover:bg-gray-600"
+											: "bg-white border-gray-300 text-gray-900 hover:bg-gray-50"
+									}`}
+								>
+									<span>
+										{statusFilter === "all"
+											? "All Status"
+											: statusFilter === "active"
+												? "Active"
+												: "Expired"}
+									</span>
+									<ChevronDown className="h-4 w-4 ml-1" />
+								</button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="start" className="w-40">
+								<DropdownMenuItem
+									onClick={() => setStatusFilter("all")}
+									className={
+										statusFilter === "all"
+											? "bg-cyan-50 dark:bg-cyan-900/20"
+											: ""
+									}
+								>
+									All Status
+								</DropdownMenuItem>
+								<DropdownMenuItem
+									onClick={() => setStatusFilter("active")}
+									className={
+										statusFilter === "active"
+											? "bg-cyan-50 dark:bg-cyan-900/20"
+											: ""
+									}
+								>
+									Active
+								</DropdownMenuItem>
+								<DropdownMenuItem
+									onClick={() => setStatusFilter("expired")}
+									className={
+										statusFilter === "expired"
+											? "bg-cyan-50 dark:bg-cyan-900/20"
+											: ""
+									}
+								>
+									Expired
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
 					</div>
 
 					{/* Rate Type Filter */}
 					<div className="sm:w-60">
-						<RateTypeSelect
-							value={rateTypeFilter}
-							onChange={setRateTypeFilter}
-							placeholder="All Rate Types"
-						/>
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<button
+									type="button"
+									className={`inline-flex items-center justify-between w-full px-3 py-2 border rounded-md leading-5 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-sm transition-colors ${
+										isDark
+											? "bg-gray-700 border-gray-600 text-white hover:bg-gray-600"
+											: "bg-white border-gray-300 text-gray-900 hover:bg-gray-50"
+									}`}
+								>
+									<div className="flex items-center justify-between w-full min-w-0 text-left">
+										<div className="flex items-center min-w-0 flex-1">
+											<span className="truncate">
+												{rateTypeFilter
+													? rateTypeFilter.replace(/\.0+$/, "")
+													: "All Rate Types"}
+											</span>
+											{rateTypeFilter && (
+												<span className="text-xs text-muted-foreground ml-2 flex-shrink-0">
+													{getRateTypeDescription(rateTypeFilter)}
+												</span>
+											)}
+										</div>
+										<ChevronDown className="h-4 w-4 ml-2 flex-shrink-0" />
+									</div>
+								</button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="start" className="w-80">
+								<DropdownMenuItem
+									onClick={() => setRateTypeFilter("")}
+									className={
+										!rateTypeFilter ? "bg-cyan-50 dark:bg-cyan-900/20" : ""
+									}
+								>
+									<div className="flex items-center justify-between w-full">
+										<span className="font-medium">All Rate Types</span>
+									</div>
+								</DropdownMenuItem>
+								{rateTypeOptions.map(({ original, clean }) => (
+									<DropdownMenuItem
+										key={original}
+										onClick={() => setRateTypeFilter(original)}
+										className={
+											rateTypeFilter === original
+												? "bg-cyan-50 dark:bg-cyan-900/20"
+												: ""
+										}
+									>
+										<div className="flex items-center justify-between w-full min-w-0">
+											<span className="font-medium truncate">{clean}</span>
+											<span className="text-xs text-muted-foreground ml-2 flex-shrink-0">
+												{getRateTypeDescription(original)}
+											</span>
+										</div>
+									</DropdownMenuItem>
+								))}
+							</DropdownMenuContent>
+						</DropdownMenu>
 					</div>
 
 					{/* Filter Reset */}
