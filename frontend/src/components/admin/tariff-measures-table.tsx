@@ -11,6 +11,14 @@ import {
 } from "@/lib/api-hooks";
 import { RateTypeSelect } from "@/components/ui/rate-type-select";
 import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
+import {
 	Edit,
 	Trash2,
 	Plus,
@@ -457,116 +465,106 @@ export function TariffMeasuresTable({
 				)}
 			</div>
 
-			{/* Delete Confirmation Modal */}
-			{showDeleteConfirm && (
-				<div className="fixed inset-0 bg-black bg-opacity-20 backdrop-blur-sm flex items-center justify-center z-50">
-					<div
-						className={`rounded-lg p-6 max-w-lg w-full mx-4 ${isDark ? "bg-gray-800" : "bg-white"}`}
-					>
-						<h3
-							className={`text-lg font-medium mb-4 ${isDark ? "text-white" : "text-gray-900"}`}
-						>
-							Delete Tariff Measure
-						</h3>
+			{/* Delete Confirmation Dialog */}
+			<Dialog
+				open={!!showDeleteConfirm}
+				onOpenChange={() => setShowDeleteConfirm(null)}
+			>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Delete Tariff Measure</DialogTitle>
+						<DialogDescription>
+							Choose how you want to delete this tariff measure:
+						</DialogDescription>
+					</DialogHeader>
 
-						{(() => {
-							const measure = measures.find((m) => m.id === showDeleteConfirm);
-							const canPermDelete = measure && canPermanentlyDelete(measure);
+					{(() => {
+						const measure = measures.find((m) => m.id === showDeleteConfirm);
+						const canPermDelete = measure && canPermanentlyDelete(measure);
 
-							return (
-								<>
-									<div
-										className={`text-sm mb-6 ${isDark ? "text-gray-400" : "text-gray-500"}`}
-									>
-										<p className="mb-3">
-											Choose how you want to delete this tariff measure:
-										</p>
-
-										{/* Delete Mode Selection */}
-										<div className="space-y-3">
-											<label className="flex items-start gap-3">
-												<input
-													type="radio"
-													name="deleteMode"
-													value="soft"
-													checked={deleteMode === "soft"}
-													onChange={(e) =>
-														setDeleteMode(e.target.value as "soft")
-													}
-													className="mt-1"
-												/>
-												<div>
-													<div
-														className={`font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}
-													>
-														Deactivate (Recommended)
-													</div>
-													<div className="text-xs">
-														Mark as expired while preserving the record for
-														audit purposes
-													</div>
-												</div>
-											</label>
-
-											{canPermDelete && (
-												<label className="flex items-start gap-3">
-													<input
-														type="radio"
-														name="deleteMode"
-														value="permanent"
-														checked={deleteMode === "permanent"}
-														onChange={(e) =>
-															setDeleteMode(e.target.value as "permanent")
-														}
-														className="mt-1"
-													/>
-													<div>
-														<div
-															className={`font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}
-														>
-															Permanently Delete
-														</div>
-														<div className="text-xs text-red-500">
-															Remove completely from database (cannot be undone)
-														</div>
-													</div>
-												</label>
-											)}
+						return (
+							<div className="space-y-4">
+								{/* Delete Mode Selection */}
+								<div className="space-y-3">
+									<label className="flex items-start gap-3">
+										<input
+											type="radio"
+											name="deleteMode"
+											value="soft"
+											checked={deleteMode === "soft"}
+											onChange={(e) => setDeleteMode(e.target.value as "soft")}
+											className="mt-1"
+										/>
+										<div>
+											<div
+												className={`font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}
+											>
+												Deactivate (Recommended)
+											</div>
+											<div className="text-xs">
+												Mark as expired while preserving the record for audit
+												purposes
+											</div>
 										</div>
-									</div>
+									</label>
 
-									<div className="flex justify-end gap-3">
-										<button
-											type="button"
-											onClick={() => setShowDeleteConfirm(null)}
-											className={`px-4 py-2 text-sm font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 transition-colors ${
-												isDark
-													? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
-													: "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-											}`}
-										>
-											Cancel
-										</button>
-										<button
-											type="button"
-											onClick={() => handleDelete(showDeleteConfirm)}
-											className={`px-4 py-2 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors ${
-												deleteMode === "permanent"
-													? "bg-red-700 hover:bg-red-800 focus:ring-red-500"
-													: "bg-red-600 hover:bg-red-700 focus:ring-red-500"
-											}`}
-										>
-											{deleteMode === "permanent"
-												? "Permanently Delete"
-												: "Deactivate"}
-										</button>
-									</div>
-								</>
-							);
-						})()}
-					</div>
-				</div>
-			)}
+									{canPermDelete && (
+										<label className="flex items-start gap-3">
+											<input
+												type="radio"
+												name="deleteMode"
+												value="permanent"
+												checked={deleteMode === "permanent"}
+												onChange={(e) =>
+													setDeleteMode(e.target.value as "permanent")
+												}
+												className="mt-1"
+											/>
+											<div>
+												<div
+													className={`font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}
+												>
+													Permanently Delete
+												</div>
+												<div className="text-xs text-red-500">
+													Remove completely from database (cannot be undone)
+												</div>
+											</div>
+										</label>
+									)}
+								</div>
+							</div>
+						);
+					})()}
+
+					<DialogFooter>
+						<button
+							type="button"
+							onClick={() => setShowDeleteConfirm(null)}
+							className={`px-4 py-2 text-sm font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 transition-colors ${
+								isDark
+									? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
+									: "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+							}`}
+						>
+							Cancel
+						</button>
+						<button
+							type="button"
+							onClick={() =>
+								showDeleteConfirm && handleDelete(showDeleteConfirm)
+							}
+							className={`px-4 py-2 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors ${
+								deleteMode === "permanent"
+									? "bg-red-700 hover:bg-red-800 focus:ring-red-500"
+									: "bg-red-600 hover:bg-red-700 focus:ring-red-500"
+							}`}
+						>
+							{deleteMode === "permanent" ? "Permanently Delete" : "Deactivate"}
+						</button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 }
