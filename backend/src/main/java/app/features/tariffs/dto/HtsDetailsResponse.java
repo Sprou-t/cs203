@@ -40,19 +40,33 @@ public class HtsDetailsResponse {
     }
 
     public static class RateTypeInfo {
+        private Long tariffMeasureId;
         private String rateTypeCode;
         private String agreementName;
         private boolean needsQuantity1;
         private boolean needsQuantity2;
         private boolean needsCustomsValue;
+        private Double adValRate;
+        private Double specificRate;
+        private Double otherRate;
+        private String createdAt;
+        private String createdBy;
 
-        public RateTypeInfo(String rateTypeCode, String agreementName, 
-                           boolean needsQuantity1, boolean needsQuantity2, boolean needsCustomsValue) {
+        public RateTypeInfo(Long tariffMeasureId, String rateTypeCode, String agreementName,
+                           boolean needsQuantity1, boolean needsQuantity2, boolean needsCustomsValue,
+                           Double adValRate, Double specificRate, Double otherRate,
+                           String createdAt, String createdBy) {
+            this.tariffMeasureId = tariffMeasureId;
             this.rateTypeCode = rateTypeCode;
             this.agreementName = agreementName;
             this.needsQuantity1 = needsQuantity1;
             this.needsQuantity2 = needsQuantity2;
             this.needsCustomsValue = needsCustomsValue;
+            this.adValRate = adValRate;
+            this.specificRate = specificRate;
+            this.otherRate = otherRate;
+            this.createdAt = createdAt;
+            this.createdBy = createdBy;
         }
 
         public String getRateTypeCode() {
@@ -73,6 +87,30 @@ public class HtsDetailsResponse {
 
         public boolean isNeedsCustomsValue() {
             return needsCustomsValue;
+        }
+
+        public Long getTariffMeasureId() {
+            return tariffMeasureId;
+        }
+
+        public Double getAdValRate() {
+            return adValRate;
+        }
+
+        public Double getSpecificRate() {
+            return specificRate;
+        }
+
+        public Double getOtherRate() {
+            return otherRate;
+        }
+
+        public String getCreatedAt() {
+            return createdAt;
+        }
+
+        public String getCreatedBy() {
+            return createdBy;
         }
     }
 }

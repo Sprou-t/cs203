@@ -7,12 +7,11 @@ import org.springframework.web.client.RestTemplate;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import app.features.coordinate.Coordinate;
-import app.features.coordinate.CoordinateRepository;
+import app.features.coordinate.CoordinateDTO;
 import app.features.tariffs.entities.Country;
 import app.features.tariffs.repositories.CountryRepository;
+import app.utilities.constants.ApiConstants;
 import jakarta.annotation.PostConstruct;
-import jakarta.transaction.Transactional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,7 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Service for geocoding operations using Google Maps API
- * Stores and retrieves coordinates using the Coordinate entity
+ * Handles external API interactions for obtaining coordinates
  */
 @Service
 public class GeocodingService {
@@ -35,13 +34,13 @@ public class GeocodingService {
     @Value("${GOOGLE_MAPS_API_KEY}")
     private String apiKey;
 
+    @Value("${seed.coordinates.enabled}")
+    private boolean seedCoordinatesEnabled;
+
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
     private final CountryRepository countryRepository;
-    private final CoordinateRepository coordinateRepository;
-
-    // Base URL for Google Maps Geocoding API
-    private static final String GEOCODING_API_URL = "https://maps.googleapis.com/maps/api/geocode/json";
+    private final CoordinateService coordinateService;
 
     // Default coordinates map
     private static final Map<String, double[]> DEFAULT_COORDINATES = new HashMap<>();
@@ -70,16 +69,16 @@ public class GeocodingService {
         DEFAULT_COORDINATES.put("MYS", new double[] { 4.2105, 101.9758 });
     }
 
-    public GeocodingService(RestTemplate restTemplate, ObjectMapper objectMapper,
-            CountryRepository countryRepository, CoordinateRepository coordinateRepository) {
+    public GeocodingService(
+            RestTemplate restTemplate, 
+            ObjectMapper objectMapper,
+            CountryRepository countryRepository, 
+            CoordinateService coordinateService) {
         this.restTemplate = restTemplate;
         this.objectMapper = objectMapper;
         this.countryRepository = countryRepository;
-        this.coordinateRepository = coordinateRepository;
+        this.coordinateService = coordinateService;
     }
-
-    @Value("${seed.coordinates.enabled}")
-    private boolean seedCoordinatesEnabled;
 
     @PostConstruct
     public void init() {
@@ -102,16 +101,14 @@ public class GeocodingService {
      * Seeds default coordinates directly from the DEFAULT_COORDINATES map
      * This happens only once per application startup
      */
-    @Transactional
     public void seedDefaultCoordinates() {
-        // Use AtomicBoolean to ensure this runs only once, even in clustered
-        // environments
+        // Use AtomicBoolean to ensure this runs only once, even in clustered environments
         if (seedingCompleted.compareAndSet(false, true)) {
             logger.info("Starting to seed default coordinates for countries...");
 
             try {
                 // Get count of existing coordinates
-                long existingCount = coordinateRepository.count();
+                long existingCount = coordinateService.countCoordinates();
                 logger.info("Current coordinates count: {}", existingCount);
 
                 int seededCount = 0;
@@ -121,31 +118,22 @@ public class GeocodingService {
                 for (Map.Entry<String, double[]> entry : DEFAULT_COORDINATES.entrySet()) {
                     String iso3 = entry.getKey();
                     double[] coords = entry.getValue();
-
-                    // Find the country by ISO3 code
-                    Optional<Country> countryOpt = countryRepository.findByIso3(iso3);
-                    if (countryOpt.isEmpty()) {
-                        logger.warn("Country with ISO3 code {} not found in database, skipping", iso3);
-                        continue;
-                    }
-
-                    Country country = countryOpt.get();
-
-                    // Check if coordinates already exist for this country
-                    Optional<Coordinate> existingCoord = coordinateRepository.findByCountry(country);
-                    if (existingCoord.isPresent()) {
+                    
+                    // Check if coordinates already exist
+                    Optional<CoordinateDTO> existingCoord = coordinateService.getCoordinateByCountryIso3(iso3);
+                    
+                    if (existingCoord.isEmpty()) {
+                        // Save new coordinates using CoordinateService
+                        boolean saved = coordinateService.saveCoordinates(iso3, coords[0], coords[1]);
+                        if (saved) {
+                            seededCount++;
+                            logger.debug("Added default coordinates for {}: [{}, {}]", iso3, coords[0], coords[1]);
+                        } else {
+                            logger.warn("Failed to add default coordinates for {}", iso3);
+                        }
+                    } else {
                         skippedCount++;
-                        continue; // Skip if already exists
-                    }
-
-                    // Create and save new coordinate
-                    Coordinate coordinate = new Coordinate(country, coords[0], coords[1]);
-                    coordinateRepository.save(coordinate);
-                    seededCount++;
-
-                    // Log progress in batches to avoid excessive logging
-                    if (seededCount % 10 == 0) {
-                        logger.info("Seeded coordinates for {} countries so far", seededCount);
+                        logger.debug("Skipped adding coordinates for {} (already exists)", iso3);
                     }
                 }
 
@@ -163,23 +151,42 @@ public class GeocodingService {
     }
 
     /**
-     * Get coordinates for a country by its ISO3 code directly
-     * Optimized version that doesn't require loading the full Country entity
+     * Get coordinates for a country by its ISO3 code
+     * Returns a DTO for API responses
      * 
      * @param iso3 The ISO3 code of the country
-     * @return Optional array with [latitude, longitude] if found
+     * @return Optional CoordinateDTO if coordinates can be found or created
      */
-    public Optional<double[]> getCountryCoordinatesByIso3(String iso3) {
-        // Check database first
-        Optional<Coordinate> storedCoordinate = coordinateRepository.findByCountry_Iso3(iso3);
-        if (storedCoordinate.isPresent()) {
-            Coordinate coordinate = storedCoordinate.get();
-            double[] coordinates = new double[] { coordinate.getLatitude(), coordinate.getLongitude() };
-            logger.debug("Found coordinates for {} in database: [{}, {}]", iso3, coordinates[0], coordinates[1]);
-            return Optional.of(coordinates);
+    public Optional<CoordinateDTO> getCountryCoordinatesByIso3(String iso3) {
+        // First check if coordinates already exist in the database
+        Optional<CoordinateDTO> existingCoord = coordinateService.getCoordinateByCountryIso3(iso3);
+        if (existingCoord.isPresent()) {
+            return existingCoord;
         }
 
-        // If not found in database, need to get the country details first
+        // If not in database, try to geocode and create them
+        Optional<double[]> newCoordinates = geocodeCountryByIso3(iso3);
+        if (newCoordinates.isPresent()) {
+            double[] coords = newCoordinates.get();
+            // Save the coordinates to database
+            boolean saved = coordinateService.saveCoordinates(iso3, coords[0], coords[1]);
+            if (saved) {
+                // Return the newly created coordinates as DTO
+                return coordinateService.getCoordinateByCountryIso3(iso3);
+            }
+        }
+        
+        return Optional.empty();
+    }
+
+    /**
+     * Geocode a country by its ISO3 code using Google Maps API
+     * 
+     * @param iso3 The ISO3 code of the country
+     * @return Optional array with [latitude, longitude] if successful
+     */
+    private Optional<double[]> geocodeCountryByIso3(String iso3) {
+        // Get country details first
         Optional<Country> countryOptional = countryRepository.findByIso3(iso3);
         if (countryOptional.isEmpty()) {
             logger.warn("Country with ISO3 code {} not found", iso3);
@@ -187,20 +194,11 @@ public class GeocodingService {
         }
 
         Country country = countryOptional.get();
-
-        // Now try to get or create coordinates
-        return getOrCreateCoordinates(country);
-    }
-
-    /**
-     * Get or create coordinates for a country
-     * Private helper method to avoid code duplication
-     */
-    private Optional<double[]> getOrCreateCoordinates(Country country) {
+        
         // Skip API calls if no API key is provided
         if (apiKey == null || apiKey.isEmpty()) {
-            logger.warn("Google Maps API key is not set. Skipping API call for country: {}", country.getIso3());
-            return saveAndReturnDefaultCoordinates(country);
+            logger.warn("Google Maps API key is not set. Using default coordinates for: {}", iso3);
+            return getDefaultCoordinates(iso3);
         }
 
         try {
@@ -209,7 +207,7 @@ public class GeocodingService {
             String encodedCountryName = countryName.replace(" ", "+");
 
             // Build the request URL with the country code and API key
-            String url = GEOCODING_API_URL + "?address=" + encodedCountryName + "&key=" + apiKey;
+            String url = ApiConstants.GEOCODING_API_URL + "?address=" + encodedCountryName + "&key=" + apiKey;
             logger.info("Making Geocoding request for country {} : {}", countryName, url.replace(apiKey, "[REDACTED]"));
 
             // Make the API call
@@ -219,78 +217,35 @@ public class GeocodingService {
             Optional<double[]> extractedCoordinates = extractCoordinatesFromResponse(response);
 
             if (extractedCoordinates.isPresent()) {
-                double[] coordinates = extractedCoordinates.get();
-
-                // Store in database
-                saveCoordinatesToDatabase(country, coordinates[0], coordinates[1]);
-
-                logger.info("Successfully geocoded country {}: [{}, {}]", countryName, coordinates[0], coordinates[1]);
-
+                logger.info("Successfully geocoded country {}: [{}, {}]", 
+                    countryName, 
+                    extractedCoordinates.get()[0],
+                    extractedCoordinates.get()[1]);
                 return extractedCoordinates;
             } else {
-                logger.warn("Failed to geocode country with ISO3 code: {}. Could not extract coordinates.",
-                        country.getIso3());
+                logger.warn("Failed to geocode country with ISO3 code: {}. Could not extract coordinates.", iso3);
             }
         } catch (Exception e) {
-            logger.error("Error geocoding country with ISO3 code: {}", country.getIso3(), e);
+            logger.error("Error geocoding country with ISO3 code: {}", iso3, e);
         }
 
-        // Fallback to default coordinates based on country
-        return saveAndReturnDefaultCoordinates(country);
+        // Fallback to default coordinates
+        return getDefaultCoordinates(iso3);
     }
 
     /**
-     * Get coordinates for a country entity
-     * Uses database to minimize API calls
+     * Get default coordinates for a country
      * 
-     * @param country The country entity
-     * @return Optional array with [latitude, longitude] if found
+     * @param iso3 The ISO3 code of the country
+     * @return Optional array with [latitude, longitude] if default coordinates exist
      */
-    public Optional<double[]> getCountryCoordinates(Country country) {
-        // Check database first
-        Optional<Coordinate> storedCoordinate = coordinateRepository.findByCountry(country);
-        if (storedCoordinate.isPresent()) {
-            Coordinate coordinate = storedCoordinate.get();
-            double[] coordinates = new double[] { coordinate.getLatitude(), coordinate.getLongitude() };
-            logger.debug("Found coordinates for {} in database: [{}, {}]", country.getIso3(), coordinates[0],
-                    coordinates[1]);
-            return Optional.of(coordinates);
-        }
-
-        return getOrCreateCoordinates(country);
-    }
-
-    /**
-     * Saves coordinates to database and returns them
-     * 
-     * @param country   The country entity
-     * @param latitude  The latitude coordinate
-     * @param longitude The longitude coordinate
-     */
-    private void saveCoordinatesToDatabase(Country country, double latitude, double longitude) {
-        try {
-            Coordinate coordinate = new Coordinate(country, latitude, longitude);
-            coordinateRepository.save(coordinate);
-            logger.info("Saved coordinates for {} to database: [{}, {}]", country.getName(), latitude, longitude);
-        } catch (Exception e) {
-            logger.error("Failed to save coordinates for {} to database", country.getName(), e);
-        }
-    }
-
-    /**
-     * Saves default coordinates to database and returns them
-     * Used as a fallback when the API fails
-     * 
-     * @param country The country entity
-     * @return Optional array with [latitude, longitude] if default coordinates
-     *         exist
-     */
-    private Optional<double[]> saveAndReturnDefaultCoordinates(Country country) {
-        double[] defaultCoords = DEFAULT_COORDINATES.get(country.getIso3());
+    private Optional<double[]> getDefaultCoordinates(String iso3) {
+        double[] defaultCoords = DEFAULT_COORDINATES.get(iso3);
         if (defaultCoords != null) {
-            saveCoordinatesToDatabase(country, defaultCoords[0], defaultCoords[1]);
+            logger.info("Using default coordinates for {}: [{}, {}]", iso3, defaultCoords[0], defaultCoords[1]);
             return Optional.of(defaultCoords);
         }
+        logger.warn("No default coordinates found for country: {}", iso3);
         return Optional.empty();
     }
 
@@ -307,18 +262,14 @@ public class GeocodingService {
 
             if ("OK".equals(status) && root.path("results").isArray() && root.path("results").size() > 0) {
                 JsonNode location = root.path("results").path(0).path("geometry").path("location");
+                double lat = location.path("lat").asDouble();
+                double lng = location.path("lng").asDouble();
 
-                if (!location.isMissingNode()) {
-                    double lat = location.path("lat").asDouble();
-                    double lng = location.path("lng").asDouble();
-
-                    logger.debug("Extracted coordinates: [{}, {}]", lat, lng);
+                if (lat != 0 || lng != 0) {  // Basic validation
                     return Optional.of(new double[] { lat, lng });
-                } else {
-                    logger.warn("Location information missing in geocoding response");
                 }
             } else {
-                logger.warn("Failed to geocode. Status: {}", status);
+                logger.warn("Invalid response from geocoding API: {}", status);
             }
         } catch (Exception e) {
             logger.error("Error parsing geocoding response: {}", e.getMessage(), e);

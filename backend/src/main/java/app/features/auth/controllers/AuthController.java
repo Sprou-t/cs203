@@ -24,32 +24,35 @@ import app.features.auth.dto.AuthResponse;
 import app.features.auth.dto.LoginRequest;
 import app.security.JwtUtils;
 
+import io.swagger.v3.oas.annotations.Hidden;
+
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/auth")
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class AuthController {
-    
+
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
-    
+
     @Autowired
     public AuthController(AuthenticationManager authenticationManager,
-                         JwtUtils jwtUtils) {
+            JwtUtils jwtUtils) {
         this.authenticationManager = authenticationManager;
         this.jwtUtils = jwtUtils;
     }
-    
+
     // Registration is now handled by Clerk
     @Deprecated
+    @Hidden
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody Object request) {
         Map<String, String> response = new HashMap<>();
         response.put("message", "Registration is now handled by Clerk on the frontend");
         return ResponseEntity.status(HttpStatus.GONE).body(response);
     }
-    
+
     @GetMapping("/check-username/{username}")
     public ResponseEntity<Map<String, Boolean>> checkUsernameAvailability(@PathVariable String username) {
         Map<String, Boolean> response = new HashMap<>();
@@ -57,7 +60,7 @@ public class AuthController {
         response.put("available", true);
         return ResponseEntity.ok(response);
     }
-    
+
     @GetMapping("/check-email/{email}")
     public ResponseEntity<Map<String, Boolean>> checkEmailAvailability(@PathVariable String email) {
         Map<String, Boolean> response = new HashMap<>();
@@ -65,18 +68,19 @@ public class AuthController {
         response.put("available", true);
         return ResponseEntity.ok(response);
     }
-    
+
     // Login is now handled by Clerk
-    @Deprecated  
+    @Deprecated
+    @Hidden
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         Map<String, String> response = new HashMap<>();
         response.put("message", "Login is now handled by Clerk on the frontend");
         return ResponseEntity.status(HttpStatus.GONE).body(response);
     }
-    
+
     // Logout can be kept for backend cleanup if needed
-    @PostMapping("/logout") 
+    @PostMapping("/logout")
     public ResponseEntity<?> logout(jakarta.servlet.http.HttpServletRequest request) {
         // With Clerk, logout is primarily handled on frontend
         // This endpoint can be used for any backend cleanup if needed

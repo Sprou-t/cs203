@@ -63,6 +63,9 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/swagger-ui.html").permitAll()
+                        .requestMatchers("/api/v1/tariffs/**").permitAll() // Fixed: Added v1 to match ApiConstants
+                        .requestMatchers("/api/v2/tariffs/**").permitAll()
+                        .requestMatchers("/api/tariffs/**").permitAll() // Keep both for backward compatibility
                         .anyRequest().authenticated());
 
         return http.build();
