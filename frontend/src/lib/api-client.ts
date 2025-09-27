@@ -122,10 +122,17 @@ export interface HtsDetailsRequest {
 }
 
 export interface RateTypeDetails {
+    tariffMeasureId: number;
     rateTypeCode: string;
+    agreementName: string;
     needsQuantity1: boolean;
     needsQuantity2: boolean;
     needsCustomsValue: boolean;
+    adValRate?: number;
+    specificRate?: number;
+    otherRate?: number;
+    createdAt: string;
+    createdBy?: string;
 }
 
 export interface HtsDetailsResponse {

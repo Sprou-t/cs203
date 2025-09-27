@@ -14,11 +14,12 @@ import {
     AlertCircle,
     Scale,
     ArrowRight,
+    ChevronDown,
 } from "lucide-react";
 import { HtsAutocomplete } from "./hts-autocomplete";
 import { CountrySelect } from "@/components/ui/country-select";
 import { useHtsDetailsQuery } from "@/lib/api-hooks";
-import { HtsDetailsRequest } from "@/lib/api-client";
+import { HtsDetailsRequest, RateTypeDetails } from "@/lib/api-client";
 import { z } from "zod";
 
 // Enhanced schema for dynamic form
@@ -88,6 +89,8 @@ export function DynamicTariffForm({
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
     const [selectedHts, setSelectedHts] = useState<HtsCodeDetails | null>(null);
+    const [availableTariffMeasures, setAvailableTariffMeasures] = useState<RateTypeDetails[]>([]);
+    const [selectedTariffMeasure, setSelectedTariffMeasure] = useState<RateTypeDetails | null>(null);
     const [quantityReqs, setQuantityReqs] = useState<QuantityRequirement>(() => ({
         ...DEFAULT_QUANTITY_REQUIREMENTS,
     }));
@@ -216,6 +219,26 @@ export function DynamicTariffForm({
         }
     }, []);
 
+    // Handle tariff measure selection change
+    const handleTariffMeasureChange = useCallback(
+        (tariffMeasure: RateTypeDetails) => {
+            setSelectedTariffMeasure(tariffMeasure);
+
+            // Update quantity requirements based on the selected tariff measure
+            setQuantityReqs({
+                needsQuantity1: tariffMeasure.needsQuantity1,
+                needsQuantity2: tariffMeasure.needsQuantity2,
+                needsCustomsValue: tariffMeasure.needsCustomsValue,
+                quantity1Label: `Primary Quantity${selectedHts?.quantity1Code ? ` (${selectedHts.quantity1Code})` : ""}`,
+                quantity2Label: `Secondary Quantity${selectedHts?.quantity2Code ? ` (${selectedHts.quantity2Code})` : ""}`,
+                quantity1Unit: selectedHts?.quantity1Code || "units",
+                quantity2Unit: selectedHts?.quantity2Code || "units",
+                rateTypeInfo: getRateTypeDescription(tariffMeasure.rateTypeCode),
+            });
+        },
+        [selectedHts, getRateTypeDescription]
+    );
+
     // Fallback function for when API is unavailable - MINIMAL hardcoding
     const determineQuantityRequirementsFallback = useCallback(
         (hts: HtsCodeDetails): QuantityRequirement => {
@@ -242,6 +265,8 @@ export function DynamicTariffForm({
     useEffect(() => {
         if (!htsDetailsEnabled) {
             setSelectedHts(null);
+            setAvailableTariffMeasures([]);
+            setSelectedTariffMeasure(null);
             setQuantityReqs({ ...DEFAULT_QUANTITY_REQUIREMENTS });
         }
     }, [htsDetailsEnabled]);
@@ -264,19 +289,28 @@ export function DynamicTariffForm({
         setSelectedHts(normalizedHts);
 
         if (details.availableRateTypes && details.availableRateTypes.length > 0) {
-            const selectedRateType = details.availableRateTypes[0];
+            // Set available tariff measures (already sorted by creation date from backend)
+            setAvailableTariffMeasures(details.availableRateTypes);
+
+            // Default to the first one (latest created)
+            const defaultTariffMeasure = details.availableRateTypes[0];
+            setSelectedTariffMeasure(defaultTariffMeasure);
+
+            // Set quantity requirements based on the default selection
             setQuantityReqs({
-                needsQuantity1: selectedRateType.needsQuantity1,
-                needsQuantity2: selectedRateType.needsQuantity2,
-                needsCustomsValue: selectedRateType.needsCustomsValue,
+                needsQuantity1: defaultTariffMeasure.needsQuantity1,
+                needsQuantity2: defaultTariffMeasure.needsQuantity2,
+                needsCustomsValue: defaultTariffMeasure.needsCustomsValue,
                 quantity1Label: `Primary Quantity${details.quantity1Code ? ` (${details.quantity1Code})` : ""}`,
                 quantity2Label: `Secondary Quantity${details.quantity2Code ? ` (${details.quantity2Code})` : ""}`,
                 quantity1Unit: details.quantity1Code || "units",
                 quantity2Unit: details.quantity2Code || "units",
-                rateTypeInfo: getRateTypeDescription(selectedRateType.rateTypeCode),
+                rateTypeInfo: getRateTypeDescription(defaultTariffMeasure.rateTypeCode),
             });
         } else {
             // No rate types found - allow customs value input for MPF calculation
+            setAvailableTariffMeasures([]);
+            setSelectedTariffMeasure(null);
             setQuantityReqs({
                 needsQuantity1: false,
                 needsQuantity2: false,
@@ -493,6 +527,71 @@ export function DynamicTariffForm({
                             </div>
                         )}
                     </div>
+
+                    {/* Tariff Measure Selection Dropdown */}
+                    {availableTariffMeasures.length > 1 && (
+                        <div className="mt-6 mb-6">
+                            <label className={labelClasses}>
+                                Tariff Measure Selection
+                                <span
+                                    className={`text-xs font-normal ml-2 ${isDark ? "text-gray-400" : "text-gray-500"
+                                        }`}
+                                >
+                                    - Choose between available tariff measures
+                                </span>
+                            </label>
+                            <div className="relative">
+                                <select
+                                    value={selectedTariffMeasure?.tariffMeasureId || ""}
+                                    onChange={(e) => {
+                                        const selectedId = parseInt(e.target.value);
+                                        const selected = availableTariffMeasures.find(
+                                            (tm) => tm.tariffMeasureId === selectedId
+                                        );
+                                        if (selected) {
+                                            handleTariffMeasureChange(selected);
+                                        }
+                                    }}
+                                    className={`w-full p-3 rounded-lg border text-sm transition-all duration-300 outline-none box-border focus:border-cyan-500 appearance-none pr-10 ${isDark
+                                        ? "bg-gray-800 border-gray-600 text-white"
+                                        : "bg-white border-gray-300 text-gray-900"
+                                        }`}
+                                >
+                                    {availableTariffMeasures.map((measure) => {
+                                        const rateDesc = getRateTypeDescription(measure.rateTypeCode);
+                                        const rateInfo = measure.adValRate
+                                            ? `${measure.adValRate}%`
+                                            : measure.specificRate
+                                                ? `$${measure.specificRate}/unit`
+                                                : measure.otherRate
+                                                    ? `$${measure.otherRate}`
+                                                    : "Rate varies";
+
+                                        return (
+                                            <option
+                                                key={measure.tariffMeasureId}
+                                                value={measure.tariffMeasureId}
+                                            >
+                                                {measure.agreementName} - {rateInfo} ({rateDesc.split(" -")[0]})
+                                                {measure.createdBy && ` - Created by ${measure.createdBy}`}
+                                            </option>
+                                        );
+                                    })}
+                                </select>
+                                <ChevronDown
+                                    className={`absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${isDark ? "text-gray-400" : "text-gray-500"
+                                        }`}
+                                />
+                            </div>
+                            <div
+                                className={`text-xs mt-2 flex items-center gap-1.5 ${isDark ? "text-gray-400" : "text-gray-500"
+                                    }`}
+                            >
+                                <Info className="w-3 h-3 flex-shrink-0" />
+                                Multiple tariff measures available - latest created is selected by default
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Dynamic Quantity Section - Shows only when HTS is selected */}
