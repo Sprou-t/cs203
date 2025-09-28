@@ -12,14 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping(ApiConstants.BASE_PATH + "/countries")
@@ -64,27 +62,4 @@ public class CountryController {
                 .map(CountryDTO::fromEntity)
                 .orElse(null); 
     }
-
-    @GetMapping("/{iso3}")
-    @Operation(summary = "Get country by ISO3 code", description = "Retrieve a specific country by its ISO3 code without coordinate data")
-    @ApiResponse(responseCode = "200", description = "Country found and returned successfully", content = @Content(mediaType = "application/json", schema = @Schema(implementation = CountryDTO.class)))
-    @ApiResponse(responseCode = "404", description = "Country not found")
-    public CountryDTO getCountryByIso3(@Parameter(description = "ISO3 country code") @PathVariable String iso3) {
-        // Use the new method that explicitly avoids loading coordinates
-        return countryRepository.findByIso3WithoutCoordinates(iso3)
-                .map(CountryDTO::fromEntityWithoutCoordinates)
-                .orElse(null);
-    }
-
-    @GetMapping("/{iso3}/with-coordinates")
-    @Operation(summary = "Get country with coordinates", description = "Retrieve a specific country by its ISO3 code including coordinate data")
-    @ApiResponse(responseCode = "200", description = "Country with coordinates found and returned successfully", content = @Content(mediaType = "application/json", schema = @Schema(implementation = CountryDTO.class)))
-    @ApiResponse(responseCode = "404", description = "Country not found")
-    public CountryDTO getCountryByIso3WithCoordinates(
-            @Parameter(description = "ISO3 country code") @PathVariable String iso3) {
-        return countryRepository.findByIso3(iso3)
-                .map(CountryDTO::fromEntity)
-                .orElse(null);
-    }
-
 }

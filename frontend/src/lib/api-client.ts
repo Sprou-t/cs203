@@ -449,30 +449,11 @@ export async function getCountries(
 }
 
 export async function getHtsDetails(
-    data: HtsDetailsRequest, 
+    data: HtsDetailsRequest,
     options?: RequestOptions
 ): Promise<HtsDetailsResponse> {
-	return http<HtsDetailsResponse>("/api/tariffs/hts-details", {
-		method: "POST",
-		body: JSON.stringify(data),
-		signal: options?.signal,
-		baseUrl: options?.baseUrl, 
-		...(options?.token ? { token: options.token } : {}),
-	});
-}
-
-export async function updateTariffMeasure(
-    id: number,
-    data: UpdateTariffMeasureRequest,
-    updatedBy: string,
-    options?: RequestOptions
-): Promise<TariffMeasure> {
-    const params = new URLSearchParams({
-        updatedBy: updatedBy
-    });
-
-    return http<TariffMeasure>(`/api/v1/tariffs/measures/${id}?${params.toString()}`, {
-        method: "PUT",
+    return http<HtsDetailsResponse>("/api/v1/tariffs/hts-details", {
+        method: "POST",
         body: JSON.stringify(data),
         signal: options?.signal,
         baseUrl: options?.baseUrl,
@@ -480,93 +461,65 @@ export async function updateTariffMeasure(
     });
 }
 
-export async function deleteTariffMeasure(
+// Tariff Measure CRUD operations with optional filtering
+export async function getTariffMeasures(
+    page: number = 0,
+    size: number = 20,
+    filters?: {
+        search?: string;
+        agreement?: string;
+        countryCode?: string;
+        rateType?: string;
+    },
+    options?: RequestOptions
+): Promise<TariffMeasuresResponse> {
+    // Build query parameters
+    const params = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString(),
+    });
+
+    // Add filter parameters if provided
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.agreement) params.append('agreement', filters.agreement);
+    if (filters?.countryCode) params.append('countryCode', filters.countryCode);
+    if (filters?.rateType) params.append('rateType', filters.rateType);
+
+    return http<TariffMeasuresResponse>(
+        `/api/v1/tariffs/measures?${params.toString()}`,
+        {
+            method: "GET",
+            signal: options?.signal,
+            baseUrl: options?.baseUrl,
+            ...(options?.token ? { token: options.token } : {}),
+        }
+    );
+}
+
+export async function getTariffMeasureById(
     id: number,
-    deletedBy: string,
     options?: RequestOptions
-): Promise<void> {
-    const params = new URLSearchParams({
-        deletedBy: deletedBy
-    });
-
-    return http<void>(`/api/v1/tariffs/measures/${id}?${params.toString()}`, {
-        method: "DELETE",
+): Promise<TariffMeasure> {
+    return http<TariffMeasure>(`/api/v1/tariffs/measures/${id}`, {
+        method: "GET",
         signal: options?.signal,
         baseUrl: options?.baseUrl,
         ...(options?.token ? { token: options.token } : {}),
     });
 }
 
-export async function permanentlyDeleteTariffMeasure(
-    id: number,
-    deletedBy: string,
+export async function createTariffMeasure(
+    data: any, // Backend expects full TariffMeasure entity, not just DTO
+    createdBy: string, // Pass the actual username
     options?: RequestOptions
-): Promise<void> {
+): Promise<TariffMeasure> {
     const params = new URLSearchParams({
-        deletedBy: deletedBy,
-        permanent: 'true'
+        createdBy: createdBy
     });
 
-    return http<void>(`/api/v1/tariffs/measures/${id}?${params.toString()}`, {
-        method: "DELETE",
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
-}
-
-// Get all unique agreement names/types
-export async function getAgreementNames(options?: RequestOptions): Promise<string[]> {
-    return http<string[]>('/api/v1/tariffs/agreements/names', {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
-}
-
-// Get all unique rate type codes
-export async function getRateTypeCodes(options?: RequestOptions): Promise<string[]> {
-    return http<string[]>('/api/v1/tariffs/measures/rate-types', {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
-}
-
-// Get agreements between two countries
-export async function getAgreementsBetweenCountries(
-    importIso3: string,
-    exportIso3: string,
-    options?: RequestOptions
-): Promise<Agreement[]> {
-    const params = new URLSearchParams({
-        importIso3,
-        exportIso3,
-    });
-
-    return http<Agreement[]>(`/api/v1/tariffs/agreements/between-countries?${params.toString()}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
-}
-
-// Lookup HTS code to get the database ID and details
-export async function lookupHtsCode(
-    htsCode: string,
-    countryCode: string,
-    options?: RequestOptions
-): Promise<HtsCode> {
-    const params = new URLSearchParams({
-        htsCode,
-        countryCode,
-    });
-
-    return http<HtsCode>(`/api/v1/tariffs/hts-codes/current?${params.toString()}`, {
-        method: 'GET',
+    return http<TariffMeasure>(`/api/v1/tariffs/measures?${params.toString()}`, {
+        method: "POST",
+        body: JSON.stringify(data),
         signal: options?.signal,
         baseUrl: options?.baseUrl,
         ...(options?.token ? { token: options.token } : {}),
