@@ -1,5 +1,7 @@
 package app.features.tariffs.controllers;
 
+import app.features.tariffs.dto.TariffMeasureCreateRequest;
+import app.features.tariffs.dto.TariffMeasureUpdateRequest;
 import app.features.tariffs.entities.TariffMeasure;
 import app.features.tariffs.services.TariffMeasureService;
 import app.utilities.constants.ApiConstants;
@@ -32,9 +34,9 @@ public class TariffMeasureController {
 
     @PostMapping
     @Operation(summary = "Create a new tariff measure")
-    public ResponseEntity<TariffMeasure> createTariffMeasure(@Valid @RequestBody TariffMeasure tariffMeasure,
+    public ResponseEntity<TariffMeasure> createTariffMeasure(@Valid @RequestBody TariffMeasureCreateRequest request,
                                                            @RequestParam String createdBy) {
-        TariffMeasure savedMeasure = tariffMeasureService.createTariffMeasure(tariffMeasure, createdBy);
+        TariffMeasure savedMeasure = tariffMeasureService.createTariffMeasure(request, createdBy);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedMeasure);
     }
 
@@ -90,9 +92,9 @@ public class TariffMeasureController {
     @PutMapping("/{id}")
     @Operation(summary = "Update tariff measure (creates new temporal version)")
     public ResponseEntity<TariffMeasure> updateTariffMeasure(@PathVariable Long id,
-                                                           @Valid @RequestBody TariffMeasure updatedMeasure,
+                                                           @Valid @RequestBody TariffMeasureUpdateRequest request,
                                                            @RequestParam String updatedBy) {
-        TariffMeasure measure = tariffMeasureService.updateTariffMeasure(id, updatedMeasure, updatedBy);
+        TariffMeasure measure = tariffMeasureService.updateTariffMeasure(id, request, updatedBy);
         return ResponseEntity.ok(measure);
     }
 
