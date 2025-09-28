@@ -6,6 +6,10 @@ import jakarta.validation.constraints.NotNull; // Validation: ensures fields are
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "hs_codes") // JPA: custom table name specific to HS codes
@@ -23,6 +27,26 @@ public class HsCode {
     private String hsCode;
     
     @Column(name = "description", nullable = false, columnDefinition = "TEXT")
-    @NotBlank(message = "Description cannot be blank") // Custom validation message for descriptions. 
+    @NotBlank(message = "Description cannot be blank") // Custom validation message for descriptions.
     private String description;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    @Column(name = "created_by", length = 100)
+    private String createdBy;
+
+    @Column(name = "updated_by", length = 100)
+    private String updatedBy;
+
+    @Column(name = "effective_from", nullable = false)
+    private LocalDateTime effectiveFrom;
+
+    @Column(name = "effective_to")
+    private LocalDateTime effectiveTo;
 }

@@ -36,21 +36,28 @@ public class HtsDetailsService {
 
         HtsCode htsCode = htsCodeOpt.get();
 
-        // 2. Find all tariff measures for this HTS code and country combination
-        List<TariffMeasure> tariffMeasures = tariffMeasureRepository.findByHtsCode_IdAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+        // 2. Find all current active tariff measures for this HTS code and country combination
+        List<TariffMeasure> tariffMeasures = tariffMeasureRepository.findCurrentActiveMeasuresByHtsCodeId(
             htsCode.getId(),
             request.getImportCountryCode(),
             request.getExportCountryCode()
         );
 
-        // 3. Convert to rate type info
+        // 3. Convert to rate type info and sort by creation date (latest first)
         List<HtsDetailsResponse.RateTypeInfo> rateTypeInfos = tariffMeasures.stream()
+            .sorted((tm1, tm2) -> tm2.getCreatedAt().compareTo(tm1.getCreatedAt())) // Latest first
             .map(tm -> new HtsDetailsResponse.RateTypeInfo(
+                tm.getId(),
                 tm.getRateTypeCode(),
                 tm.getAgreement().getAgreement(),
                 determineNeedsQuantity1(tm.getRateTypeCode(), htsCode.getQuantity1Code()),
                 determineNeedsQuantity2(tm.getRateTypeCode(), htsCode.getQuantity2Code()),
-                determineNeedsCustomsValue(tm.getRateTypeCode())
+                determineNeedsCustomsValue(tm.getRateTypeCode()),
+                tm.getAdValRate() != null ? tm.getAdValRate().doubleValue() : null,
+                tm.getSpecificRate() != null ? tm.getSpecificRate().doubleValue() : null,
+                tm.getOtherRate() != null ? tm.getOtherRate().doubleValue() : null,
+                tm.getCreatedAt().toString(),
+                tm.getCreatedBy()
             ))
             .collect(Collectors.toList());
 
@@ -64,23 +71,23 @@ public class HtsDetailsService {
     }
 
     private boolean determineNeedsQuantity1(String rateTypeCode, String quantity1Code) {
-        if (quantity1Code == null || quantity1Code.isEmpty()) {
-            return false;
-        }
-        
         // Rate types that use quantity1: 1, 3, 4, 6
-        return "1".equals(rateTypeCode) || "3".equals(rateTypeCode) || 
-               "4".equals(rateTypeCode) || "6".equals(rateTypeCode);
+        boolean rateTypeRequiresQuantity1 = "1".equals(rateTypeCode) || "3".equals(rateTypeCode) ||
+                                            "4".equals(rateTypeCode) || "6".equals(rateTypeCode);
+
+        // If rate type requires quantity1, show the field even if HTS doesn't have quantity1Code defined
+        // This allows users to input quantity for duty calculation
+        return rateTypeRequiresQuantity1;
     }
 
     private boolean determineNeedsQuantity2(String rateTypeCode, String quantity2Code) {
-        if (quantity2Code == null || quantity2Code.isEmpty()) {
-            return false;
-        }
-        
         // Rate types that use quantity2: 2, 3, 5, 6
-        return "2".equals(rateTypeCode) || "3".equals(rateTypeCode) || 
-               "5".equals(rateTypeCode) || "6".equals(rateTypeCode);
+        boolean rateTypeRequiresQuantity2 = "2".equals(rateTypeCode) || "3".equals(rateTypeCode) ||
+                                            "5".equals(rateTypeCode) || "6".equals(rateTypeCode);
+
+        // If rate type requires quantity2, show the field even if HTS doesn't have quantity2Code defined
+        // This allows users to input quantity for duty calculation
+        return rateTypeRequiresQuantity2;
     }
 
     private boolean determineNeedsCustomsValue(String rateTypeCode) {

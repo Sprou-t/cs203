@@ -12,7 +12,21 @@ import java.util.Optional;
 
 @Repository
 public interface HtsCodeRepository extends JpaRepository<HtsCode, Long> {
-    // For exact HTS lookup (used in calculations) - direct string comparison
+
+    // Find current active HTS code
+    @Query("SELECT h FROM HtsCode h WHERE h.htsCode = :htsCode AND h.countryCode = :countryCode " +
+           "AND h.effectiveTo IS NULL")
+    Optional<HtsCode> findCurrentActiveByHtsCodeAndCountryCode(@Param("htsCode") String htsCode,
+                                                              @Param("countryCode") String countryCode);
+
+    // Find HTS code valid at specific date
+    @Query("SELECT h FROM HtsCode h WHERE h.htsCode = :htsCode AND h.countryCode = :countryCode " +
+           "AND h.effectiveFrom <= :date AND (h.effectiveTo IS NULL OR h.effectiveTo > :date)")
+    Optional<HtsCode> findByHtsCodeAndCountryCodeAtDate(@Param("htsCode") String htsCode,
+                                                       @Param("countryCode") String countryCode,
+                                                       @Param("date") java.time.LocalDateTime date);
+
+    // Legacy methods for backward compatibility
     Optional<HtsCode> findByHtsCodeAndCountryCode(String htsCode, String countryCode);
 
     List<HtsCode> findByHtsCode(String htsCode);

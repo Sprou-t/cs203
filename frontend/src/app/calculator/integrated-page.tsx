@@ -4,6 +4,7 @@ import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { DynamicTariffForm } from "@/features/tariff-calculator/components/dynamic-tariff-form";
 import { ShippingInfoFormComponent } from "@/features/tariff-calculator/components/shipping-info-form";
 import { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
@@ -17,6 +18,9 @@ import {
   Package,
   Save,
   History,
+  Ship,
+  Shield,
+  Scale,
 } from "lucide-react";
 import {
   CalculateCustomsResponse,
@@ -35,7 +39,29 @@ import {
 } from "@/features/tariff-calculator/utils/dynamic-form-mapper";
 import { useAuthorizedApi } from "@/lib/use-authorized-api";
 import { NumberTicker } from "@/components/ui/number-ticker";
-import { custom, set } from "zod";
+
+// Money formatter
+const formatMoney = (n: number | string | null | undefined) => {
+  const num =
+    typeof n === "string"
+      ? Number(n)
+      : typeof n === "number"
+      ? n
+      : n == null
+      ? 0
+      : Number(n);
+  return num.toLocaleString(undefined, { style: "currency", currency: "USD" });
+};
+
+// Safe number helper
+const toNumber = (v: unknown): number => {
+  if (typeof v === "number") return v;
+  if (typeof v === "string") {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+};
 
 export default function IntegratedCalculatorPage() {
   const { isSignedIn, isLoaded } = useUser();
@@ -55,12 +81,13 @@ export default function IntegratedCalculatorPage() {
   );
   const [tariffResult, setTariffResult] =
     useState<CalculateTariffResponse | null>(null);
-  const [isSaved, setIsSaved] = useState(false);
-  const [saveMessage, setSaveMessage] = useState("");
   const [customsResult, setCustomsResult] =
     useState<CalculateCustomsResponse | null>(null);
   const [shippingResult, setShippingResult] =
     useState<ShippingInfoResponse | null>(null);
+  const [insuranceCost, setInsuranceCost] = useState<number | null>(null);
+  const [isSaved, setIsSaved] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
   const authorizedApi = useAuthorizedApi();
 
   useEffect(() => {
@@ -97,7 +124,6 @@ export default function IntegratedCalculatorPage() {
     Boolean(tariffResult && customsResult && shippingResult);
 
   const handleDynamicFormSubmit = (data: DynamicFormData) => {
-    console.log("🎯 Dynamic form submitted:", data);
     setDynamicFormData(data);
     setCurrentStep(2);
     setIsSaved(false);
@@ -105,17 +131,15 @@ export default function IntegratedCalculatorPage() {
   };
 
   const handleShippingInfoSubmit = async (data: ShippingInfoForm) => {
-    console.log("🚀 Calculate Tariffs button clicked!", data);
-    console.log("🔍 Current dynamic form data:", dynamicFormData);
     setShippingData(data);
     setError(null);
     setTariffResult(null);
     setCustomsResult(null);
     setShippingResult(null);
+    setInsuranceCost(null);
     setFieldErrors(null);
 
     if (!dynamicFormData) {
-      console.log("❌ No dynamic form data found");
       setError("Please complete product information first.");
       return;
     }
@@ -123,78 +147,58 @@ export default function IntegratedCalculatorPage() {
     try {
       setLoading(true);
 
-      // Convert dynamic form data to old schema format
       const { productInfo, shippingInfo } =
         mapDynamicFormToSchemas(dynamicFormData);
-
-      // Use the provided shipping data instead of the mapped default
       const finalShippingInfo = { ...shippingInfo, ...data };
 
-      // tariff
+      // Tariff
       const tariffPayload = mapFormsToCalculateTariffRequest(
         productInfo,
         finalShippingInfo
       );
-      console.log("📋 API payload:", tariffPayload);
-      try {
-        const tariffResp = await authorizedApi.calculateTariff(tariffPayload);
-        console.log("✅ Tariff API successful response:", tariffResp);
-        setTariffResult(tariffResp);
-      } catch (tariffErr) {
-        console.error("❌ Tariff API error:", tariffErr);
-        throw tariffErr;
-      }
+      const tariffResp = await authorizedApi.calculateTariff(tariffPayload);
+      setTariffResult(tariffResp);
 
-      // customs - hmf, mpf
+      // Customs
       const customsPayload = mapFormsToCalculateCustomsRequest(
         productInfo,
         finalShippingInfo
       );
-      console.log("📦 Customs API payload:", customsPayload);
-      try {
-        const customsResponse = await authorizedApi.getCustoms(customsPayload);
-        console.log("✅ Customs API successful response:", customsResponse);
-        setCustomsResult(customsResponse);
-      } catch (customsErr) {
-        console.error("❌ Customs API error:", customsErr);
-        throw customsErr;
-      }
+      const customsResp = await authorizedApi.getCustoms(customsPayload);
+      setCustomsResult(customsResp);
 
-      // shipping / freight
+      // Shipping
       const shippingPayload = mapFormsToShippingInfoRequest(
         productInfo,
         finalShippingInfo
       );
-      console.log("🚚 Shipping API payload:", shippingPayload);
-      try {
-        const shippingResp = await authorizedApi.getShippingInfo(
-          shippingPayload
-        );
-        console.log("✅ Shipping API successful response:", shippingResp);
-        setShippingResult(shippingResp);
-      } catch (shippingErr) {
-        console.error("❌ Shipping API error:", shippingErr);
-        throw shippingErr;
-      }
+      const shippingResp = await authorizedApi.getShippingInfo(shippingPayload);
+      setShippingResult(shippingResp);
 
-      // insurance
+      // Insurance (optional)
       const insurancePayload = mapFormsToInsuranceInfoRequest(
         productInfo,
         finalShippingInfo
       );
-      console.log("📦 Insurance API payload:", insurancePayload);
       try {
-        const insuranceResp = await authorizedApi.getInsuranceInfo(
+        const insuranceResp: any = await authorizedApi.getInsuranceInfo(
           insurancePayload
         );
-        console.log("✅ Insurance API successful response:", insuranceResp);
-      } catch (insuranceErr) {
-        console.error("❌ Insurance API error:", insuranceErr);
-        throw insuranceErr;
+        const inferred =
+          typeof insuranceResp === "number"
+            ? insuranceResp
+            : toNumber(
+                insuranceResp?.premium ??
+                  insuranceResp?.total ??
+                  insuranceResp?.amount
+              );
+        if (inferred > 0) setInsuranceCost(inferred);
+      } catch {
+        // Non-blocking
       }
+
       setCurrentStep(3);
     } catch (e: any) {
-      console.log("❌ Error occurred:", e);
       const message = e?.message || "Failed to calculate tariff";
       setError(message);
       if (e?.fieldErrors) {
@@ -216,11 +220,35 @@ export default function IntegratedCalculatorPage() {
     setCustomsResult(null);
     setTariffResult(null);
     setShippingResult(null);
+    setInsuranceCost(null);
     setError(null);
     setFieldErrors(null);
     setIsSaved(false);
     setSaveMessage("");
   };
+
+  // Calculate totals
+  const freightNum = toNumber(shippingResult?.freightCost ?? 0);
+  const insuranceNum = toNumber(insuranceCost ?? 0);
+
+  const otherDutyKeys = [
+    "section301Portion",
+    "section232Portion",
+    "safeguard201Portion",
+    "antidumpingPortion",
+    "countervailingPortion",
+    "adCvdPortion",
+  ] as const;
+  const otherDutiesTotal = otherDutyKeys.reduce((sum, k) => {
+    const v = (tariffResult as any)?.[k];
+    return sum + toNumber(v);
+  }, 0);
+
+  const grandTotal =
+    toNumber(tariffResult?.totalDuty) +
+    toNumber(customsResult?.total) +
+    freightNum +
+    insuranceNum;
 
   const handleSaveCalculation = () => {
     if (!isResultReady() || !dynamicFormData) return;
@@ -229,17 +257,15 @@ export default function IntegratedCalculatorPage() {
       id: new Date().toISOString(),
       productName: dynamicFormData.productName,
       tradeRoute: `${dynamicFormData.exportCountry} → ${dynamicFormData.importCountry}`,
-      totalDuty:
-        customsResult!.total +
-        shippingResult!.freightCost +
-        tariffResult!.totalDuty, // insurance to add
+      totalDuty: grandTotal,
       breakdown: {
-        adValorem: tariffResult!.adValPortion,
-        specific: tariffResult!.specificPortion,
-        mpf: customsResult!.mpfPortion,
-        hmf: customsResult!.hmfPortion,
-        shipping: shippingResult!.freightCost,
-        // insurance to add
+        adValorem: toNumber(tariffResult?.adValPortion),
+        specific: toNumber(tariffResult?.specificPortion),
+        mpf: toNumber(customsResult?.mpfPortion),
+        hmf: toNumber(customsResult?.hmfPortion),
+        otherDuties: otherDutiesTotal,
+        freight: freightNum,
+        insurance: insuranceNum,
       },
       timestamp: new Date().toLocaleString(),
     };
@@ -257,7 +283,6 @@ export default function IntegratedCalculatorPage() {
       setSaveMessage("Calculation saved!");
       setTimeout(() => setSaveMessage(""), 3000);
     } catch (e) {
-      console.error("Failed to save calculation:", e);
       setSaveMessage("Error saving calculation.");
       setTimeout(() => setSaveMessage(""), 3000);
     }
@@ -288,22 +313,46 @@ export default function IntegratedCalculatorPage() {
     <div
       className={`min-h-screen transition-colors duration-300 ${
         isDark ? "bg-gray-900" : "bg-gray-50"
-      }`}
+      } relative`}
     >
-      <div className="container px-4 py-8 mx-auto max-w-4xl">
+      {/* Subtle Background Pattern */}
+      <div
+        className="absolute inset-0 opacity-[0.02]"
+        style={{
+          backgroundImage: isDark
+            ? "radial-gradient(circle, #ffffff 0.5px, transparent 0.5px)"
+            : "radial-gradient(circle, #000000 0.5px, transparent 0.5px)",
+          backgroundSize: "30px 30px",
+        }}
+      />
+
+      <div className="container px-4 py-8 mx-auto max-w-6xl relative z-10">
         {/* Header */}
-        <div className="mb-8 text-center">
-          <h1 className="mb-2 text-4xl font-bold text-cyan-500">
-            Smart Tariff Calculator
-          </h1>
-          <p
-            className={`text-lg max-w-2xl mx-auto ${
-              isDark ? "text-gray-400" : "text-gray-500"
+        <div className="flex justify-between items-center mb-8">
+          <div className="text-left">
+            <h1 className="mb-2 text-4xl font-bold text-cyan-500">
+              Smart Tariff Calculator
+            </h1>
+            <p
+              className={`text-lg max-w-2xl ${
+                isDark ? "text-gray-400" : "text-gray-500"
+              }`}
+            >
+              Calculate import duties and fees for your international shipments
+              with precision.
+            </p>
+          </div>
+          <Link
+            href="/calculator/history"
+            className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
+              isDark
+                ? "bg-gray-700 hover:bg-gray-600"
+                : "bg-gray-200 hover:bg-gray-300"
             }`}
           >
-            Calculate import duties and fees for your international shipments
-            with our intelligent form that adapts to your product type.
-          </p>
+            <History className="w-4 h-4" />
+            View History
+          </Link>
         </div>
 
         {/* Progress Steps */}
@@ -432,7 +481,7 @@ export default function IntegratedCalculatorPage() {
           </div>
         )}
 
-        {/* Product Summary (if form is completed) */}
+        {/* Product Summary */}
         {dynamicFormData && currentStep >= 2 && (
           <div
             className={`p-6 mt-6 border rounded-xl ${
@@ -512,7 +561,7 @@ export default function IntegratedCalculatorPage() {
                     isDark ? "text-white" : "text-gray-900"
                   }`}
                 >
-                  ${parseFloat(dynamicFormData.customsValue).toLocaleString()}
+                  {formatMoney(dynamicFormData.customsValue)}
                 </div>
               </div>
               {dynamicFormData.quantity && (
@@ -540,7 +589,7 @@ export default function IntegratedCalculatorPage() {
           </div>
         )}
 
-        {/* Result */}
+        {/* REDESIGNED Result Page */}
         {isResultReady() && currentStep === 3 && (
           <div
             className={`p-8 mt-8 border rounded-2xl shadow-lg transition-all duration-500 ${
@@ -549,159 +598,284 @@ export default function IntegratedCalculatorPage() {
                 : "bg-white border-gray-200"
             }`}
           >
-            <div className="flex justify-between items-start mb-6">
+            {/* Header */}
+            <div className="flex justify-between items-start mb-8">
               <div>
                 <h3
-                  className={`text-2xl font-bold flex items-center gap-3 ${
+                  className={`text-3xl font-bold flex items-center gap-3 ${
                     isDark ? "text-white" : "text-gray-900"
                   }`}
                 >
-                  <CheckCircle className="w-7 h-7 text-emerald-500" />
-                  Tariff Calculation Complete
+                  <CheckCircle className="w-8 h-8 text-emerald-500" />
+                  Calculation Complete
                 </h3>
                 <p
-                  className={`mt-1 ${
+                  className={`mt-2 text-base ${
                     isDark ? "text-gray-400" : "text-gray-500"
                   }`}
                 >
-                  Based on the provided details, here is your estimated duty.
+                  Here's your comprehensive import cost breakdown
                 </p>
               </div>
             </div>
-            {/* Main Result */}
-            <div
-              className={`text-center p-8 rounded-xl mb-8 border transition-all ${
-                isDark
-                  ? "bg-gray-800 border-gray-700"
-                  : "bg-white border-gray-200 shadow-sm"
-              }`}
-            >
-              <p
-                className={`text-base font-medium mb-2 ${
-                  isDark ? "text-gray-400" : "text-gray-500"
-                }`}
-              >
-                Total Estimated Duty
-              </p>
-              <div
-                className={`flex items-center justify-center font-bold ${
-                  isDark ? "text-emerald-400" : "text-emerald-600"
-                }`}
-              >
-                <span className="text-4xl mr-2">$</span>
-                <NumberTicker
-                  value={
-                    tariffResult!.totalDuty +
-                    customsResult!.total +
-                    shippingResult!.freightCost
-                  } // add insurance
-                  className={`text-6xl ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                  style={{
-                    color: isDark ? "#ffffff" : "#111827",
-                  }}
-                />
-              </div>
-            </div>
 
-            {/* Duty Breakdown */}
-            <div className="mb-8">
-              <h4
-                className={`text-lg font-semibold mb-4 ${
-                  isDark ? "text-white" : "text-gray-800"
-                }`}
-              >
-                Duty Breakdown
-              </h4>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Split Layout: Total on Left, Breakdown on Right */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-8">
+              {/* LEFT: Total Result (2 columns) */}
+              <div className="lg:col-span-2">
                 <div
-                  className={`p-5 rounded-lg border ${
+                  className={`p-8 rounded-2xl text-center h-full flex flex-col justify-center ${
                     isDark
-                      ? "bg-gray-700/50 border-gray-600"
-                      : "bg-gray-50 border-gray-200"
+                      ? "bg-gradient-to-br from-emerald-900/20 to-cyan-900/20 border border-emerald-700/30"
+                      : "bg-gradient-to-br from-emerald-50 to-cyan-50 border border-emerald-200"
                   }`}
                 >
-                  <div className="flex items-center gap-3 mb-2">
+                  <p
+                    className={`text-lg font-medium mb-3 ${
+                      isDark ? "text-emerald-300" : "text-emerald-600"
+                    }`}
+                  >
+                    Total Landing Cost
+                  </p>
+                  <div
+                    className={`flex items-center justify-center font-bold ${
+                      isDark ? "text-white" : "text-gray-900"
+                    }`}
+                  >
+                    <span className="text-3xl mr-2">$</span>
+                    <NumberTicker
+                      value={grandTotal}
+                      className="text-5xl md:text-6xl"
+                      style={{ color: isDark ? "#ffffff" : "#111827" }}
+                    />
+                  </div>
+                  <p
+                    className={`text-sm mt-3 ${
+                      isDark ? "text-gray-400" : "text-gray-500"
+                    }`}
+                  >
+                    All duties, fees, and logistics included
+                  </p>
+                </div>
+              </div>
+
+              {/* RIGHT: Breakdown Details (3 columns) */}
+              <div className="lg:col-span-3 space-y-6">
+                {/* Tariff Section */}
+                <div>
+                  <h4
+                    className={`text-lg font-semibold mb-3 flex items-center gap-2 ${
+                      isDark ? "text-white" : "text-gray-800"
+                    }`}
+                  >
                     <Landmark
                       className={`w-5 h-5 ${
                         isDark ? "text-cyan-400" : "text-cyan-500"
                       }`}
                     />
-                    <h5
-                      className={`font-semibold ${
-                        isDark ? "text-white" : "text-gray-700"
+                    Import Duties
+                  </h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div
+                      className={`p-4 rounded-lg ${
+                        isDark ? "bg-gray-700/30" : "bg-gray-50"
                       }`}
                     >
-                      Ad Valorem
-                    </h5>
-                  </div>
-                  <p
-                    className={`text-2xl font-semibold ${
-                      isDark ? "text-gray-200" : "text-gray-600"
-                    }`}
-                  >
-                    {tariffResult!.adValPortion}
-                  </p>
-                </div>
-                <div
-                  className={`p-5 rounded-lg border ${
-                    isDark
-                      ? "bg-gray-700/50 border-gray-600"
-                      : "bg-gray-50 border-gray-200"
-                  }`}
-                >
-                  <div className="flex items-center gap-3 mb-2">
-                    <Package
-                      className={`w-5 h-5 ${
-                        isDark ? "text-cyan-400" : "text-cyan-500"
-                      }`}
-                    />
-                    <h5
-                      className={`font-semibold ${
-                        isDark ? "text-white" : "text-gray-700"
+                      <div
+                        className={`text-sm ${
+                          isDark ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        Ad Valorem
+                      </div>
+                      <div
+                        className={`text-xl font-semibold ${
+                          isDark ? "text-white" : "text-gray-900"
+                        }`}
+                      >
+                        {formatMoney(tariffResult!.adValPortion)}
+                      </div>
+                    </div>
+                    <div
+                      className={`p-4 rounded-lg ${
+                        isDark ? "bg-gray-700/30" : "bg-gray-50"
                       }`}
                     >
-                      Specific
-                    </h5>
+                      <div
+                        className={`text-sm ${
+                          isDark ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        Specific
+                      </div>
+                      <div
+                        className={`text-xl font-semibold ${
+                          isDark ? "text-white" : "text-gray-900"
+                        }`}
+                      >
+                        {formatMoney(tariffResult!.specificPortion)}
+                      </div>
+                    </div>
                   </div>
-                  <p
-                    className={`text-2xl font-semibold ${
-                      isDark ? "text-gray-200" : "text-gray-600"
+                </div>
+
+                {/* Customs Fees Section */}
+                <div>
+                  <h4
+                    className={`text-lg font-semibold mb-3 flex items-center gap-2 ${
+                      isDark ? "text-white" : "text-gray-800"
                     }`}
                   >
-                    {tariffResult!.specificPortion}
-                  </p>
-                </div>
-                <div
-                  className={`p-5 rounded-lg border ${
-                    isDark
-                      ? "bg-gray-700/50 border-gray-600"
-                      : "bg-gray-50 border-gray-200"
-                  }`}
-                >
-                  <div className="flex items-center gap-3 mb-2">
                     <FileText
                       className={`w-5 h-5 ${
                         isDark ? "text-cyan-400" : "text-cyan-500"
                       }`}
                     />
-                    <h5
-                      className={`font-semibold ${
-                        isDark ? "text-white" : "text-gray-700"
+                    Customs Fees
+                  </h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div
+                      className={`p-4 rounded-lg ${
+                        isDark ? "bg-gray-700/30" : "bg-gray-50"
                       }`}
                     >
-                      MPF
-                    </h5>
+                      <div
+                        className={`text-sm ${
+                          isDark ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        MPF
+                      </div>
+                      <div
+                        className={`text-xl font-semibold ${
+                          isDark ? "text-white" : "text-gray-900"
+                        }`}
+                      >
+                        {formatMoney(customsResult!.mpfPortion)}
+                      </div>
+                    </div>
+                    {toNumber(customsResult?.hmfPortion) > 0 && (
+                      <div
+                        className={`p-4 rounded-lg ${
+                          isDark ? "bg-gray-700/30" : "bg-gray-50"
+                        }`}
+                      >
+                        <div
+                          className={`text-sm ${
+                            isDark ? "text-gray-400" : "text-gray-500"
+                          }`}
+                        >
+                          HMF (Ocean)
+                        </div>
+                        <div
+                          className={`text-xl font-semibold ${
+                            isDark ? "text-white" : "text-gray-900"
+                          }`}
+                        >
+                          {formatMoney(customsResult!.hmfPortion)}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <p
-                    className={`text-2xl font-semibold ${
-                      isDark ? "text-gray-200" : "text-gray-600"
+                </div>
+
+                {/* Logistics Section */}
+                <div>
+                  <h4
+                    className={`text-lg font-semibold mb-3 flex items-center gap-2 ${
+                      isDark ? "text-white" : "text-gray-800"
                     }`}
                   >
-                    {customsResult!.mpfPortion}
-                  </p>
+                    <Truck
+                      className={`w-5 h-5 ${
+                        isDark ? "text-cyan-400" : "text-cyan-500"
+                      }`}
+                    />
+                    Logistics
+                  </h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div
+                      className={`p-4 rounded-lg ${
+                        isDark ? "bg-gray-700/30" : "bg-gray-50"
+                      }`}
+                    >
+                      <div
+                        className={`text-sm ${
+                          isDark ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        Freight
+                      </div>
+                      <div
+                        className={`text-xl font-semibold ${
+                          isDark ? "text-white" : "text-gray-900"
+                        }`}
+                      >
+                        {formatMoney(shippingResult!.freightCost)}
+                      </div>
+                    </div>
+                    {insuranceNum > 0 && (
+                      <div
+                        className={`p-4 rounded-lg ${
+                          isDark ? "bg-gray-700/30" : "bg-gray-50"
+                        }`}
+                      >
+                        <div
+                          className={`text-sm ${
+                            isDark ? "text-gray-400" : "text-gray-500"
+                          }`}
+                        >
+                          Insurance
+                        </div>
+                        <div
+                          className={`text-xl font-semibold ${
+                            isDark ? "text-white" : "text-gray-900"
+                          }`}
+                        >
+                          {formatMoney(insuranceNum)}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                {/* Other Duties (if applicable) */}
+                {otherDutiesTotal > 0 && (
+                  <div>
+                    <h4
+                      className={`text-lg font-semibold mb-3 flex items-center gap-2 ${
+                        isDark ? "text-white" : "text-gray-800"
+                      }`}
+                    >
+                      <Scale
+                        className={`w-5 h-5 ${
+                          isDark ? "text-cyan-400" : "text-cyan-500"
+                        }`}
+                      />
+                      Additional Duties
+                    </h4>
+                    <div
+                      className={`p-4 rounded-lg ${
+                        isDark ? "bg-gray-700/30" : "bg-gray-50"
+                      }`}
+                    >
+                      <div
+                        className={`text-sm ${
+                          isDark ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        Section 301/232 & AD/CVD
+                      </div>
+                      <div
+                        className={`text-xl font-semibold ${
+                          isDark ? "text-white" : "text-gray-900"
+                        }`}
+                      >
+                        {formatMoney(otherDutiesTotal)}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -710,7 +884,7 @@ export default function IntegratedCalculatorPage() {
               <button
                 onClick={handleSaveCalculation}
                 disabled={isSaved}
-                className={`w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold rounded-lg transition-all duration-200 ${
+                className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-all duration-200 ${
                   isSaved
                     ? isDark
                       ? "bg-emerald-600 text-white"
@@ -725,7 +899,7 @@ export default function IntegratedCalculatorPage() {
               </button>
               <button
                 onClick={handleRestart}
-                className={`w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold rounded-lg transition-colors ${
+                className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-colors ${
                   isDark
                     ? "bg-cyan-600 hover:bg-cyan-700 text-white"
                     : "bg-cyan-500 hover:bg-cyan-600 text-white"
