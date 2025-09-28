@@ -51,10 +51,13 @@ public class CountryController {
     }
 
     @GetMapping("/{iso3}/with-coordinates")
-    public CountryDTO getCountryByIso3WithCoordinates(@PathVariable String iso3) {
+    @Operation(summary = "Get country with coordinates", description = "Retrieve a specific country by its ISO3 code including coordinate data")
+    @ApiResponse(responseCode = "200", description = "Country with coordinates found and returned successfully", content = @Content(mediaType = "application/json", schema = @Schema(implementation = CountryDTO.class)))
+    @ApiResponse(responseCode = "404", description = "Country not found")
+    public CountryDTO getCountryByIso3WithCoordinates(
+            @Parameter(description = "ISO3 country code") @PathVariable String iso3) {
         return countryRepository.findByIso3(iso3)
                 .map(CountryDTO::fromEntity)
-                .orElse(null);
+                .orElse(null); 
     }
-    
 }
