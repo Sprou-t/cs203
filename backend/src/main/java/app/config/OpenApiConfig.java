@@ -78,8 +78,6 @@ import org.springframework.context.annotation.Configuration;
         3. Check the Authorization header in API requests
         4. Copy the token value (everything after 'Bearer ')
         5. Click 'Authorize' above and paste the token
-
-        **Token Format:** `Bearer {your-jwt-token-here}`
         """)
 public class OpenApiConfig {
 
