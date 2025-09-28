@@ -32,7 +32,7 @@ export function Header() {
                     href="/"
                     className="text-xl font-bold text-cyan-500 hover:text-cyan-400 transition-colors"
                 >
-                    TariffEase
+                    Tariff<span className="italic">Ease</span>
                 </Link>
 
                 <nav className="hidden md:flex items-center space-x-6">
