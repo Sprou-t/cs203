@@ -27,19 +27,27 @@ export function mapDynamicFormToSchemas(data: DynamicTariffForm): {
     shippingInfo: ShippingInfoForm
 } {
     // Map to ProductInfoForm
+    const primaryQuantity = data.quantity && data.quantity.trim() !== ''
+        ? data.quantity
+        : '0';
+    const secondaryQuantity = data.quantity2 && data.quantity2.trim() !== ''
+        ? data.quantity2
+        : '0';
+    const resolvedQuantity = primaryQuantity !== '0' ? primaryQuantity : secondaryQuantity;
     const productInfo: ProductInfoForm = {
         productName: data.productName || '',
         productDescription: data.productDescription || '',
         htsCode: data.htsCode,
         value: data.customsValue,
         currency: 'USD', // Default currency
-        weight: data.quantity || '0',
+        weight: data.weight ? data.weight.toString() : primaryQuantity,
         weightUnit: 'kg', // This would come from HTS metadata in real implementation
-        quantity: data.quantity2 || '0',
+        quantity: resolvedQuantity,
         quantityUnit: 'pieces', // This would come from HTS metadata
         originCountry: data.exportCountry,
         destinationCountry: data.importCountry
     }
+
 
     // Map to ShippingInfoForm (with defaults)
     const shippingInfo: ShippingInfoForm = {
