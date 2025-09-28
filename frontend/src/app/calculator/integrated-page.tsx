@@ -173,8 +173,8 @@ export default function IntegratedCalculatorPage() {
           insurancePayload
         );
         const inferred =
-          typeof insuranceResp === "number"
-            ? insuranceResp
+          typeof insuranceResp.insuranceCost === "number"
+            ? insuranceResp.insuranceCost
             : toNumber(
                 insuranceResp?.premium ??
                   insuranceResp?.total ??
