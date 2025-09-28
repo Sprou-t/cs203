@@ -362,7 +362,7 @@ export function DynamicTariffForm({
         // Fill other fields first
         setValue("productName", "Coffee, not roasted, not decaffeinated");
         setValue("productDescription", "High quality arabica coffee beans");
-        setValue("exportCountry", "BRA");
+        setValue("exportCountry", "AFG");
         setValue("importCountry", "USA");
         setValue("customsValue", "25000");
 
