@@ -1,8 +1,14 @@
 package app.features.tariffs.services;
 
-import app.features.tariffs.entities.TariffMeasure;
-import app.features.tariffs.repositories.TariffMeasureRepository;
 import app.exceptions.ResourceNotFoundException;
+import app.features.tariffs.dto.TariffMeasureCreateRequest;
+import app.features.tariffs.dto.TariffMeasureUpdateRequest;
+import app.features.tariffs.entities.Agreement;
+import app.features.tariffs.entities.HtsCode;
+import app.features.tariffs.entities.TariffMeasure;
+import app.features.tariffs.repositories.AgreementRepository;
+import app.features.tariffs.repositories.HtsCodeRepository;
+import app.features.tariffs.repositories.TariffMeasureRepository;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,17 +23,38 @@ import java.util.List;
 public class TariffMeasureService {
 
     private final TariffMeasureRepository tariffMeasureRepository;
+    private final HtsCodeRepository htsCodeRepository;
+    private final AgreementRepository agreementRepository;
 
-    public TariffMeasureService(TariffMeasureRepository tariffMeasureRepository) {
+    public TariffMeasureService(TariffMeasureRepository tariffMeasureRepository,
+                                HtsCodeRepository htsCodeRepository,
+                                AgreementRepository agreementRepository) {
         this.tariffMeasureRepository = tariffMeasureRepository;
+        this.htsCodeRepository = htsCodeRepository;
+        this.agreementRepository = agreementRepository;
     }
 
     // CREATE - Create a new tariff measure
-    public TariffMeasure createTariffMeasure(TariffMeasure tariffMeasure, String createdBy) {
-        tariffMeasure.setCreatedBy(createdBy);
-        // updatedBy should be NULL on creation - only set during updates
-        tariffMeasure.setUpdatedBy(null);
-        tariffMeasure.setEffectiveFrom(LocalDateTime.now());
+    public TariffMeasure createTariffMeasure(TariffMeasureCreateRequest request, String createdBy) {
+        HtsCode htsCode = htsCodeRepository.findById(request.getHtsCodeId())
+                .orElseThrow(() -> new ResourceNotFoundException("HTS Code not found with id: " + request.getHtsCodeId()));
+
+        Agreement agreement = agreementRepository.findById(request.getAgreementId())
+                .orElseThrow(() -> new ResourceNotFoundException("Agreement not found with id: " + request.getAgreementId()));
+
+        TariffMeasure tariffMeasure = TariffMeasure.builder()
+                .htsCode(htsCode)
+                .agreement(agreement)
+                .rateTypeCode(request.getRateTypeCode())
+                .adValRate(request.getAdValRate())
+                .specificRate(request.getSpecificRate())
+                .otherRate(request.getOtherRate())
+                .effectiveFrom(request.getEffectiveFrom() != null ? request.getEffectiveFrom() : LocalDateTime.now())
+                .effectiveTo(null)
+                .createdBy(createdBy)
+                .updatedBy(null)
+                .build();
+
         return tariffMeasureRepository.save(tariffMeasure);
     }
 
@@ -71,7 +98,7 @@ public class TariffMeasureService {
     }
 
     // UPDATE - Update tariff measure (creates new temporal version)
-    public TariffMeasure updateTariffMeasure(Long id, TariffMeasure updatedMeasure, String updatedBy) {
+    public TariffMeasure updateTariffMeasure(Long id, TariffMeasureUpdateRequest request, String updatedBy) {
         TariffMeasure currentMeasure = findTariffMeasureById(id);
 
         // End the current version
@@ -79,21 +106,32 @@ public class TariffMeasureService {
         currentMeasure.setUpdatedBy(updatedBy);
         tariffMeasureRepository.save(currentMeasure);
 
+        HtsCode nextHtsCode = currentMeasure.getHtsCode();
+        if (request.getHtsCodeId() != null && !request.getHtsCodeId().equals(currentMeasure.getHtsCode().getId())) {
+            nextHtsCode = htsCodeRepository.findById(request.getHtsCodeId())
+                    .orElseThrow(() -> new ResourceNotFoundException("HTS Code not found with id: " + request.getHtsCodeId()));
+        }
+
+        Agreement nextAgreement = currentMeasure.getAgreement();
+        if (request.getAgreementId() != null && !request.getAgreementId().equals(currentMeasure.getAgreement().getId())) {
+            nextAgreement = agreementRepository.findById(request.getAgreementId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Agreement not found with id: " + request.getAgreementId()));
+        }
+
         // Create new version
         TariffMeasure newVersion = TariffMeasure.builder()
-                .htsCode(updatedMeasure.getHtsCode() != null ?
-                    updatedMeasure.getHtsCode() : currentMeasure.getHtsCode())
-                .agreement(updatedMeasure.getAgreement() != null ?
-                    updatedMeasure.getAgreement() : currentMeasure.getAgreement())
-                .rateTypeCode(updatedMeasure.getRateTypeCode() != null ?
-                    updatedMeasure.getRateTypeCode() : currentMeasure.getRateTypeCode())
-                .adValRate(updatedMeasure.getAdValRate() != null ?
-                    updatedMeasure.getAdValRate() : currentMeasure.getAdValRate())
-                .specificRate(updatedMeasure.getSpecificRate() != null ?
-                    updatedMeasure.getSpecificRate() : currentMeasure.getSpecificRate())
-                .otherRate(updatedMeasure.getOtherRate() != null ?
-                    updatedMeasure.getOtherRate() : currentMeasure.getOtherRate())
-                .effectiveFrom(LocalDateTime.now())
+                .htsCode(nextHtsCode)
+                .agreement(nextAgreement)
+                .rateTypeCode(request.getRateTypeCode() != null ?
+                    request.getRateTypeCode() : currentMeasure.getRateTypeCode())
+                .adValRate(request.getAdValRate() != null ?
+                    request.getAdValRate() : currentMeasure.getAdValRate())
+                .specificRate(request.getSpecificRate() != null ?
+                    request.getSpecificRate() : currentMeasure.getSpecificRate())
+                .otherRate(request.getOtherRate() != null ?
+                    request.getOtherRate() : currentMeasure.getOtherRate())
+                .effectiveFrom(request.getEffectiveFrom() != null ?
+                    request.getEffectiveFrom() : LocalDateTime.now())
                 .effectiveTo(null)
                 .createdBy(updatedBy)
                 .updatedBy(updatedBy)

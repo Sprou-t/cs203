@@ -1,7 +1,7 @@
 package app.features.tariffs.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -24,10 +24,7 @@ public class TariffMeasureUpdateRequest {
     @DecimalMin(value = "0.0", inclusive = true, message = "Other rate must be non-negative")
     private BigDecimal otherRate;
 
-    @NotBlank(message = "Updated by is required")
-    @Size(max = 100, message = "Updated by cannot exceed 100 characters")
-    private String updatedBy;
-
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSX")
     private LocalDateTime effectiveFrom;
 
     public Long getHtsCodeId() {
@@ -76,14 +73,6 @@ public class TariffMeasureUpdateRequest {
 
     public void setOtherRate(BigDecimal otherRate) {
         this.otherRate = otherRate;
-    }
-
-    public String getUpdatedBy() {
-        return updatedBy;
-    }
-
-    public void setUpdatedBy(String updatedBy) {
-        this.updatedBy = updatedBy;
     }
 
     public LocalDateTime getEffectiveFrom() {
