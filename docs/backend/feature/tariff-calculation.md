@@ -4,7 +4,14 @@ This feature exposes an API to compute import duty using HTS code and country pa
 
 ## Endpoint
 
-- POST `/api/tariffs/calculate`
+- POST `/api/v1/tariffs/calculate`
+
+## Key Capabilities
+
+- Calculate import duties based on HTS code and country pair
+- Apply appropriate trade agreements between countries
+- Support multiple rate types including ad valorem and specific rates
+- Handle quantity-based and value-based calculations
 
 ## Minimal request (recommended)
 

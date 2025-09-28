@@ -1,7 +1,6 @@
 package app.features.countries.controllers;
 
 import app.features.countries.dto.CountryDTO;
-import app.features.tariffs.entities.Country;
 import app.features.tariffs.repositories.CountryRepository;
 import app.utilities.constants.ApiConstants;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -13,14 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping(ApiConstants.BASE_PATH + "/countries")
@@ -42,7 +39,7 @@ public class CountryController {
         return countryRepository.findAllByOrderByIso3AscWithoutCoordinates().stream()
                 .map(CountryDTO::fromEntityWithoutCoordinates)
                 .collect(Collectors.toList());
-    }
+    } 
 
     @GetMapping("/{iso3}")
     @Operation(summary = "Get country by ISO3 code", description = "Retrieve a specific country by its ISO3 code without coordinate data")
@@ -63,7 +60,6 @@ public class CountryController {
             @Parameter(description = "ISO3 country code") @PathVariable String iso3) {
         return countryRepository.findByIso3(iso3)
                 .map(CountryDTO::fromEntity)
-                .orElse(null);
+                .orElse(null); 
     }
-
 }
