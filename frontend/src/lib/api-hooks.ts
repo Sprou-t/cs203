@@ -396,6 +396,9 @@ export function useHtsCodeLookupQuery(
         queryFn: ({ signal }) => api.lookupHtsCode(htsCode, countryCode, { signal }),
         enabled: Boolean(htsCode && countryCode), // Only run when both are provided
         staleTime: 1000 * 60 * 10, // cache for 10 minutes
+        retry: false, // Avoid hammering the API when HTS code is invalid
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
         ...options,
     });
 }
