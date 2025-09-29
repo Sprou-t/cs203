@@ -1,7 +1,6 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -64,8 +63,7 @@ const toNumber = (v: unknown): number => {
 };
 
 export default function IntegratedCalculatorPage() {
-  const { isSignedIn, isLoaded } = useUser();
-  const router = useRouter();
+  const { isLoaded } = useUser();
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
@@ -94,12 +92,6 @@ export default function IntegratedCalculatorPage() {
     setMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      router.push("/sign-in");
-    }
-  }, [isLoaded, isSignedIn, router]);
-
   const isDark = mounted ? resolvedTheme === "dark" : true;
 
   if (!isLoaded) {
@@ -114,10 +106,6 @@ export default function IntegratedCalculatorPage() {
         </div>
       </div>
     );
-  }
-
-  if (!isSignedIn) {
-    return null;
   }
 
   const isResultReady = () =>
@@ -185,8 +173,8 @@ export default function IntegratedCalculatorPage() {
           insurancePayload
         );
         const inferred =
-          typeof insuranceResp === "number"
-            ? insuranceResp
+          typeof insuranceResp.insuranceCost === "number"
+            ? insuranceResp.insuranceCost
             : toNumber(
                 insuranceResp?.premium ??
                   insuranceResp?.total ??

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useId } from "react";
 import { useTheme } from "next-themes";
+import { useDebounce } from "@uidotdev/usehooks";
 import type { TariffMeasure } from "@/lib/api-client";
 import {
 	useCreateTariffMeasureMutation,
@@ -100,12 +101,13 @@ export function TariffMeasureForm({
 		);
 
 	// HTS code lookup to get database ID
+	const debouncedHtsCode = useDebounce(formData.htsCode, 300);
 	const {
 		data: htsCodeData,
 		isLoading: htsLoading,
 		error: htsError,
 	} = useHtsCodeLookupQuery(
-		formData.htsCode || "",
+		debouncedHtsCode || "",
 		formData.importCountry || "",
 	);
 
