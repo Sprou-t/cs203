@@ -10,7 +10,7 @@ import {
     TariffMeasure,
     TariffMeasuresResponse,
     CreateTariffMeasureRequest,
-    UpdateTariffMeasureRequest,
+    // UpdateTariffMeasureRequest removed as it's now identical to CreateTariffMeasureRequest,
     Agreement,
     HtsCode,
 } from "@/lib/api-client";
@@ -195,12 +195,12 @@ export function useCreateTariffMeasureMutation(
 }
 
 export function useUpdateTariffMeasureMutation(
-    options?: UseMutationOptions<TariffMeasure, Error, { id: number; data: UpdateTariffMeasureRequest }>
+    options?: UseMutationOptions<TariffMeasure, Error, { id: number; data: CreateTariffMeasureRequest }>
 ) {
     const api = useAuthorizedApi();
     const queryClient = useQueryClient();
 
-    return useMutation<TariffMeasure, Error, { id: number; data: UpdateTariffMeasureRequest }>({
+    return useMutation<TariffMeasure, Error, { id: number; data: CreateTariffMeasureRequest }>({
         mutationFn: ({ id, data }) => api.updateTariffMeasure(id, data),
         onMutate: async ({ id, data }) => {
             // Cancel any outgoing refetches
