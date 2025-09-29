@@ -272,9 +272,6 @@ export interface CreateTariffMeasureRequest {
     effectiveTo?: string;
 }
 
-export interface UpdateTariffMeasureRequest extends CreateTariffMeasureRequest {
-    id: number;
-}
 
 export class ApiError extends Error {
     public readonly status: number;
@@ -528,7 +525,7 @@ export async function createTariffMeasure(
 
 export async function updateTariffMeasure(
     id: number,
-    data: UpdateTariffMeasureRequest,
+    data: CreateTariffMeasureRequest,
     updatedBy: string,
     options?: RequestOptions
 ): Promise<TariffMeasure> {

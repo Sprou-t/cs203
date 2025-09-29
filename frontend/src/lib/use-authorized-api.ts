@@ -22,7 +22,7 @@ import {
     TariffMeasure,
     TariffMeasuresResponse,
     CreateTariffMeasureRequest,
-    UpdateTariffMeasureRequest,
+    // UpdateTariffMeasureRequest removed as it's now identical to CreateTariffMeasureRequest,
     Agreement,
     HtsCode,
 } from '@/lib/api-client'
@@ -143,7 +143,7 @@ export function useAuthorizedApi() {
     )
 
     const updateTariffMeasure = useCallback(
-        async (id: number, data: UpdateTariffMeasureRequest, options?: RequestOptions): Promise<TariffMeasure> => {
+        async (id: number, data: CreateTariffMeasureRequest, options?: RequestOptions): Promise<TariffMeasure> => {
             // Get username from Clerk user object (same logic as create and delete)
             const username = user?.username ||
                             user?.firstName ||

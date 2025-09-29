@@ -327,7 +327,7 @@ export function TariffMeasureForm({
 			// Update existing measure
 			updateMutation.mutate({
 				id: measure.id,
-				data: { ...submitData, id: measure.id },
+				data: submitData,
 			});
 		} else {
 			// Create new measure
