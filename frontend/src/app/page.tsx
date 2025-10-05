@@ -5,6 +5,7 @@ import { Calculator, Zap, Shield, Check, ArrowRight, BarChart3 } from 'lucide-re
 import { useTheme } from 'next-themes'
 import { useUser } from '@clerk/nextjs'
 import { useEffect, useState } from 'react'
+import { LineShadowText } from "@/components/ui/line-shadow-text"
 
 export default function HomePage() {
   const { resolvedTheme } = useTheme()
@@ -59,7 +60,9 @@ export default function HomePage() {
                 isDark ? 'text-gray-50' : 'text-gray-900'
               }`}
             >
-              <span className="text-cyan-500">TariffEase</span>
+              <span className="text-cyan-500">
+                Tariff<LineShadowText className="italic" shadowColor={isDark ? "#0891b2" : "#06b6d4"}>Ease</LineShadowText>
+              </span>
             </h1>
             <p
               className={`text-lg md:text-xl lg:text-2xl leading-relaxed max-w-4xl mx-auto ${

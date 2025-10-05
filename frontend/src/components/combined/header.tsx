@@ -7,6 +7,7 @@ import { ThemeAwareUserButton } from '@/components/custom/theme-aware-clerk'
 import { useTheme } from 'next-themes'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { LineShadowText } from "@/components/ui/line-shadow-text"
 
 export function Header() {
     const { isSignedIn, isLoaded } = useUser()
@@ -32,7 +33,7 @@ export function Header() {
                     href="/"
                     className="text-xl font-bold text-cyan-500 hover:text-cyan-400 transition-colors"
                 >
-                    TariffEase
+                    Tariff<LineShadowText className="italic" shadowColor={isDark ? "#0891b2" : "#06b6d4"}>Ease</LineShadowText>
                 </Link>
 
                 <nav className="hidden md:flex items-center space-x-6">
