@@ -813,7 +813,7 @@ export default function IntegratedCalculatorPage() {
                             isDark ? "text-gray-400" : "text-gray-500"
                           }`}
                         >
-                          Insurance
+                          Freight Insurance
                         </div>
                         <div
                           className={`text-xl font-semibold ${
