@@ -17,7 +17,7 @@ public class CustomsConfig {
     public static final BigDecimal MPF_MAXIMUM = new BigDecimal("634.62");
 
     // Harbor Maintenance Fee (HMF) constant
-    public static final BigDecimal HMF_RATE = new BigDecimal("0.125"); // 0.125%
+    public static final BigDecimal HMF_RATE = new BigDecimal("0.00125"); // 0.125%
 
     private CustomsConfig() {
         // Prevent instantiation of this utility class
