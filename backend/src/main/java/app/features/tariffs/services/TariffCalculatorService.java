@@ -64,13 +64,16 @@ public class TariffCalculatorService {
                 .findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
                         req.getHtsCode(), importCountry.getIso3(), exportCountry.getIso3());
         if (measures.isEmpty()) {
-            // fallback: any measure by code
-            measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode());
-        }
-
-        if (measures.isEmpty()) {
-            throw new IllegalArgumentException("No tariff measure found for HTS=" + req.getHtsCode()
-                    + " between " + req.getExportIso3() + " -> " + req.getImportIso3());
+            return new CalculateTariffResponse(
+                    hts.getHtsCode(),
+                    "No applicable tariff",
+                    null,
+                    req.getCustomsValue(),
+                    req.getQuantity(),
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         }
 
         TariffMeasure measure = measures.stream()

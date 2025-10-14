@@ -12,13 +12,20 @@ public class FreightCalculationResponse {
     private BigDecimal co2EmissionsKg;
     private String exportCountry;
     private String importCountry;
-    
+
     // Additional details
     private BigDecimal baseRate;
     private BigDecimal weightSurcharge;
     private BigDecimal specialHandlingSurcharge;
     private BigDecimal fuelSurcharge;
-    
+
+    // Original request inputs for transparency
+    private BigDecimal weightKg;
+    private BigDecimal volumeCubicMeters;
+    private Boolean isHazardous;
+    private Boolean isRefrigerated;
+    private Boolean isFragile;
+
     // Getters and setters
     public String getTransportMode() {
         return transportMode;
@@ -114,5 +121,45 @@ public class FreightCalculationResponse {
 
     public void setFuelSurcharge(BigDecimal fuelSurcharge) {
         this.fuelSurcharge = fuelSurcharge;
+    }
+
+    public BigDecimal getWeightKg() {
+        return weightKg;
+    }
+
+    public void setWeightKg(BigDecimal weightKg) {
+        this.weightKg = weightKg;
+    }
+
+    public BigDecimal getVolumeCubicMeters() {
+        return volumeCubicMeters;
+    }
+
+    public void setVolumeCubicMeters(BigDecimal volumeCubicMeters) {
+        this.volumeCubicMeters = volumeCubicMeters;
+    }
+
+    public Boolean getIsHazardous() {
+        return isHazardous;
+    }
+
+    public void setIsHazardous(Boolean isHazardous) {
+        this.isHazardous = isHazardous;
+    }
+
+    public Boolean getIsRefrigerated() {
+        return isRefrigerated;
+    }
+
+    public void setIsRefrigerated(Boolean isRefrigerated) {
+        this.isRefrigerated = isRefrigerated;
+    }
+
+    public Boolean getIsFragile() {
+        return isFragile;
+    }
+
+    public void setIsFragile(Boolean isFragile) {
+        this.isFragile = isFragile;
     }
 }
