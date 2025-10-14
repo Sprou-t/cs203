@@ -7,7 +7,7 @@ package app.features.freight.config;
 public class FreightConstants {
 
     // Default transport rates per kilometer (in USD)
-    public static final double SEA_TRANSPORT_RATE_PER_KM = 0.20;
+    public static final double SEA_TRANSPORT_RATE_PER_KM = 0.10;
     public static final double AIR_TRANSPORT_RATE_PER_KM = 1.50;
     public static final double LAND_TRANSPORT_RATE_PER_KM = 0.50;
     public static final double RAIL_TRANSPORT_RATE_PER_KM = 0.35;

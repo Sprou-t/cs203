@@ -24,43 +24,43 @@ export interface CalculateTariffResponse {
 }
 
 export interface CalculateCustomsRequest {
-  importIso3: string;
-  exportIso3: string;
-  htsCode: string;
-  customsValue: number;
-  transportMode: "air" | "sea" | "land";
+    importIso3: string;
+    exportIso3: string;
+    htsCode: string;
+    customsValue: number;
+    transportMode: "air" | "sea" | "land";
 }
 
 export interface CalculateCustomsResponse {
-  mpfPortion: number;
-  hmfPortion: number;
-  total: number;
+    mpfPortion: number;
+    hmfPortion: number;
+    total: number;
 }
 
 export interface ShippingInfoRequest {
-  importIso3: string;
-  exportIso3: string;
-  transportMode: "air" | "sea" | "land";
-  volumeCubicMeters: number;
-  weightKg: number;
-  isHazardous?: boolean;
-  isRefrigerated?: boolean;
-  isFragile?: boolean;
+    importIso3: string;
+    exportIso3: string;
+    transportMode: "air" | "sea" | "land";
+    volumeCubicMeters: number;
+    weightKg: number;
+    isHazardous?: boolean;
+    isRefrigerated?: boolean;
+    isFragile?: boolean;
 }
 
 export interface ShippingInfoResponse {
-  transportMode: "string";
-  freightCost: number;
-  currency: "string";
-  estimatedTransitDays: number;
-  distanceKm: number;
-  co2EmissionsKg: number;
-  exportIso3: "string";
-  importIso3: "string";
-  baseRate: number;
-  weightSurcharge: number;
-  specialHandlingSurcharge: number;
-  fuelSurcharge: number;
+    transportMode: "string";
+    freightCost: number;
+    currency: "string";
+    estimatedTransitDays: number;
+    distanceKm: number;
+    co2EmissionsKg: number;
+    exportIso3: "string";
+    importIso3: "string";
+    baseRate: number;
+    weightSurcharge: number;
+    specialHandlingSurcharge: number;
+    fuelSurcharge: number;
 }
 
 export interface CalculateCustomsRequest {
@@ -152,24 +152,16 @@ export interface HtsSuggestion {
 }
 
 export interface HtsSuggestionResponse {
-  suggestions: HtsSuggestion[];
     suggestions: HtsSuggestion[];
 }
 
 export interface HtsDetailsRequest {
-  htsCode: string;
-  importCountryCode: string;
-  exportCountryCode: string;
     htsCode: string;
     importCountryCode: string;
     exportCountryCode: string;
 }
 
 export interface RateTypeDetails {
-  rateTypeCode: string;
-  needsQuantity1: boolean;
-  needsQuantity2: boolean;
-  needsCustomsValue: boolean;
     tariffMeasureId: number;
     rateTypeCode: string;
     agreementName: string;
@@ -184,11 +176,6 @@ export interface RateTypeDetails {
 }
 
 export interface HtsDetailsResponse {
-  htsCode: string;
-  briefDescription: string;
-  quantity1Code?: string;
-  quantity2Code?: string;
-  availableRateTypes: RateTypeDetails[];
     htsCode: string;
     briefDescription: string;
     quantity1Code?: string;
@@ -327,25 +314,10 @@ export interface CreateTariffMeasureRequest {
 
 
 export class ApiError extends Error {
-  public readonly status: number;
-  public readonly details?: unknown;
-  public readonly fieldErrors?: Record<string, string>;
     public readonly status: number;
     public readonly details?: unknown;
     public readonly fieldErrors?: Record<string, string>;
 
-  constructor(
-    message: string,
-    status: number,
-    details?: unknown,
-    fieldErrors?: Record<string, string>
-  ) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.details = details;
-    this.fieldErrors = fieldErrors;
-  }
     constructor(
         message: string,
         status: number,
@@ -361,10 +333,6 @@ export class ApiError extends Error {
 }
 
 export type RequestOptions = {
-  token?: string;
-  signal?: AbortSignal;
-  baseUrl?: string;
-  headers?: Record<string, string>;
     token?: string;
     signal?: AbortSignal;
     baseUrl?: string;
@@ -373,81 +341,35 @@ export type RequestOptions = {
 
 const getBaseUrl = () => {
   return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
-    return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 };
 
 async function http<TResponse>(
-  path: string,
-  init: RequestInit & { token?: string; baseUrl?: string } = {}
     path: string,
-    init: RequestInit & { token?: string; baseUrl?: string } = {},
+    init: RequestInit & { token?: string; baseUrl?: string } = {}
 ): Promise<TResponse> {
-  const baseUrl = init.baseUrl ?? getBaseUrl();
-  const url = `${baseUrl}${path}`;
+
     const baseUrl = init.baseUrl ?? getBaseUrl();
     const url = `${baseUrl}${path}`;
 
-  const headers: HeadersInit = {
-    "Content-Type": "application/json",
-    ...(init.headers || {}),
-  };
     const headers: HeadersInit = {
         "Content-Type": "application/json",
         ...(init.headers || {}),
     };
 
-  if (init.token) {
-    (headers as Record<string, string>)[
-      "Authorization"
-    ] = `Bearer ${init.token}`;
-  }
     if (init.token) {
         (headers as Record<string, string>)[
             "Authorization"
         ] = `Bearer ${init.token}`;
     }
 
-  const response = await fetch(url, {
-    ...init,
-    headers,
-  });
     const response = await fetch(url, {
         ...init,
         headers,
     });
 
-  const contentType = response.headers.get("content-type") || "";
-  const isJson = contentType.includes("application/json");
     const contentType = response.headers.get("content-type") || "";
     const isJson = contentType.includes("application/json");
 
-  if (!response.ok) {
-    let details: unknown;
-    let fieldErrors: Record<string, string> | undefined;
-    try {
-      details = isJson ? await response.json() : await response.text();
-      if (
-        isJson &&
-        details &&
-        typeof details === "object" &&
-        "errors" in details
-      ) {
-        const errObj = details.errors;
-        if (errObj && typeof errObj === "object") {
-          fieldErrors = errObj as Record<string, string>;
-        }
-      }
-    } catch {
-      details = undefined;
-    }
-    const message =
-      typeof details === "string" && details.length > 0
-        ? details
-        : typeof details === "object" && details && "message" in details
-        ? String(details.message)
-        : `Request failed with status ${response.status}`;
-    throw new ApiError(message, response.status, details, fieldErrors);
-  }
     if (!response.ok) {
         let details: unknown;
         let fieldErrors: Record<string, string> | undefined;
@@ -476,59 +398,16 @@ async function http<TResponse>(
         throw new ApiError(message, response.status, details, fieldErrors);
     }
 
-  if (response.status === 204) {
-    return undefined as unknown as TResponse;
-  }
     if (response.status === 204) {
         return undefined as unknown as TResponse;
     }
-
-  return (isJson ? await response.json() : await response.text()) as TResponse;
     return (isJson ? await response.json() : await response.text()) as TResponse;
 }
 
 export async function calculateTariff(
-  data: CalculateTariffRequest,
-  options?: RequestOptions
     data: CalculateTariffRequest,
     options?: RequestOptions,
 ): Promise<CalculateTariffResponse> {
-  return http<CalculateTariffResponse>("/api/v1/tariffs/calculate", {
-    method: "POST",
-    body: JSON.stringify(data),
-    signal: options?.signal,
-    baseUrl: options?.baseUrl,
-    // Custom option consumed by http() to attach Authorization header
-    ...(options?.token ? { token: options.token } : {}),
-  });
-}
-
-export async function getCustoms(
-  data: CalculateCustomsRequest,
-  options?: RequestOptions
-): Promise<CalculateCustomsResponse> {
-  return http<CalculateCustomsResponse>("/api/v1/customs/calculate", {
-    method: "POST",
-    body: JSON.stringify(data),
-    signal: options?.signal,
-    baseUrl: options?.baseUrl,
-    // Custom option consumed by http() to attach Authorization header
-    ...(options?.token ? { token: options.token } : {}),
-  });
-}
-
-export async function getShippingInfo(
-  data: ShippingInfoRequest,
-  options?: RequestOptions
-): Promise<ShippingInfoResponse> {
-  return http<ShippingInfoResponse>("/api/v1/freight/calculate", {
-    method: "POST",
-    body: JSON.stringify(data),
-    signal: options?.signal,
-    baseUrl: options?.baseUrl,
-    // Custom option consumed by http() to attach Authorization header
-    ...(options?.token ? { token: options.token } : {}),
-  });
     return http<CalculateTariffResponse>("/api/v1/tariffs/calculate", {
         method: "POST",
         body: JSON.stringify(data),
@@ -582,19 +461,9 @@ export async function getInsuranceInfo(
 }
 
 export async function suggestHtsCodes(
-  data: HtsSuggestionRequest,
-  options?: RequestOptions
     data: HtsSuggestionRequest,
     options?: RequestOptions,
 ): Promise<HtsSuggestionResponse> {
-  return http<HtsSuggestionResponse>("/api/v1/tariffs/hts-suggestions", {
-    method: "POST",
-    body: JSON.stringify(data),
-    signal: options?.signal,
-    baseUrl: options?.baseUrl,
-    // Custom option consumed by http() to attach Authorization header
-    ...(options?.token ? { token: options.token } : {}),
-  });
     return http<HtsSuggestionResponse>("/api/v1/tariffs/hts-suggestions", {
         method: "POST",
         body: JSON.stringify(data),
@@ -608,16 +477,15 @@ export async function suggestHtsCodes(
 export async function getCountries(
     options?: RequestOptions
 ): Promise<Country[]> {
-  return http<Country[]>("/api/v1/countries", {
-    method: "GET",
-    signal: options?.signal,
-    baseUrl: options?.baseUrl,
-    ...(options?.token ? { token: options.token } : {}),
-  });
+    return http<Country[]>("/api/v1/countries", {
+        method: "GET",
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
 }
 
 export async function getHtsDetails(
-    data: HtsDetailsRequest,
     data: HtsDetailsRequest,
     options?: RequestOptions
 ): Promise<HtsDetailsResponse> {

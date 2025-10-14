@@ -13,6 +13,12 @@ import jakarta.validation.Valid;
 
 import app.utilities.constants.ApiConstants;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+
 @RestController
 @RequestMapping(ApiConstants.FREIGHT_CONTROLLER_BASE_PATH)
 public class FreightController {
