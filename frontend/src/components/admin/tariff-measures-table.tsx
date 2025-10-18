@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useTheme } from "next-themes";
 import { useUser } from "@clerk/nextjs";
 import type { TariffMeasure } from "@/lib/api-client";
@@ -135,22 +135,22 @@ export function TariffMeasuresTable({
 	};
 
 	// Create unique rate type options for the dropdown
-	const rateTypeOptions = React.useMemo(() => {
-		if (!rateTypeCodes) return [];
-
-		const seen = new Set<string>();
-		return rateTypeCodes
-			.map((code) => {
-				const cleanCode = code.replace(/\.0+$/, "");
-				return { original: code, clean: cleanCode };
-			})
-			.filter(({ clean }) => {
-				if (seen.has(clean.toUpperCase()) || clean === "nan") return false;
-				seen.add(clean.toUpperCase());
-				return true;
-			})
-			.sort((a, b) => a.clean.localeCompare(b.clean));
-	}, [rateTypeCodes]);
+	const rateTypeOptions = !rateTypeCodes
+		? []
+		: (() => {
+				const seen = new Set<string>();
+				return rateTypeCodes
+					.map((code) => {
+						const cleanCode = code.replace(/\.0+$/, "");
+						return { original: code, clean: cleanCode };
+					})
+					.filter(({ clean }) => {
+						if (seen.has(clean.toUpperCase()) || clean === "nan") return false;
+						seen.add(clean.toUpperCase());
+						return true;
+					})
+					.sort((a, b) => a.clean.localeCompare(b.clean));
+			})();
 
 	const deleteMutation = useDeleteTariffMeasureMutation({
 		onSuccess: () => {
@@ -172,29 +172,34 @@ export function TariffMeasuresTable({
 		},
 	});
 
-	const measures = React.useMemo(() => {
-		return response?.content || [];
-	}, [response?.content]);
+	const measures = response?.content || [];
 
 	const totalPages = response?.totalPages || 0;
 
-	// Reset pagination when filters change
-	// biome-ignore lint/correctness/useExhaustiveDependencies: <we need to reset the pagination when the filters change>
-	useEffect(() => {
+	// Wrapper functions that reset pagination when filters change
+	const updateSearchTerm = (value: string) => {
+		setSearchTerm(value);
 		setCurrentPage(0);
-	}, [searchTerm, statusFilter, rateTypeFilter]); // All three dependencies are needed to reset pagination
+	};
+
+	const updateStatusFilter = (value: "all" | "active" | "expired") => {
+		setStatusFilter(value);
+		setCurrentPage(0);
+	};
+
+	const updateRateTypeFilter = (value: string) => {
+		setRateTypeFilter(value);
+		setCurrentPage(0);
+	};
 
 	// Apply client-side status filter only (since backend doesn't handle this)
-	const filteredMeasures = React.useMemo(() => {
-		if (statusFilter === "all") {
-			return measures;
-		}
-
-		return measures.filter((measure) => {
-			const isActive = !measure.effectiveTo;
-			return statusFilter === "active" ? isActive : !isActive;
-		});
-	}, [measures, statusFilter]);
+	const filteredMeasures =
+		statusFilter === "all"
+			? measures
+			: measures.filter((measure) => {
+					const isActive = !measure.effectiveTo;
+					return statusFilter === "active" ? isActive : !isActive;
+				});
 
 	const handleDelete = (id: number) => {
 		if (deleteMode === "permanent") {
@@ -276,7 +281,7 @@ export function TariffMeasuresTable({
 								type="text"
 								placeholder="Search HTS codes, descriptions, agreements..."
 								value={searchTerm}
-								onChange={(e) => setSearchTerm(e.target.value)}
+								onChange={(e) => updateSearchTerm(e.target.value)}
 								className={`block w-full pl-10 pr-3 py-2 border rounded-md leading-5 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-sm transition-colors ${
 									isDark
 										? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
@@ -310,7 +315,7 @@ export function TariffMeasuresTable({
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="start" className="w-40">
 								<DropdownMenuItem
-									onClick={() => setStatusFilter("all")}
+									onClick={() => updateStatusFilter("all")}
 									className={
 										statusFilter === "all"
 											? "bg-cyan-50 dark:bg-cyan-900/20"
@@ -320,7 +325,7 @@ export function TariffMeasuresTable({
 									All Status
 								</DropdownMenuItem>
 								<DropdownMenuItem
-									onClick={() => setStatusFilter("active")}
+									onClick={() => updateStatusFilter("active")}
 									className={
 										statusFilter === "active"
 											? "bg-cyan-50 dark:bg-cyan-900/20"
@@ -330,7 +335,7 @@ export function TariffMeasuresTable({
 									Active
 								</DropdownMenuItem>
 								<DropdownMenuItem
-									onClick={() => setStatusFilter("expired")}
+									onClick={() => updateStatusFilter("expired")}
 									className={
 										statusFilter === "expired"
 											? "bg-cyan-50 dark:bg-cyan-900/20"
@@ -374,7 +379,7 @@ export function TariffMeasuresTable({
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="start" className="w-80">
 								<DropdownMenuItem
-									onClick={() => setRateTypeFilter("")}
+									onClick={() => updateRateTypeFilter("")}
 									className={
 										!rateTypeFilter ? "bg-cyan-50 dark:bg-cyan-900/20" : ""
 									}
@@ -386,7 +391,7 @@ export function TariffMeasuresTable({
 								{rateTypeOptions.map(({ original, clean }) => (
 									<DropdownMenuItem
 										key={original}
-										onClick={() => setRateTypeFilter(original)}
+										onClick={() => updateRateTypeFilter(original)}
 										className={
 											rateTypeFilter === original
 												? "bg-cyan-50 dark:bg-cyan-900/20"
@@ -413,6 +418,7 @@ export function TariffMeasuresTable({
 								setSearchTerm("");
 								setStatusFilter("all");
 								setRateTypeFilter("");
+								setCurrentPage(0);
 							}}
 							className="px-3 py-2 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
 						>

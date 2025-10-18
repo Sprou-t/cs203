@@ -33,7 +33,7 @@ Any time we modify a calculation or add a new fee component, confirm the followi
 ### 2. Frontend data mapping
 
 - In `integrated-page.tsx`, adjust the hooks that fetch each API (`handleTariffInfoSubmit`, `handleShippingInfoSubmit`, etc.) if the request payloads changed.
-- Update the `breakdownItems` `useMemo`:
+- Update the `breakdownItems`:
   - Create or modify a `CostBreakdownItem` with:
     - `id`, `title`, and `amountLabel` sourced directly from API numbers.
     - `formula`, `rateSource`, `reference`, and `dataPoints` explaining the calculation using the new fields.
