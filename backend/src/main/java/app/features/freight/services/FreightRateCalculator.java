@@ -15,29 +15,30 @@ public class FreightRateCalculator {
      * 
      * @param transportMode The mode of transport
      * @param distanceKm    The distance in kilometers
+     * @param volumeCubicMeters The volume in cubic meters
      * @return The base rate in USD
      */
-    public static BigDecimal calculateBaseRate(String transportMode, double distanceKm) {
-        double ratePerKm;
+    public static BigDecimal calculateBaseRate(String transportMode, double distanceKm, double volumeCubicMeters) {
+        double ratePerKmPerM3;
 
         switch (transportMode.toLowerCase()) {
             case "sea":
-                ratePerKm = FreightConstants.SEA_TRANSPORT_RATE_PER_KM;
+                ratePerKmPerM3 = FreightConstants.SEA_TRANSPORT_RATE_PER_KM_PER_M3;
                 break;
             case "air":
-                ratePerKm = FreightConstants.AIR_TRANSPORT_RATE_PER_KM;
+                ratePerKmPerM3 = FreightConstants.AIR_TRANSPORT_RATE_PER_KM_PER_M3;
                 break;
             case "land":
-                ratePerKm = FreightConstants.LAND_TRANSPORT_RATE_PER_KM;
+                ratePerKmPerM3 = FreightConstants.LAND_TRANSPORT_RATE_PER_KM_PER_M3;
                 break;
             case "rail":
-                ratePerKm = FreightConstants.RAIL_TRANSPORT_RATE_PER_KM;
+                ratePerKmPerM3 = FreightConstants.RAIL_TRANSPORT_RATE_PER_KM_PER_M3;
                 break;
             default:
                 throw new IllegalArgumentException("Invalid transport mode: " + transportMode);
         }
 
-        double baseRate = distanceKm * ratePerKm;
+        double baseRate = distanceKm * volumeCubicMeters * ratePerKmPerM3;
 
         // Minimum charge
         baseRate = Math.max(baseRate, FreightConstants.MINIMUM_BASE_RATE);

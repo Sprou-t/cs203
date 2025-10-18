@@ -6,11 +6,11 @@ package app.features.freight.config;
  */
 public class FreightConstants {
 
-    // Default transport rates per kilometer (in USD)
-    public static final double SEA_TRANSPORT_RATE_PER_KM = 0.10;
-    public static final double AIR_TRANSPORT_RATE_PER_KM = 1.50;
-    public static final double LAND_TRANSPORT_RATE_PER_KM = 0.50;
-    public static final double RAIL_TRANSPORT_RATE_PER_KM = 0.35;
+    // Default transport rates per kilometer per cubic meter (in USD)
+    public static final double SEA_TRANSPORT_RATE_PER_KM_PER_M3 = 0.10; // $0.036 – $0.078 $/km/m3
+    public static final double AIR_TRANSPORT_RATE_PER_KM_PER_M3 = 1.50; // ~$0.162 – $0.272
+    public static final double LAND_TRANSPORT_RATE_PER_KM_PER_M3 = 0.50; // ~$0.11
+    public static final double RAIL_TRANSPORT_RATE_PER_KM_PER_M3 = 0.35; // ~$0.0083
 
     // Default transport speeds (km per day)
     public static final double SEA_TRANSPORT_SPEED = 800.0; // ~33 km/h

@@ -54,7 +54,7 @@ public class FreightCalculationService {
                 importCoordinates.get().getLatitude(), importCoordinates.get().getLongitude());
 
         // Calculate base rate based on transport mode and distance
-        BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(request.getTransportMode(), distanceKm);
+        BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(request.getTransportMode(), distanceKm, request.getVolumeCubicMeters());
 
         // Calculate weight surcharge
         BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(request.getTransportMode(),
