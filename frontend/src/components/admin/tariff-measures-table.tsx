@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useTheme } from "next-themes";
 import { useUser } from "@clerk/nextjs";
+import { useDebounce } from "@uidotdev/usehooks";
 import type { TariffMeasure } from "@/lib/api-client";
 import {
 	useTariffMeasuresQuery,
@@ -59,6 +60,9 @@ export function TariffMeasuresTable({
 	>("all");
 	const [rateTypeFilter, setRateTypeFilter] = useState("");
 
+	// Debounced search term for API calls
+	const debouncedSearchTerm = useDebounce(searchTerm, 300);
+
 	// Theme support
 	const { resolvedTheme } = useTheme();
 	const isDark = resolvedTheme === "dark";
@@ -69,7 +73,7 @@ export function TariffMeasuresTable({
 		isLoading,
 		error,
 	} = useTariffMeasuresQuery(currentPage, pageSize, {
-		search: searchTerm,
+		search: debouncedSearchTerm,
 		rateType: rateTypeFilter,
 	});
 
