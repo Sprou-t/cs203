@@ -1,7 +1,6 @@
 package app;
 
 import io.github.cdimascio.dotenv.Dotenv;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 

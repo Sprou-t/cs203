@@ -3,17 +3,11 @@ package app.features.risk.services;
 import app.features.risk.dto.RiskAssessRequest;
 import app.features.risk.dto.RiskAssessResponse;
 import app.features.risk.entities.RiskAssessment;
-import app.features.risk.entities.RiskFactor;
-import app.features.risk.entities.RiskLevel;
-import app.features.risk.config.RiskFactorCategory;
-import app.features.insurance.services.ProductRiskClassifier;
 import app.features.tariffs.entities.HtsCode;
 import app.features.tariffs.repositories.HtsCodeRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Service for assessing risk and providing recommendations based on shipment
@@ -194,7 +188,7 @@ public class RiskAsessService {
         if (!assessment.getRecommendations().isEmpty()) {
             response.setRecommendation(assessment.getRecommendations().get(0));
         } else {
-            response.setRecommendation(new Recommendation("No specific recommendations available."));
+            response.setRecommendation("No specific recommendations available.");
         }
 
         return response;
