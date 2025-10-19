@@ -1,7 +1,6 @@
 package app.features.countries.controllers;
 
 import app.features.countries.dto.CountryDTO;
-import app.features.tariffs.entities.Country;
 import app.features.tariffs.repositories.CountryRepository;
 import app.utilities.constants.ApiConstants;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -19,7 +18,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.web.bind.annotation.RequestParam;
 
 
 @RestController

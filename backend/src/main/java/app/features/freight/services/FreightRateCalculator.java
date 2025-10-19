@@ -18,7 +18,7 @@ public class FreightRateCalculator {
      * @param volumeCubicMeters The volume in cubic meters
      * @return The base rate in USD
      */
-    public static BigDecimal calculateBaseRate(String transportMode, double distanceKm, double volumeCubicMeters) {
+    public static BigDecimal calculateBaseRate(String transportMode, double distanceKm, BigDecimal volumeCubicMeters) {
         double ratePerKmPerM3;
 
         switch (transportMode.toLowerCase()) {
@@ -38,12 +38,12 @@ public class FreightRateCalculator {
                 throw new IllegalArgumentException("Invalid transport mode: " + transportMode);
         }
 
-        double baseRate = distanceKm * volumeCubicMeters * ratePerKmPerM3;
+        BigDecimal baseRate = BigDecimal.valueOf(distanceKm).multiply(volumeCubicMeters).multiply(BigDecimal.valueOf(ratePerKmPerM3));
 
         // Minimum charge
-        baseRate = Math.max(baseRate, FreightConstants.MINIMUM_BASE_RATE);
+        baseRate = baseRate.max(BigDecimal.valueOf(FreightConstants.MINIMUM_BASE_RATE));
 
-        return BigDecimal.valueOf(baseRate).setScale(2, RoundingMode.HALF_UP);
+        return baseRate.setScale(2, RoundingMode.HALF_UP);
     }
 
     /**

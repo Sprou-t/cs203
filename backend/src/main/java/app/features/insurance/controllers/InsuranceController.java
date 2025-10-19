@@ -12,6 +12,12 @@ import app.features.insurance.services.InsuranceCalculationService;
 import app.utilities.constants.ApiConstants;
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+
 /**
  * REST controller for insurance calculations.
  */
@@ -32,6 +38,11 @@ public class InsuranceController {
      * @return ResponseEntity containing the insurance calculation response
      */
     @PostMapping("/calculate")
+    @Operation(summary = "Calculate insurance costs", description = "Calculate insurance costs based on item value, coverage type, and risk factors")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Insurance calculation completed successfully", content = @Content(mediaType = "application/json", schema = @Schema(implementation = InsuranceCalculationResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid request data or calculation parameters")
+    })
     public ResponseEntity<InsuranceCalculationResponse> calculateInsurance(
             @Valid @RequestBody InsuranceCalculationRequest request) {
         InsuranceCalculationResponse response = insuranceCalculationService.calculateInsurance(request);
