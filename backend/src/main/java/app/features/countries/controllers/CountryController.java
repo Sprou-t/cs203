@@ -38,7 +38,7 @@ public class CountryController {
         return countryRepository.findAllByOrderByIso3AscWithoutCoordinates().stream()
                 .map(CountryDTO::fromEntityWithoutCoordinates)
                 .collect(Collectors.toList());
-    }
+    } 
 
     @GetMapping("/{iso3}")
     public CountryDTO getCountryByIso3(@PathVariable String iso3) {

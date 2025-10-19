@@ -595,7 +595,7 @@ export async function createTariffMeasure(
 
 export async function updateTariffMeasure(
     id: number,
-    data: UpdateTariffMeasureRequest,
+    data: CreateTariffMeasureRequest,
     updatedBy: string,
     options?: RequestOptions
 ): Promise<TariffMeasure> {

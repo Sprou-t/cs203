@@ -16,90 +16,106 @@ import java.util.Optional;
 @Service
 public class FreightCalculationService {
 
-    private final CountryRepository countryRepository;
-    private final GeocodingService geocodingService;
+        private final CountryRepository countryRepository;
+        private final GeocodingService geocodingService;
 
-    public FreightCalculationService(
-            CountryRepository countryRepository,
-            GeocodingService geocodingService) {
-        this.countryRepository = countryRepository;
-        this.geocodingService = geocodingService;
-    }
-
-    /**
-     * Calculate freight costs and transit time based on distance and transport mode
-     * 
-     * @param request The freight calculation request
-     * @return FreightCalculationResponse with cost and transit time
-     */
-    public FreightCalculationResponse calculateFreight(FreightCalculationRequest request) {
-        // Validate countries exist without fully loading them
-        if (!countryRepository.existsByIso3(request.getExportIso3()) ||
-                !countryRepository.existsByIso3(request.getImportIso3())) {
-            throw new IllegalArgumentException("One or both countries not found");
+        public FreightCalculationService(
+                        CountryRepository countryRepository,
+                        GeocodingService geocodingService) {
+                this.countryRepository = countryRepository;
+                this.geocodingService = geocodingService;
         }
 
-        // Get coordinates directly by ISO3 code to avoid loading the full Country
-        // entity
-        Optional<CoordinateDTO> exportCoordinates = geocodingService.getCountryCoordinatesByIso3(request.getExportIso3());
-        Optional<CoordinateDTO> importCoordinates = geocodingService.getCountryCoordinatesByIso3(request.getImportIso3());
+        /**
+         * Calculate freight costs and transit time based on distance and transport mode
+         * 
+         * @param request The freight calculation request
+         * @return FreightCalculationResponse with cost and transit time
+         */
+        public FreightCalculationResponse calculateFreight(FreightCalculationRequest request) {
+                // Validate countries exist without fully loading them
+                if (!countryRepository.existsByIso3(request.getExportIso3()) ||
+                                !countryRepository.existsByIso3(request.getImportIso3())) {
+                        throw new IllegalArgumentException("One or both countries not found");
+                }
 
-        if (exportCoordinates.isEmpty() || importCoordinates.isEmpty()) {
-            throw new IllegalStateException("Could not retrieve coordinates for one or both countries");
-        }
+                // Get coordinates directly by ISO3 code to avoid loading the full Country
+                // entity
+                Optional<CoordinateDTO> exportCoordinates = geocodingService
+                                .getCountryCoordinatesByIso3(request.getExportIso3());
+                Optional<CoordinateDTO> importCoordinates = geocodingService
+                                .getCountryCoordinatesByIso3(request.getImportIso3());
 
-        // Calculate distance in kilometers
-        double distanceKm = DistanceCalculator.calculateDistance(
-                exportCoordinates.get().getLatitude(), exportCoordinates.get().getLongitude(),
-                importCoordinates.get().getLatitude(), importCoordinates.get().getLongitude());
+                if (exportCoordinates.isEmpty() || importCoordinates.isEmpty()) {
+                        throw new IllegalStateException("Could not retrieve coordinates for one or both countries");
+                }
+
+                // Calculate distance in kilometers
+                double distanceKm = DistanceCalculator.calculateDistance(
+                                exportCoordinates.get().getLatitude(), exportCoordinates.get().getLongitude(),
+                                importCoordinates.get().getLatitude(), importCoordinates.get().getLongitude());
 
         // Calculate base rate based on transport mode and distance
         BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(request.getTransportMode(), distanceKm, request.getVolumeCubicMeters());
 
-        // Calculate weight surcharge
-        BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(request.getTransportMode(),
-                request.getWeightKg(),
-                request.getVolumeCubicMeters());
+                // Calculate weight surcharge
+                BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(request.getTransportMode(),
+                                request.getWeightKg(),
+                                request.getVolumeCubicMeters());
 
-        // Calculate special handling surcharge
-        BigDecimal specialHandlingSurcharge = FreightRateCalculator.calculateSpecialHandlingSurcharge(baseRate,
-                request.getIsHazardous(),
-                request.getIsRefrigerated(),
-                request.getIsFragile());
+                // Calculate special handling surcharge
+                BigDecimal specialHandlingSurcharge = FreightRateCalculator.calculateSpecialHandlingSurcharge(baseRate,
+                                request.getIsHazardous(),
+                                request.getIsRefrigerated(),
+                                request.getIsFragile());
 
-        // Calculate fuel surcharge
-        BigDecimal fuelSurcharge = baseRate.multiply(BigDecimal.valueOf(FreightConstants.FUEL_SURCHARGE))
-                .setScale(2, RoundingMode.HALF_UP);
+                // Calculate fuel surcharge
+                BigDecimal fuelSurcharge = baseRate.multiply(BigDecimal.valueOf(FreightConstants.FUEL_SURCHARGE))
+                                .setScale(2, RoundingMode.HALF_UP);
 
-        // Calculate total freight cost
-        BigDecimal totalFreightCost = baseRate.add(weightSurcharge)
-                .add(specialHandlingSurcharge)
-                .add(fuelSurcharge)
-                .setScale(2, RoundingMode.HALF_UP);
+                // Calculate total freight cost
+                BigDecimal totalFreightCost = baseRate.add(weightSurcharge)
+                                .add(specialHandlingSurcharge)
+                                .add(fuelSurcharge)
+                                .setScale(2, RoundingMode.HALF_UP);
 
-        // Calculate estimated transit time
-        int transitDays = FreightMetricsCalculator.calculateTransitDays(request.getTransportMode(), distanceKm);
+                // Calculate estimated transit time
+                int transitDays = FreightMetricsCalculator.calculateTransitDays(request.getTransportMode(), distanceKm);
 
-        // Calculate CO2 emissions
-        BigDecimal co2Emissions = FreightMetricsCalculator.calculateCO2Emissions(request.getTransportMode(),
-                distanceKm,
-                request.getWeightKg());
+                // Calculate CO2 emissions
+                BigDecimal co2Emissions = FreightMetricsCalculator.calculateCO2Emissions(request.getTransportMode(),
+                                distanceKm,
+                                request.getWeightKg());
 
-        // Create response
-        FreightCalculationResponse response = new FreightCalculationResponse();
-        response.setTransportMode(request.getTransportMode());
-        response.setFreightCost(totalFreightCost);
-        response.setCurrency("USD");
-        response.setEstimatedTransitDays(transitDays);
-        response.setDistanceKm(distanceKm);
-        response.setCo2EmissionsKg(co2Emissions);
-        response.setExportCountry(request.getExportIso3());
-        response.setImportCountry(request.getImportIso3());
-        response.setBaseRate(baseRate);
-        response.setWeightSurcharge(weightSurcharge);
-        response.setSpecialHandlingSurcharge(specialHandlingSurcharge);
-        response.setFuelSurcharge(fuelSurcharge);
+                // Create response
+                FreightCalculationResponse response = new FreightCalculationResponse();
+                response.setTransportMode(request.getTransportMode());
+                response.setFreightCost(totalFreightCost);
+                response.setCurrency("USD");
+                response.setEstimatedTransitDays(transitDays);
+                response.setDistanceKm(distanceKm);
+                response.setCo2EmissionsKg(co2Emissions);
+                response.setExportCountry(request.getExportIso3());
+                response.setImportCountry(request.getImportIso3());
+                response.setBaseRate(baseRate);
+                response.setWeightSurcharge(weightSurcharge);
+                response.setSpecialHandlingSurcharge(specialHandlingSurcharge);
+                response.setFuelSurcharge(fuelSurcharge);
 
-        return response;
-    }
+                if (request.getWeightKg() != null) {
+                        response.setWeightKg(
+                                        BigDecimal.valueOf(request.getWeightKg().longValue()).setScale(2,
+                                                        RoundingMode.HALF_UP));
+                }
+                if (request.getVolumeCubicMeters() != null) {
+                        response.setVolumeCubicMeters(
+                                        BigDecimal.valueOf(request.getVolumeCubicMeters().longValue()).setScale(3,
+                                                        RoundingMode.HALF_UP));
+                }
+                response.setIsHazardous(Boolean.TRUE.equals(request.getIsHazardous()));
+                response.setIsRefrigerated(Boolean.TRUE.equals(request.getIsRefrigerated()));
+                response.setIsFragile(Boolean.TRUE.equals(request.getIsFragile()));
+
+                return response;
+        }
 }

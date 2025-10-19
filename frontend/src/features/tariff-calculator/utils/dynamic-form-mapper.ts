@@ -3,7 +3,7 @@ import { ProductInfoForm, ShippingInfoForm } from '@/features/tariff-calculator/
 
 export interface DynamicTariffForm {
     importCountry: string
-    exportCountry: string
+    exportCountry?: string
     htsCode: string
     customsValue: string
     quantity?: string
@@ -44,7 +44,9 @@ export function mapDynamicFormToSchemas(data: DynamicTariffForm): {
         weightUnit: 'kg', // This would come from HTS metadata in real implementation
         quantity: resolvedQuantity,
         quantityUnit: 'pieces', // This would come from HTS metadata
-        originCountry: data.exportCountry,
+        originCountry: data.exportCountry && data.exportCountry.trim().length > 0
+            ? data.exportCountry
+            : data.importCountry,
         destinationCountry: data.importCountry
     }
 
