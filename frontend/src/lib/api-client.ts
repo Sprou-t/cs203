@@ -125,6 +125,25 @@ export interface InsuranceInfoResponse {
     currency: string;
 }
 
+export interface RiskAssessRequest {
+    importIso3: string;
+    exportIso3: string;
+    htsCode: string;
+    customsValue: number;
+    transportMode: "air" | "sea" | "land";
+    currency?: string;
+    isHazardous?: boolean;
+    isRefrigerated?: boolean;
+    isFragile?: boolean;
+}
+
+export interface RiskAssessResponse {
+    riskIndex: number;
+    riskLevel: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
+    riskFactors: string[];
+    recommendation: string;
+}
+
 export interface HtsSuggestionRequest {
     productName: string;
     productDescription?: string;
@@ -446,6 +465,17 @@ export async function getShippingInfo(
     });
 }
 
+export async function assessRisk(data: RiskAssessRequest, options?: RequestOptions): Promise<RiskAssessResponse> {
+    return http<RiskAssessResponse>("/api/v1/risk/assess", {
+        method: "POST",
+        body: JSON.stringify(data),
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        // Custom option consumed by http() to attach Authorization header
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
 export async function getInsuranceInfo(
     data: InsuranceInfoRequest,
     options?: RequestOptions
@@ -683,6 +713,7 @@ export const api = {
     getShippingInfo,
     getCustoms,
     getInsuranceInfo,
+    assessRisk,
     // Tariff Measure CRUD operations
     getTariffMeasures,
     getTariffMeasureById,

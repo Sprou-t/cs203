@@ -185,6 +185,13 @@ export default function IntegratedCalculatorPage() {
         // Non-blocking
       }
 
+      // Risk
+      const riskPayload = insurancePayload; // Reuse insurance payload for risk assessment
+      console.log("Risk Assessment:", riskPayload);
+      const riskResp = await authorizedApi.assessRisk(riskPayload);
+      console.log("Risk Assessment:", riskResp);
+
+
       setCurrentStep(3);
     } catch (e: any) {
       const message = e?.message || "Failed to calculate tariff";

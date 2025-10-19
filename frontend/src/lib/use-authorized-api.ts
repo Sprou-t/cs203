@@ -25,6 +25,8 @@ import {
     UpdateTariffMeasureRequest,
     Agreement,
     HtsCode,
+    RiskAssessRequest,
+    RiskAssessResponse,
 } from '@/lib/api-client'
 
 function withToken<T>(token: string | null, options?: RequestOptions) {
@@ -69,6 +71,18 @@ export function useAuthorizedApi() {
     ): Promise<ShippingInfoResponse> =>
       callWithToken((token) =>
         api.getShippingInfo(data, withToken(token, options))
+      ),
+    [callWithToken]
+  );
+
+  // TO UPDATE
+  const assessRisk = useCallback(
+    async (
+      data: RiskAssessRequest,
+      options?: RequestOptions
+    ): Promise<RiskAssessResponse> =>
+      callWithToken((token) =>
+        api.assessRisk(data, withToken(token, options))
       ),
     [callWithToken]
   );
@@ -288,5 +302,6 @@ export function useAuthorizedApi() {
     // New methods
     lookupHtsCode,
     fetchAgreementsBetweenCountries,
+    assessRisk,
   };
 }
