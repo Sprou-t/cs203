@@ -42,7 +42,14 @@ export function mapFormsToCalculateTariffRequest(
     quantity,
   }
 
-  // quantity2 is optional and depends on HTS/rate types; leave undefined for now
+  // Include quantity2 if provided (required by rate types 2, 3, 5, 6)
+  if (product.quantity2 && product.quantity2.trim() !== '') {
+    const quantity2 = toNumberOrThrow(product.quantity2, 'quantity2')
+    if (quantity2 > 0) {
+      request.quantity2 = quantity2
+    }
+  }
+
   // agreementName and rateTypeCode can be optionally set by the UI later
   return request
 }

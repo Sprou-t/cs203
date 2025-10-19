@@ -55,6 +55,22 @@ public class FreightCalculationService {
                                 exportCoordinates.get().getLatitude(), exportCoordinates.get().getLongitude(),
                                 importCoordinates.get().getLatitude(), importCoordinates.get().getLongitude());
 
+                return buildResponse(request, distanceKm);
+        }
+
+        /**
+         * Calculate freight using a pre-computed distance. Useful when caller already
+         * has coordinates but wants the same surcharge logic.
+         */
+        public FreightCalculationResponse calculateFreightForDistance(
+                        FreightCalculationRequest request,
+                        double distanceKm) {
+                return buildResponse(request, distanceKm);
+        }
+
+        private FreightCalculationResponse buildResponse(
+                        FreightCalculationRequest request,
+                        double distanceKm) {
                 // Calculate base rate based on transport mode and distance
                 BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(request.getTransportMode(), distanceKm);
 
@@ -87,7 +103,6 @@ public class FreightCalculationService {
                                 distanceKm,
                                 request.getWeightKg());
 
-                // Create response
                 FreightCalculationResponse response = new FreightCalculationResponse();
                 response.setTransportMode(request.getTransportMode());
                 response.setFreightCost(totalFreightCost);
@@ -103,14 +118,10 @@ public class FreightCalculationService {
                 response.setFuelSurcharge(fuelSurcharge);
 
                 if (request.getWeightKg() != null) {
-                        response.setWeightKg(
-                                        BigDecimal.valueOf(request.getWeightKg().longValue()).setScale(2,
-                                                        RoundingMode.HALF_UP));
+                        response.setWeightKg(request.getWeightKg().setScale(2, RoundingMode.HALF_UP));
                 }
                 if (request.getVolumeCubicMeters() != null) {
-                        response.setVolumeCubicMeters(
-                                        BigDecimal.valueOf(request.getVolumeCubicMeters().longValue()).setScale(3,
-                                                        RoundingMode.HALF_UP));
+                        response.setVolumeCubicMeters(request.getVolumeCubicMeters().setScale(3, RoundingMode.HALF_UP));
                 }
                 response.setIsHazardous(Boolean.TRUE.equals(request.getIsHazardous()));
                 response.setIsRefrigerated(Boolean.TRUE.equals(request.getIsRefrigerated()));

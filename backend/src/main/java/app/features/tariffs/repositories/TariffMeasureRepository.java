@@ -71,6 +71,15 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     List<TariffMeasure> findByHtsCode_HtsCode(String htsCode);
 
     @Query("SELECT tm FROM TariffMeasure tm " +
+           "JOIN tm.agreement a " +
+           "JOIN a.importCountry ic " +
+           "WHERE tm.htsCode.htsCode = :htsCode " +
+           "AND ic.iso3 = :importIso3")
+    List<TariffMeasure> findByHtsCodeAndImportCountry(
+            @Param("htsCode") String htsCode,
+            @Param("importIso3") String importIso3);
+
+    @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
            "JOIN tm.agreement a " +
            "JOIN a.importCountry ic " +

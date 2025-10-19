@@ -32,6 +32,11 @@ export const productInfoSchema = z.object({
     .regex(/^\s*-?(\d{1,3}(,\d{3})*|\d+)(\.\d+)?\s*$/,
       'Enter a valid number (e.g., 100 or 1,000.00)'),
   quantityUnit: z.string().min(1, 'Quantity unit is required'),
+  // Optional secondary quantity for tariff rate types that require it (e.g., rate type 2, 3, 5, 6)
+  quantity2: z.string()
+    .regex(/^\s*-?(\d{1,3}(,\d{3})*|\d+)(\.\d+)?\s*$/,
+      'Enter a valid number (e.g., 100 or 1,000.00)')
+    .optional(),
 })
 
 export const shippingInfoSchema = z.object({

@@ -80,6 +80,8 @@ interface ScenarioPlannerProps {
 	submitting?: boolean;
 	onSubmit: (submission: ScenarioPlannerSubmission) => void | Promise<void>;
 	formId?: string;
+	onDiscover?: (submission: ScenarioPlannerSubmission) => void | Promise<void>;
+	discovering?: boolean;
 }
 
 const shippingMethods: Array<{
@@ -123,6 +125,8 @@ export function ScenarioPlanner({
 	submitting = false,
 	onSubmit,
 	formId,
+	onDiscover,
+	discovering = false,
 }: ScenarioPlannerProps) {
 	const {
 		control,
@@ -205,19 +209,26 @@ export function ScenarioPlanner({
 		remove(index);
 	};
 
-	const onFormSubmit = (values: ScenarioPlannerFormValues) => {
-		const sanitized: ScenarioPlannerSubmission = {
-			shared: values.shared,
-			scenarios: values.scenarios.map((scenario, index) => ({
-				...scenario,
-				name:
-					scenario.name.trim().length > 0
-						? scenario.name.trim()
-						: `Scenario ${index + 1}`,
-				exportCountry: scenario.exportCountry.trim().toUpperCase(),
-			})),
-		};
-		onSubmit(sanitized);
+	const buildSubmission = (values: ScenarioPlannerFormValues): ScenarioPlannerSubmission => ({
+		shared: values.shared,
+		scenarios: values.scenarios.map((scenario, index) => ({
+			...scenario,
+			name:
+				scenario.name.trim().length > 0
+					? scenario.name.trim()
+					: `Scenario ${index + 1}`,
+			exportCountry: scenario.exportCountry.trim().toUpperCase(),
+		})),
+	});
+
+	const handleFormSubmit = (values: ScenarioPlannerFormValues) => {
+		onSubmit(buildSubmission(values));
+	};
+
+	const handleDiscoverSubmit = () => {
+		if (!onDiscover) return;
+		const values = getValues();
+		onDiscover(buildSubmission(values));
 	};
 
 	const sharedErrors = errors.shared as
@@ -252,11 +263,25 @@ export function ScenarioPlanner({
 						</p>
 					</div>
 				</div>
+				{onDiscover ? (
+					<button
+						type="button"
+						onClick={handleDiscoverSubmit}
+						disabled={discovering || submitting}
+						className={`px-4 py-3 text-sm font-medium rounded-lg border transition-all duration-300 flex items-center gap-2 ${
+							isDark
+								? "bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-500"
+								: "bg-emerald-500 text-white border-emerald-400 hover:bg-emerald-600"
+						} ${(discovering || submitting) ? "opacity-60 cursor-not-allowed" : ""}`}
+					>
+						Discover Cheapest Route
+					</button>
+				) : null}
 			</div>
 
 			<form
 				id={formId}
-				onSubmit={handleSubmit(onFormSubmit)}
+				onSubmit={handleSubmit(handleFormSubmit)}
 				className="space-y-8"
 			>
 				<section>
@@ -424,21 +449,19 @@ export function ScenarioPlanner({
 						>
 							{fields.length > 1 ? "Scenario Variations" : "Scenario Setup"}
 						</h3>
-						{
-							<button
-								type="button"
-								onClick={handleAddScenario}
-								disabled={submitting}
-								className={`px-4 py-3 text-sm font-medium rounded-lg border transition-all duration-300 flex items-center gap-2 ${
-									isDark
-										? "bg-gray-700 text-gray-100 border-gray-600 hover:bg-gray-600"
-										: "bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200"
-								} ${submitting ? "opacity-60 cursor-not-allowed" : ""}`}
-							>
-								<Plus className="w-4 h-4" />
-								Add Scenario
-							</button>
-						}
+		<button
+			type="button"
+			onClick={handleAddScenario}
+			disabled={submitting || discovering}
+			className={`px-4 py-3 text-sm font-medium rounded-lg border transition-all duration-300 flex items-center gap-2 ${
+				isDark
+					? "bg-gray-700 text-gray-100 border-gray-600 hover:bg-gray-600"
+					: "bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200"
+			} ${(submitting || discovering) ? "opacity-60 cursor-not-allowed" : ""}`}
+		>
+			<Plus className="w-4 h-4" />
+			Add Scenario
+		</button>
 					</div>
 
 					<div className="space-y-4">
@@ -464,19 +487,19 @@ export function ScenarioPlanner({
 											</p>
 										</div>
 
-										{fields.length > 1 ? (
-											<button
-												type="button"
-												onClick={() => handleRemoveScenario(index)}
-												disabled={fields.length <= 1}
-												className={`flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-lg border transition-all ${
-													fields.length <= 1
-														? "opacity-50 cursor-not-allowed"
-														: isDark
-															? "border-gray-600 text-gray-300 hover:bg-gray-700"
-															: "border-gray-300 text-gray-600 hover:bg-gray-100"
-												}`}
-											>
+							{fields.length > 1 ? (
+								<button
+									type="button"
+									onClick={() => handleRemoveScenario(index)}
+									disabled={fields.length <= 1 || submitting || discovering}
+									className={`flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-lg border transition-all ${
+										fields.length <= 1 || submitting || discovering
+											? "opacity-50 cursor-not-allowed"
+										: isDark
+											? "border-gray-600 text-gray-300 hover:bg-gray-700"
+											: "border-gray-300 text-gray-600 hover:bg-gray-100"
+									}`}
+								>
 												<Trash2 className="w-3.5 h-3.5" />
 												Remove
 											</button>

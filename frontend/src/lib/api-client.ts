@@ -49,14 +49,14 @@ export interface ShippingInfoRequest {
 }
 
 export interface ShippingInfoResponse {
-    transportMode: "string";
+    transportMode: string;
     freightCost: number;
-    currency: "string";
+    currency: string;
     estimatedTransitDays: number;
     distanceKm: number;
     co2EmissionsKg: number;
-    exportIso3: "string";
-    importIso3: "string";
+    exportIso3: string;
+    importIso3: string;
     baseRate: number;
     weightSurcharge: number;
     specialHandlingSurcharge: number;
@@ -83,6 +83,51 @@ export interface InsuranceInfoResponse {
     insuranceRate: number;
     insuranceCost: number;
     currency: string;
+}
+
+export interface DiscoveryScenarioResult {
+    exportIso3: string;
+    transportMode: string;
+    totalLandedCost: number;
+    goodsValue: number;
+    totalDuty: number;
+    customsFees: number;
+    freightCost: number;
+    insuranceCost: number;
+    distanceKm: number;
+    bestOption: boolean;
+    heuristicScore?: number;
+    tariff: CalculateTariffResponse;
+    customs: CalculateCustomsResponse;
+    freight: ShippingInfoResponse;
+    insurance: InsuranceInfoResponse;
+}
+
+export interface CheapestRouteDiscoveryRequest {
+    importIso3: string;
+    htsCode: string;
+    customsValue: number;
+    quantity?: number;
+    quantity2?: number;
+    weightKg?: number;
+    volumeCubicMeters?: number;
+    isHazardous?: boolean;
+    isRefrigerated?: boolean;
+    isFragile?: boolean;
+    shippingModes?: string[];
+    excludedExportCountries?: string[];
+    maxEvaluations?: number;
+}
+
+export interface CheapestRouteDiscoveryResponse {
+    importIso3: string;
+    htsCode: string;
+    customsValue: number;
+    quantity?: number;
+    quantity2?: number;
+    evaluatedScenarios: number;
+    truncated: boolean;
+    scenarios: DiscoveryScenarioResult[];
 }
 
 export interface HtsSuggestionRequest {
@@ -420,6 +465,19 @@ export async function getInsuranceInfo(
     });
 }
 
+export async function discoverCheapestRoute(
+    data: CheapestRouteDiscoveryRequest,
+    options?: RequestOptions
+): Promise<CheapestRouteDiscoveryResponse> {
+    return http<CheapestRouteDiscoveryResponse>("/api/v1/discovery/cheapest-route", {
+        method: "POST",
+        body: JSON.stringify(data),
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
 export async function suggestHtsCodes(
     data: HtsSuggestionRequest,
     options?: RequestOptions,
@@ -656,4 +714,5 @@ export const api = {
     getAgreementsBetweenCountries,
     // HTS code operations
     lookupHtsCode,
+    discoverCheapestRoute,
 };
