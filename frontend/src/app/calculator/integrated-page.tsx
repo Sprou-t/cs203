@@ -3,23 +3,18 @@
 import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { DynamicTariffForm } from "@/features/tariff-calculator/components/dynamic-tariff-form";
 import { ShippingInfoFormComponent } from "@/features/tariff-calculator/components/shipping-info-form";
 import { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
 import {
 	CheckCircle,
-	ArrowRight,
 	Calculator,
 	Truck,
 	FileText,
 	Landmark,
-	Save,
-	History,
 	Ship,
 	Shield,
 	Scale,
-	Info,
 } from "lucide-react";
 import {
 	CalculateCustomsResponse,
@@ -38,11 +33,15 @@ import {
 	type DynamicTariffForm as DynamicFormData,
 } from "@/features/tariff-calculator/utils/dynamic-form-mapper";
 import { useAuthorizedApi } from "@/lib/use-authorized-api";
-import { NumberTicker } from "@/components/ui/number-ticker";
+import type { CostBreakdownItem } from "@/features/tariff-calculator/components/cost-breakdown";
+import { PageHeader } from "./_components/page-header";
 import {
-	CostBreakdown,
-	type CostBreakdownItem,
-} from "@/features/tariff-calculator/components/cost-breakdown";
+	ProgressSteps,
+	type ProgressStep,
+} from "./_components/progress-steps";
+import { StatusPanel } from "./_components/status-panel";
+import { ProductSummaryCard } from "./_components/product-summary-card";
+import { ResultPanel } from "./_components/result-panel";
 
 // Money formatter
 const formatMoney = (n: number | string | null | undefined) => {
@@ -329,6 +328,10 @@ export default function IntegratedCalculatorPage() {
 		toNumber(tariffResult?.specificPortion) === 0 &&
 		otherDutiesTotal === 0 &&
 		toNumber(tariffResult?.totalDuty) === 0;
+	const tradeRouteLabel =
+		dynamicFormData && dynamicFormData.exportCountry && dynamicFormData.importCountry
+			? `${dynamicFormData.exportCountry} → ${dynamicFormData.importCountry}`
+			: "this route";
 
 	const handleSaveCalculation = () => {
 		if (!isResultReady() || !dynamicFormData) return;
@@ -336,7 +339,7 @@ export default function IntegratedCalculatorPage() {
 		const calculationToSave = {
 			id: new Date().toISOString(),
 			productName: dynamicFormData.productName,
-			tradeRoute: `${dynamicFormData.exportCountry} → ${dynamicFormData.importCountry}`,
+			tradeRoute: tradeRouteLabel,
 			totalDuty: grandTotal,
 			breakdown: {
 				customsValue: goodsValue,
@@ -374,21 +377,24 @@ export default function IntegratedCalculatorPage() {
 			number: 1,
 			title: "Product Classification",
 			completed: dynamicFormData !== null,
+			description: "HTS code, countries, value, quantities",
 			icon: Calculator,
 		},
 		{
 			number: 2,
 			title: "Shipping Terms",
 			completed: shippingData !== null,
+			description: "Shipping method, incoterms",
 			icon: Truck,
 		},
 		{
 			number: 3,
 			title: "Duty Calculation",
 			completed: !!isResultReady(),
+			description: "Import duty & fee breakdown",
 			icon: CheckCircle,
 		},
-	];
+	] satisfies ProgressStep[];
 
 	const breakdownItems = useMemo<CostBreakdownItem[]>(() => {
 		if (!tariffResult || !customsResult || !shippingResult) {
@@ -746,6 +752,7 @@ export default function IntegratedCalculatorPage() {
 		shippingData,
 	]);
 
+
 	if (!isLoaded) {
 		return (
 			<div
@@ -778,92 +785,17 @@ export default function IntegratedCalculatorPage() {
 			/>
 
 			<div className="container px-4 py-8 mx-auto max-w-6xl relative z-10">
-				{/* Header */}
-				<div className="flex justify-between items-center mb-8">
-					<div className="text-left">
-						<h1 className="mb-2 text-4xl font-bold text-cyan-500">
-							Smart Tariff Calculator
-						</h1>
-						<p
-							className={`text-lg max-w-2xl ${
-								isDark ? "text-gray-400" : "text-gray-500"
-							}`}
-						>
-							Calculate import duties and fees for your international shipments
-							with precision.
-						</p>
-					</div>
-					<Link
-						href="/calculator/history"
-						className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
-							isDark
-								? "bg-gray-700 hover:bg-gray-600"
-								: "bg-gray-200 hover:bg-gray-300"
-						}`}
-					>
-						<History className="w-4 h-4" />
-						View History
-					</Link>
-				</div>
+				<PageHeader
+					isDark={isDark}
+					title="Smart Tariff Calculator"
+					subtitle="Calculate import duties and fees for your international shipments with precision."
+				/>
 
-				{/* Progress Steps */}
-				<div className="mb-8">
-					<div className="flex items-center justify-center gap-4 flex-wrap">
-						{steps.map((step, index) => (
-							<div key={step.number} className="flex items-center gap-4">
-								<div className="flex items-center gap-3">
-									<div
-										className={`w-12 h-12 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ${
-											step.completed
-												? "bg-emerald-500 text-white"
-												: currentStep === step.number
-													? "bg-cyan-500 text-white"
-													: isDark
-														? "bg-gray-600 text-gray-400"
-														: "bg-gray-200 text-gray-500"
-										}`}
-									>
-										{step.completed ? (
-											<CheckCircle className="w-6 h-6" />
-										) : (
-											<step.icon className="w-6 h-6" />
-										)}
-									</div>
-									<div className="text-left">
-										<div
-											className={`text-sm font-semibold ${
-												step.completed || currentStep === step.number
-													? "text-cyan-500"
-													: isDark
-														? "text-gray-400"
-														: "text-gray-500"
-											}`}
-										>
-											{step.title}
-										</div>
-										<div
-											className={`text-xs mt-0.5 ${
-												isDark ? "text-gray-500" : "text-gray-400"
-											}`}
-										>
-											{step.number === 1 &&
-												"HTS code, countries, value, quantities"}
-											{step.number === 2 && "Shipping method, incoterms"}
-											{step.number === 3 && "Import duty & fee breakdown"}
-										</div>
-									</div>
-								</div>
-								{index < steps.length - 1 && (
-									<ArrowRight
-										className={`w-5 h-5 flex-shrink-0 ${
-											isDark ? "text-gray-600" : "text-gray-300"
-										}`}
-									/>
-								)}
-							</div>
-						))}
-					</div>
-				</div>
+				<ProgressSteps
+					isDark={isDark}
+					currentStep={currentStep}
+					steps={steps}
+				/>
 
 				{/* Form Content */}
 				<div>
@@ -882,311 +814,36 @@ export default function IntegratedCalculatorPage() {
 					)}
 				</div>
 
-				{/* Loading / Error */}
-				{(loading || error || fieldErrors) && (
-					<div
-						className={`p-4 mt-6 rounded-xl border shadow-sm ${
-							isDark
-								? "bg-gray-800 border-gray-600"
-								: "bg-white border-gray-200"
-						}`}
-					>
-						{loading && (
-							<div
-								className={`flex items-center gap-3 ${
-									isDark ? "text-white" : "text-gray-900"
-								}`}
-							>
-								<div className="w-5 h-5 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-								Calculating tariff with optimal duty selection...
-							</div>
-						)}
-						{error && (
-							<div className="flex items-center gap-2 text-red-500">
-								<span className="text-xl">⚠️</span>
-								{error}
-							</div>
-						)}
-						{fieldErrors && (
-							<div className="mt-2">
-								<div
-									className={`font-semibold ${
-										isDark ? "text-red-300" : "text-red-700"
-									}`}
-								>
-									Validation errors:
-								</div>
-								<ul
-									className={`mt-2 pl-4 ${
-										isDark ? "text-red-300" : "text-red-700"
-									}`}
-								>
-									{Object.entries(fieldErrors).map(([field, msg]) => (
-										<li key={field} className="mb-1">
-											<strong>{field}</strong>: {msg}
-										</li>
-									))}
-								</ul>
-							</div>
-						)}
-					</div>
-				)}
+				<StatusPanel
+					isDark={isDark}
+					loading={loading}
+					error={error}
+					fieldErrors={fieldErrors}
+				/>
 
-				{/* Product Summary */}
 				{dynamicFormData && currentStep >= 2 && (
-					<div
-						className={`p-6 mt-6 border rounded-xl ${
-							isDark
-								? "bg-gray-800 border-gray-700"
-								: "bg-white border-gray-200"
-						}`}
-					>
-						<h3
-							className={`text-lg font-semibold mb-4 flex items-center gap-2 ${
-								isDark ? "text-white" : "text-gray-900"
-							}`}
-						>
-							<Calculator className="w-5 h-5 text-cyan-500" />
-							Product Summary
-						</h3>
-						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 text-sm">
-							<div>
-								<span
-									className={`font-medium ${
-										isDark ? "text-gray-400" : "text-gray-500"
-									}`}
-								>
-									Product:
-								</span>
-								<div
-									className={`font-semibold ${
-										isDark ? "text-white" : "text-gray-900"
-									}`}
-								>
-									{dynamicFormData.productName || "Not specified"}
-								</div>
-							</div>
-							<div>
-								<span
-									className={`font-medium ${
-										isDark ? "text-gray-400" : "text-gray-500"
-									}`}
-								>
-									Trade Route:
-								</span>
-								<div
-									className={`font-semibold ${
-										isDark ? "text-white" : "text-gray-900"
-									}`}
-								>
-									{dynamicFormData.exportCountry} →{" "}
-									{dynamicFormData.importCountry}
-								</div>
-							</div>
-							<div>
-								<span
-									className={`font-medium ${
-										isDark ? "text-gray-400" : "text-gray-500"
-									}`}
-								>
-									HTS Code:
-								</span>
-								<div
-									className={`font-semibold ${
-										isDark ? "text-white" : "text-gray-900"
-									}`}
-								>
-									{dynamicFormData.htsCode}
-								</div>
-							</div>
-							<div>
-								<span
-									className={`font-medium ${
-										isDark ? "text-gray-400" : "text-gray-500"
-									}`}
-								>
-									Customs Value:
-								</span>
-								<div
-									className={`font-semibold ${
-										isDark ? "text-white" : "text-gray-900"
-									}`}
-								>
-									{formatMoney(dynamicFormData.customsValue)}
-								</div>
-							</div>
-							{dynamicFormData.quantity && (
-								<div>
-									<span
-										className={`font-medium ${
-											isDark ? "text-gray-400" : "text-gray-500"
-										}`}
-									>
-										Quantity:
-									</span>
-									<div
-										className={`font-semibold ${
-											isDark ? "text-white" : "text-gray-900"
-										}`}
-									>
-										{dynamicFormData.quantity}{" "}
-										{dynamicFormData.quantity2
-											? `+ ${dynamicFormData.quantity2}`
-											: ""}
-									</div>
-								</div>
-							)}
-						</div>
-					</div>
+					<ProductSummaryCard
+						isDark={isDark}
+						data={dynamicFormData}
+						formatMoney={formatMoney}
+					/>
 				)}
 
-				{/* REDESIGNED Result Page */}
-				{isResultReady() && currentStep === 3 && (
-					<div
-						className={`p-8 mt-8 border rounded-2xl shadow-lg transition-all duration-500 ${
-							isDark
-								? "bg-gray-800 border-gray-700"
-								: "bg-white border-gray-200"
-						}`}
-					>
-						{/* Header */}
-						<div className="flex justify-between items-start mb-8">
-							<div>
-								<h3
-									className={`text-3xl font-bold flex items-center gap-3 ${
-										isDark ? "text-white" : "text-gray-900"
-									}`}
-								>
-									<CheckCircle className="w-8 h-8 text-emerald-500" />
-									Calculation Complete
-								</h3>
-								<p
-									className={`mt-2 text-base ${
-										isDark ? "text-gray-400" : "text-gray-500"
-									}`}
-								>
-									Here's your comprehensive import cost breakdown
-								</p>
-							</div>
-						</div>
-
-						{isDutyFree && (
-							<div
-								className={`mb-6 flex items-start gap-3 rounded-xl border px-4 py-3 ${
-									isDark
-										? "border-emerald-500/40 bg-emerald-500/10"
-										: "border-emerald-200 bg-emerald-50"
-								}`}
-							>
-								<Info
-									className={`mt-0.5 h-5 w-5 ${
-										isDark ? "text-emerald-300" : "text-emerald-600"
-									}`}
-								/>
-								<div className="text-sm leading-relaxed">
-									<p
-										className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
-									>
-										No import duty applies on HTS {tariffResult?.htsCode} for
-										this Canada → USA route.
-									</p>
-									<p
-										className={isDark ? "text-emerald-200" : "text-emerald-700"}
-									>
-										Only customs fees (e.g. MPF/HMF) and logistics costs impact
-										the total landing cost.
-									</p>
-								</div>
-							</div>
-						)}
-
-						{/* Split Layout: Total on Left, Breakdown on Right */}
-						<div className="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-8">
-							{/* LEFT: Total Result (2 columns) */}
-							<div className="lg:col-span-2">
-								<div
-									className={`p-8 rounded-2xl text-center h-full flex flex-col justify-center ${
-										isDark
-											? "bg-gradient-to-br from-emerald-900/20 to-cyan-900/20 border border-emerald-700/30"
-											: "bg-gradient-to-br from-emerald-50 to-cyan-50 border border-emerald-200"
-									}`}
-								>
-									<p
-										className={`text-lg font-medium mb-3 ${
-											isDark ? "text-emerald-300" : "text-emerald-600"
-										}`}
-									>
-										Total Landing Cost
-									</p>
-									<div
-										className={`flex items-center justify-center font-bold ${
-											isDark ? "text-white" : "text-gray-900"
-										}`}
-									>
-										<span className="text-3xl mr-2">$</span>
-										<NumberTicker
-											value={grandTotal}
-											decimalPlaces={2}
-											className="text-5xl md:text-6xl"
-											style={{ color: isDark ? "#ffffff" : "#111827" }}
-										/>
-									</div>
-									<p
-										className={`text-sm mt-3 ${
-											isDark ? "text-gray-400" : "text-gray-500"
-										}`}
-									>
-										All duties, fees, and logistics included
-									</p>
-								</div>
-							</div>
-
-							{/* RIGHT: Cost Breakdown */}
-							<div className="lg:col-span-3">
-								<CostBreakdown
-									items={breakdownItems}
-									openValues={expandedCostIds}
-									onOpenChange={setExpandedCostIds}
-								/>
-							</div>
-						</div>
-
-						{/* Action Buttons */}
-						<div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-6 border-t border-dashed">
-							<button
-								onClick={handleSaveCalculation}
-								disabled={isSaved}
-								className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-all duration-200 ${
-									isSaved
-										? isDark
-											? "bg-emerald-600 text-white"
-											: "bg-emerald-500 text-white"
-										: isDark
-											? "bg-gray-600 hover:bg-gray-500 text-white"
-											: "bg-gray-700 hover:bg-gray-800 text-white"
-								} disabled:opacity-70 disabled:cursor-not-allowed`}
-							>
-								<Save className="w-4 h-4" />
-								{isSaved ? "Saved!" : "Save Calculation"}
-							</button>
-							<button
-								onClick={handleRestart}
-								className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-colors ${
-									isDark
-										? "bg-cyan-600 hover:bg-cyan-700 text-white"
-										: "bg-cyan-500 hover:bg-cyan-600 text-white"
-								}`}
-							>
-								<History className="w-4 h-4" />
-								Start New Calculation
-							</button>
-						</div>
-						{saveMessage && (
-							<p className="text-center text-sm text-emerald-500 mt-4">
-								{saveMessage}
-							</p>
-						)}
-					</div>
+				{isResultReady() && currentStep === 3 && tariffResult && (
+					<ResultPanel
+						isDark={isDark}
+						isDutyFree={isDutyFree}
+						tradeRouteLabel={tradeRouteLabel}
+						tariffResult={tariffResult}
+						grandTotal={grandTotal}
+						breakdownItems={breakdownItems}
+						expandedCostIds={expandedCostIds}
+						onExpandedChange={setExpandedCostIds}
+						isSaved={isSaved}
+						saveMessage={saveMessage}
+						onSave={handleSaveCalculation}
+						onRestart={handleRestart}
+					/>
 				)}
 			</div>
 		</div>
