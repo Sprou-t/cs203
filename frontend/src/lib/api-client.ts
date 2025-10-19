@@ -124,6 +124,8 @@ export interface InsuranceInfoResponse {
     insuranceRate: number;
     insuranceCost: number;
     insuredValue: number;
+    riskFactors: string[];
+    recommendation: string;
     currency: string;
 }
 

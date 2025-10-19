@@ -68,6 +68,8 @@ public class InsuranceCalculationServiceTest {
         RiskAssessResponse mediumRiskResponse = new RiskAssessResponse();
         mediumRiskResponse.setRiskClass("Medium Risk");
         mediumRiskResponse.setRiskIndex(50);
+        mediumRiskResponse.setRiskFactors(new String[] { "TRANS_AIR", "VAL_MEDIUM_VALUE" });
+        mediumRiskResponse.setRecommendation("Standard insurance recommended.");
         when(riskAsessService.assessRisk(any(RiskAssessRequest.class))).thenReturn(mediumRiskResponse);
 
         InsuranceCalculationRequest request = createBaseRequest();
@@ -89,6 +91,13 @@ public class InsuranceCalculationServiceTest {
 
         // Insurance cost calculation verification
         assertThat(response.getInsuranceCost()).isGreaterThan(BigDecimal.ZERO);
+        
+        // Verify the new fields are correctly passed through from risk assessment
+        assertNotNull(response.getRiskFactors(), "Risk factors should not be null");
+        assertEquals(2, response.getRiskFactors().length, "Expected 2 risk factors");
+        assertEquals("TRANS_AIR", response.getRiskFactors()[0], "First risk factor should be TRANS_AIR");
+        assertEquals("VAL_MEDIUM_VALUE", response.getRiskFactors()[1], "Second risk factor should be VAL_MEDIUM_VALUE");
+        assertEquals("Standard insurance recommended.", response.getRecommendation(), "Recommendation should match");
     }
 
     @Test
@@ -98,26 +107,36 @@ public class InsuranceCalculationServiceTest {
         RiskAssessResponse veryLowRiskResponse = new RiskAssessResponse();
         veryLowRiskResponse.setRiskClass("Very Low Risk");
         veryLowRiskResponse.setRiskIndex(10);
+        veryLowRiskResponse.setRiskFactors(new String[] {"VAL_LOW_VALUE"});
+        veryLowRiskResponse.setRecommendation("Basic insurance coverage is adequate.");
 
         // Low risk assessment response
         RiskAssessResponse lowRiskResponse = new RiskAssessResponse();
         lowRiskResponse.setRiskClass("Low Risk");
         lowRiskResponse.setRiskIndex(30);
+        lowRiskResponse.setRiskFactors(new String[] {"VAL_MODERATE_VALUE", "TRANS_LAND"});
+        lowRiskResponse.setRecommendation("Standard insurance recommended.");
 
         // Medium risk assessment response
         RiskAssessResponse mediumRiskResponse = new RiskAssessResponse();
         mediumRiskResponse.setRiskClass("Medium Risk");
         mediumRiskResponse.setRiskIndex(50);
+        mediumRiskResponse.setRiskFactors(new String[] {"VAL_MEDIUM_VALUE", "TRANS_AIR"});
+        mediumRiskResponse.setRecommendation("Enhanced insurance recommended.");
 
         // High risk assessment response
         RiskAssessResponse highRiskResponse = new RiskAssessResponse();
         highRiskResponse.setRiskClass("High Risk");
         highRiskResponse.setRiskIndex(70);
+        highRiskResponse.setRiskFactors(new String[] {"VAL_HIGH_VALUE", "PROD_FRAGILE"});
+        highRiskResponse.setRecommendation("Comprehensive insurance strongly recommended.");
 
         // Very high risk assessment response
         RiskAssessResponse veryHighRiskResponse = new RiskAssessResponse();
         veryHighRiskResponse.setRiskClass("Very High Risk");
         veryHighRiskResponse.setRiskIndex(90);
+        veryHighRiskResponse.setRiskFactors(new String[] {"VAL_VERY_HIGH_VALUE", "PROD_HAZARDOUS", "PROD_FRAGILE"});
+        veryHighRiskResponse.setRecommendation("Premium insurance with special clauses required.");
 
         // Set up mock for textiles (low risk)
         InsuranceCalculationRequest veryLowRiskRequest = createBaseRequest();
@@ -179,6 +198,20 @@ public class InsuranceCalculationServiceTest {
         assertEquals(50, mediumRiskResponse2.getRiskIndex());
         assertEquals(70, highRiskResponse2.getRiskIndex());
         assertEquals(90, veryHighRiskResponse2.getRiskIndex());
+        
+        // Verify risk factors are properly passed through
+        assertEquals(1, veryLowRiskResponse2.getRiskFactors().length);
+        assertEquals(2, lowRiskResponse2.getRiskFactors().length);
+        assertEquals(2, mediumRiskResponse2.getRiskFactors().length);
+        assertEquals(2, highRiskResponse2.getRiskFactors().length);
+        assertEquals(3, veryHighRiskResponse2.getRiskFactors().length);
+        
+        // Verify recommendations are properly passed through
+        assertEquals("Basic insurance coverage is adequate.", veryLowRiskResponse2.getRecommendation());
+        assertEquals("Standard insurance recommended.", lowRiskResponse2.getRecommendation());
+        assertEquals("Enhanced insurance recommended.", mediumRiskResponse2.getRecommendation());
+        assertEquals("Comprehensive insurance strongly recommended.", highRiskResponse2.getRecommendation());
+        assertEquals("Premium insurance with special clauses required.", veryHighRiskResponse2.getRecommendation());
 
         // Verify rates increase with risk
         assertThat(veryLowRiskResponse2.getInsuranceRate()).isLessThan(lowRiskResponse2.getInsuranceRate());
@@ -363,6 +396,71 @@ public class InsuranceCalculationServiceTest {
         // Insurance rate should be presented as a percentage with 2 decimal places
         assertEquals(2, response.getInsuranceRate().scale());
     }
+    
+    @Test
+    @DisplayName("Risk factors and recommendations are properly passed")
+    void testRiskFactorsAndRecommendations() {
+        // Test different combinations of risk factors and recommendations
+        
+        // Very low risk with minimal factors
+        RiskAssessResponse veryLowRiskResponse = new RiskAssessResponse();
+        veryLowRiskResponse.setRiskClass("Very Low Risk");
+        veryLowRiskResponse.setRiskIndex(10);
+        veryLowRiskResponse.setRiskFactors(new String[] { "TRANS_LAND" });
+        veryLowRiskResponse.setRecommendation("Basic insurance sufficient.");
+        
+        // High risk with multiple factors
+        RiskAssessResponse highRiskResponse = new RiskAssessResponse();
+        highRiskResponse.setRiskClass("High Risk");
+        highRiskResponse.setRiskIndex(75);
+        highRiskResponse.setRiskFactors(new String[] { 
+            "PROD_HAZARDOUS", 
+            "TRANS_SEA", 
+            "VAL_HIGH_VALUE",
+            "GEO_HIGH_RISK_REGION"
+        });
+        highRiskResponse.setRecommendation("Comprehensive coverage strongly recommended with additional clauses for hazardous materials.");
+        
+        // Set up the mocks
+        InsuranceCalculationRequest lowRiskRequest = createBaseRequest();
+        lowRiskRequest.setTransportMode("land");
+        lowRiskRequest.setHtsCode("6001"); // Low risk item
+        lowRiskRequest.setCustomsValue(new BigDecimal("1000.00"));
+        
+        InsuranceCalculationRequest highRiskRequest = createBaseRequest();
+        highRiskRequest.setTransportMode("sea");
+        highRiskRequest.setHtsCode("2844"); // Hazardous material
+        highRiskRequest.setIsHazardous(true);
+        highRiskRequest.setCustomsValue(new BigDecimal("50000.00"));
+        
+        // Configure the mocks
+        when(riskAsessService.assessRisk(Mockito.argThat(
+            req -> req != null && "land".equals(req.getTransportMode()) && "6001".equals(req.getHtsCode()))))
+            .thenReturn(veryLowRiskResponse);
+            
+        when(riskAsessService.assessRisk(Mockito.argThat(
+            req -> req != null && "sea".equals(req.getTransportMode()) && "2844".equals(req.getHtsCode()) && req.getIsHazardous())))
+            .thenReturn(highRiskResponse);
+            
+        // Test low risk case
+        InsuranceCalculationResponse lowRiskResponse = service.calculateInsurance(lowRiskRequest);
+        assertNotNull(lowRiskResponse.getRiskFactors(), "Risk factors should not be null for low risk");
+        assertEquals(1, lowRiskResponse.getRiskFactors().length, "Expected 1 risk factor for low risk");
+        assertEquals("TRANS_LAND", lowRiskResponse.getRiskFactors()[0], "Expected TRANS_LAND factor");
+        assertEquals("Basic insurance sufficient.", lowRiskResponse.getRecommendation(), "Expected basic recommendation");
+        
+        // Test high risk case
+        InsuranceCalculationResponse highRiskResponse2 = service.calculateInsurance(highRiskRequest);
+        assertNotNull(highRiskResponse2.getRiskFactors(), "Risk factors should not be null for high risk");
+        assertEquals(4, highRiskResponse2.getRiskFactors().length, "Expected 4 risk factors for high risk");
+        assertEquals("PROD_HAZARDOUS", highRiskResponse2.getRiskFactors()[0], "Expected PROD_HAZARDOUS factor");
+        assertEquals("TRANS_SEA", highRiskResponse2.getRiskFactors()[1], "Expected TRANS_SEA factor");
+        assertEquals("VAL_HIGH_VALUE", highRiskResponse2.getRiskFactors()[2], "Expected VAL_HIGH_VALUE factor");
+        assertEquals("GEO_HIGH_RISK_REGION", highRiskResponse2.getRiskFactors()[3], "Expected GEO_HIGH_RISK_REGION factor");
+        assertEquals("Comprehensive coverage strongly recommended with additional clauses for hazardous materials.", 
+                     highRiskResponse2.getRecommendation(), 
+                     "Expected comprehensive recommendation");
+    }
 
     @Test
     @DisplayName("Risk assessment service integration")
@@ -395,5 +493,12 @@ public class InsuranceCalculationServiceTest {
 
         // Verify that the insurance rate is appropriate for high risk
         assertThat(response.getInsuranceRate()).isGreaterThan(new BigDecimal("0.70")); // High risk is > 0.7%
+        
+        // Verify risk factors and recommendation
+        assertNotNull(response.getRiskFactors());
+        assertEquals(2, response.getRiskFactors().length);
+        assertEquals("PROD_HAZARDOUS", response.getRiskFactors()[0]);
+        assertEquals("GEO_HIGH_RISK_REGION", response.getRiskFactors()[1]);
+        assertEquals("Enhanced insurance recommended.", response.getRecommendation());
     }
 }

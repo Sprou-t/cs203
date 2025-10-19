@@ -88,6 +88,8 @@ public class InsuranceCalculationService {
         response.setInsuranceRate(rate.multiply(BigDecimal.valueOf(100)).setScale(2, RoundingMode.HALF_UP)); 
         response.setInsuranceCost(insuranceCost);
         response.setInsuredValue(insuranceCost.add(buffer));
+        response.setRiskFactors(riskResponse.getRiskFactors());
+        response.setRecommendation(riskResponse.getRecommendation());
         response.setCurrency(request.getCurrency() == null ? "USD" : request.getCurrency()); // Use requested currency or default to USD
 
         return response;

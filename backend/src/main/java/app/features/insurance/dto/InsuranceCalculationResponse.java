@@ -15,6 +15,8 @@ public class InsuranceCalculationResponse {
     private BigDecimal insuranceRate; // As a percentage (e.g., 0.25%)
     private BigDecimal insuranceCost;
     private BigDecimal insuredValue; // Total insured value (item value + buffer)
+    private String[] riskFactors; // e.g., ["HAZARDOUS_MATERIALS", "HIGH_VALUE"]
+    private String recommendation; // e.g., "Standard insurance recommended"
     private String currency;
 
     // Getters and setters
@@ -65,6 +67,7 @@ public class InsuranceCalculationResponse {
     public BigDecimal getInsuredValue() {
         return insuredValue;
     }
+
     public void setInsuredValue(BigDecimal insuredValue) {
         this.insuredValue = insuredValue;
     }
@@ -80,12 +83,28 @@ public class InsuranceCalculationResponse {
     public void setCurrency(String currency) {
         this.currency = currency;
     }
-    
+
     public Integer getRiskIndex() {
         return riskIndex;
     }
 
     public void setRiskIndex(Integer riskIndex) {
         this.riskIndex = riskIndex;
+    }
+
+    public String[] getRiskFactors() {
+        return riskFactors;
+    }
+
+    public void setRiskFactors(String[] riskFactors) {
+        this.riskFactors = riskFactors;
+    }
+
+    public String getRecommendation() {
+        return recommendation;
+    }
+
+    public void setRecommendation(String recommendation) {
+        this.recommendation = recommendation;
     }
 }
