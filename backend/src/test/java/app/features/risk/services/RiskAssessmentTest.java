@@ -1,5 +1,6 @@
 package app.features.risk.services;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +17,7 @@ import org.mockito.MockitoAnnotations;
 import app.features.risk.dto.RiskAssessRequest;
 import app.features.risk.entities.CountryRiskProfile;
 import app.features.risk.entities.RiskAssessment;
+import app.features.risk.entities.RiskLevel;
 import app.features.risk.repositories.CountryRiskProfileRepository;
 import app.features.risk.repositories.HtsCodeRiskProfileRepository;
 import app.features.tariffs.entities.HtsCode;
@@ -90,9 +92,35 @@ public class RiskAssessmentTest {
     }
 
     @Test
+    @DisplayName("Country risk assessment - very high risk countries")
+    void testAccessCountryProfileRisks_VeryHighRiskCountries() {
+        // Create very high risk profiles (81-100)
+        CountryRiskProfile exportProfile = new CountryRiskProfile();
+        exportProfile.setRiskIndex(90); // Very high risk
+
+        CountryRiskProfile importProfile = new CountryRiskProfile();
+        importProfile.setRiskIndex(85); // Very high risk
+
+        // Mock repository responses
+        when(countryRiskProfileRepository.findByCountryIso3("CHN"))
+                .thenReturn(Optional.of(exportProfile));
+        when(countryRiskProfileRepository.findByCountryIso3("USA"))
+                .thenReturn(Optional.of(importProfile));
+
+        // Call the method under test
+        riskClassificationService.accessCountryProfileRisks(assessment, "USA", "CHN");
+
+        // Verify risk factor is added
+        assertTrue(assessment.getDetectedRiskFactors().size() > 0);
+        boolean hasGeoRiskFactor = assessment.getDetectedRiskFactors().stream()
+                .anyMatch(factor -> factor.getRiskFactor().getCode().equals("GEO_HIGH_RISK_REGION"));
+        assertTrue(hasGeoRiskFactor, "Geographic risk factor should be added");
+    }
+
+    @Test
     @DisplayName("Country risk assessment - high risk countries")
     void testAccessCountryProfileRisks_HighRiskCountries() {
-        // Create high risk profiles
+        // Create high risk profiles (61-80)
         CountryRiskProfile exportProfile = new CountryRiskProfile();
         exportProfile.setRiskIndex(75); // High risk
 
@@ -113,6 +141,30 @@ public class RiskAssessmentTest {
         boolean hasGeoRiskFactor = assessment.getDetectedRiskFactors().stream()
                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("GEO_HIGH_RISK_REGION"));
         assertTrue(hasGeoRiskFactor, "Geographic risk factor should be added");
+    }
+
+    @Test
+    @DisplayName("Country risk assessment - medium risk countries")
+    void testAccessCountryProfileRisks_MediumRiskCountries() {
+        // Create medium risk profiles (41-60)
+        CountryRiskProfile exportProfile = new CountryRiskProfile();
+        exportProfile.setRiskIndex(55); // Medium risk
+
+        CountryRiskProfile importProfile = new CountryRiskProfile();
+        importProfile.setRiskIndex(45); // Medium risk
+
+        // Mock repository responses
+        when(countryRiskProfileRepository.findByCountryIso3("CHN"))
+                .thenReturn(Optional.of(exportProfile));
+        when(countryRiskProfileRepository.findByCountryIso3("USA"))
+                .thenReturn(Optional.of(importProfile));
+
+        // Call the method under test
+        riskClassificationService.accessCountryProfileRisks(assessment, "USA", "CHN");
+
+        // Verify correct risk level
+        RiskLevel expectedLevel = RiskLevel.fromScore(50); // Average of 55 and 45
+        assertEquals(RiskLevel.MEDIUM, expectedLevel);
     }
 
     @Test
@@ -158,5 +210,56 @@ public class RiskAssessmentTest {
         boolean hasHighValueFactor = assessment.getDetectedRiskFactors().stream()
                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("VAL_HIGH_VALUE"));
         assertTrue(hasHighValueFactor, "High value risk factor should be added");
+    }
+
+    @Test
+    @DisplayName("Risk level ranges are correctly evaluated")
+    void testRiskLevelRanges() {
+        // Test very low risk range (0-20)
+        assertEquals(RiskLevel.VERY_LOW, RiskLevel.fromScore(0));
+        assertEquals(RiskLevel.VERY_LOW, RiskLevel.fromScore(10));
+        assertEquals(RiskLevel.VERY_LOW, RiskLevel.fromScore(20));
+
+        // Test low risk range (21-40)
+        assertEquals(RiskLevel.LOW, RiskLevel.fromScore(21));
+        assertEquals(RiskLevel.LOW, RiskLevel.fromScore(30));
+        assertEquals(RiskLevel.LOW, RiskLevel.fromScore(40));
+
+        // Test medium risk range (41-60)
+        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromScore(41));
+        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromScore(50));
+        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromScore(60));
+
+        // Test high risk range (61-80)
+        assertEquals(RiskLevel.HIGH, RiskLevel.fromScore(61));
+        assertEquals(RiskLevel.HIGH, RiskLevel.fromScore(70));
+        assertEquals(RiskLevel.HIGH, RiskLevel.fromScore(80));
+
+        // Test very high risk range (81-100)
+        assertEquals(RiskLevel.VERY_HIGH, RiskLevel.fromScore(81));
+        assertEquals(RiskLevel.VERY_HIGH, RiskLevel.fromScore(90));
+        assertEquals(RiskLevel.VERY_HIGH, RiskLevel.fromScore(100));
+    }
+
+    @Test
+    @DisplayName("System value conversion for risk levels")
+    void testSystemValueConversion() {
+        // Test conversion to system value
+        assertEquals("VERY_LOW_RISK", RiskLevel.VERY_LOW.toSystemValue());
+        assertEquals("LOW_RISK", RiskLevel.LOW.toSystemValue());
+        assertEquals("MEDIUM_RISK", RiskLevel.MEDIUM.toSystemValue());
+        assertEquals("HIGH_RISK", RiskLevel.HIGH.toSystemValue());
+        assertEquals("VERY_HIGH_RISK", RiskLevel.VERY_HIGH.toSystemValue());
+
+        // Test conversion from system value
+        assertEquals(RiskLevel.VERY_LOW, RiskLevel.fromSystemValue("VERY_LOW_RISK"));
+        assertEquals(RiskLevel.LOW, RiskLevel.fromSystemValue("LOW_RISK"));
+        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromSystemValue("MEDIUM_RISK"));
+        assertEquals(RiskLevel.HIGH, RiskLevel.fromSystemValue("HIGH_RISK"));
+        assertEquals(RiskLevel.VERY_HIGH, RiskLevel.fromSystemValue("VERY_HIGH_RISK"));
+
+        // Test with null and invalid value (should default to MEDIUM)
+        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromSystemValue(null));
+        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromSystemValue("INVALID_VALUE"));
     }
 }

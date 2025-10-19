@@ -19,6 +19,7 @@ import org.mockito.MockitoAnnotations;
 import app.features.risk.dto.RiskAssessRequest;
 import app.features.risk.entities.CountryRiskProfile;
 import app.features.risk.entities.RiskAssessment;
+import app.features.risk.entities.RiskLevel;
 import app.features.risk.repositories.CountryRiskProfileRepository;
 import app.features.risk.repositories.HtsCodeRiskProfileRepository;
 import app.features.tariffs.entities.HtsCode;
@@ -87,22 +88,22 @@ public class RiskClassificationServiceTest {
 
         // Print diagnostics in case of failure
         System.out.println("Risk factors detected: " + assessment.getDetectedRiskFactors().size());
-        assessment.getDetectedRiskFactors().forEach(f -> 
-            System.out.println(" - " + f.getRiskFactor().getCode() + " at index " + f.getRiskIndex()));
-        
+        assessment.getDetectedRiskFactors().forEach(
+                f -> System.out.println(" - " + f.getRiskFactor().getCode() + " at index " + f.getRiskIndex()));
+
         // Verify risk factors are added
-        assertTrue(assessment.getDetectedRiskFactors().size() > 0, 
+        assertTrue(assessment.getDetectedRiskFactors().size() > 0,
                 "Expected at least one risk factor to be detected");
-        
+
         // Check for specific risk factors
         boolean hasHazardousFactor = assessment.getDetectedRiskFactors().stream()
                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("PROD_HAZARDOUS"));
         assertTrue(hasHazardousFactor, "Hazardous risk factor should be added");
-        
+
         boolean hasFragileFactor = assessment.getDetectedRiskFactors().stream()
                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("PROD_FRAGILE"));
         assertTrue(hasFragileFactor, "Fragile risk factor should be added");
-        
+
         boolean hasRefrigeratedFactor = assessment.getDetectedRiskFactors().stream()
                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("HAND_REFRIGERATION"));
         assertTrue(hasRefrigeratedFactor, "Refrigeration risk factor should be added");
@@ -157,9 +158,35 @@ public class RiskClassificationServiceTest {
     }
 
     @Test
+    @DisplayName("Country risk assessment - very high risk countries")
+    void testAccessCountryProfileRisks_VeryHighRiskCountries() {
+        // Create very high risk profiles (81-100)
+        CountryRiskProfile exportProfile = new CountryRiskProfile();
+        exportProfile.setRiskIndex(90); // Very high risk
+
+        CountryRiskProfile importProfile = new CountryRiskProfile();
+        importProfile.setRiskIndex(85); // Very high risk
+
+        // Mock repository responses
+        when(countryRiskProfileRepository.findByCountryIso3("CHN"))
+                .thenReturn(Optional.of(exportProfile));
+        when(countryRiskProfileRepository.findByCountryIso3("USA"))
+                .thenReturn(Optional.of(importProfile));
+
+        // Call the method under test
+        riskClassificationService.accessCountryProfileRisks(assessment, "USA", "CHN");
+
+        // Verify risk factor is added
+        assertTrue(assessment.getDetectedRiskFactors().size() > 0);
+        boolean hasGeoRiskFactor = assessment.getDetectedRiskFactors().stream()
+                .anyMatch(factor -> factor.getRiskFactor().getCode().equals("GEO_HIGH_RISK_REGION"));
+        assertTrue(hasGeoRiskFactor, "Geographic risk factor should be added for very high risk");
+    }
+
+    @Test
     @DisplayName("Country risk assessment - high risk countries")
     void testAccessCountryProfileRisks_HighRiskCountries() {
-        // Create high risk profiles
+        // Create high risk profiles (61-80)
         CountryRiskProfile exportProfile = new CountryRiskProfile();
         exportProfile.setRiskIndex(75); // High risk
 
@@ -179,18 +206,44 @@ public class RiskClassificationServiceTest {
         assertTrue(assessment.getDetectedRiskFactors().size() > 0);
         boolean hasGeoRiskFactor = assessment.getDetectedRiskFactors().stream()
                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("GEO_HIGH_RISK_REGION"));
-        assertTrue(hasGeoRiskFactor, "Geographic risk factor should be added");
+        assertTrue(hasGeoRiskFactor, "Geographic risk factor should be added for high risk");
+    }
+
+    @Test
+    @DisplayName("Country risk assessment - medium risk countries")
+    void testAccessCountryProfileRisks_MediumRiskCountries() {
+        // Create medium risk profiles (41-60)
+        CountryRiskProfile exportProfile = new CountryRiskProfile();
+        exportProfile.setRiskIndex(55); // Medium risk
+
+        CountryRiskProfile importProfile = new CountryRiskProfile();
+        importProfile.setRiskIndex(45); // Medium risk
+
+        // Mock repository responses
+        when(countryRiskProfileRepository.findByCountryIso3("CHN"))
+                .thenReturn(Optional.of(exportProfile));
+        when(countryRiskProfileRepository.findByCountryIso3("USA"))
+                .thenReturn(Optional.of(importProfile));
+
+        // Call the method under test
+        riskClassificationService.accessCountryProfileRisks(assessment, "USA", "CHN");
+
+        // For medium risk, verify that the geo high risk factor is not added
+        boolean hasGeoRiskFactor = assessment.getDetectedRiskFactors().stream()
+                .anyMatch(factor -> factor.getRiskFactor().getCode().equals("GEO_HIGH_RISK_REGION"));
+        assertEquals(false, hasGeoRiskFactor,
+                "No geographic high risk factor should be added for medium risk countries");
     }
 
     @Test
     @DisplayName("Country risk assessment - low risk countries")
     void testAccessCountryProfileRisks_LowRiskCountries() {
-        // Create low risk profiles
+        // Create low risk profiles (21-40)
         CountryRiskProfile exportProfile = new CountryRiskProfile();
-        exportProfile.setRiskIndex(20); // Low risk
+        exportProfile.setRiskIndex(30); // Low risk
 
         CountryRiskProfile importProfile = new CountryRiskProfile();
-        importProfile.setRiskIndex(15); // Low risk
+        importProfile.setRiskIndex(25); // Low risk
 
         // Mock repository responses
         when(countryRiskProfileRepository.findByCountryIso3("CAN"))
@@ -205,6 +258,31 @@ public class RiskClassificationServiceTest {
         boolean hasGeoRiskFactor = assessment.getDetectedRiskFactors().stream()
                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("GEO_HIGH_RISK_REGION"));
         assertEquals(false, hasGeoRiskFactor, "No geographic risk factor should be added for low-risk countries");
+    }
+
+    @Test
+    @DisplayName("Country risk assessment - very low risk countries")
+    void testAccessCountryProfileRisks_VeryLowRiskCountries() {
+        // Create very low risk profiles (0-20)
+        CountryRiskProfile exportProfile = new CountryRiskProfile();
+        exportProfile.setRiskIndex(10); // Very low risk
+
+        CountryRiskProfile importProfile = new CountryRiskProfile();
+        importProfile.setRiskIndex(5); // Very low risk
+
+        // Mock repository responses
+        when(countryRiskProfileRepository.findByCountryIso3("CAN"))
+                .thenReturn(Optional.of(exportProfile));
+        when(countryRiskProfileRepository.findByCountryIso3("USA"))
+                .thenReturn(Optional.of(importProfile));
+
+        // Call the method under test
+        riskClassificationService.accessCountryProfileRisks(assessment, "USA", "CAN");
+
+        // Verify no geographic risk factor is added for very low-risk countries
+        boolean hasGeoRiskFactor = assessment.getDetectedRiskFactors().stream()
+                .anyMatch(factor -> factor.getRiskFactor().getCode().equals("GEO_HIGH_RISK_REGION"));
+        assertEquals(false, hasGeoRiskFactor, "No geographic risk factor should be added for very low-risk countries");
     }
 
     @Test
@@ -296,8 +374,41 @@ public class RiskClassificationServiceTest {
                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("VAL_HIGH_VALUE"));
         assertEquals(false, hasHighValueFactor, "High value risk factor should not be added for low values");
     }
-}
 
+    @Test
+    @DisplayName("Risk levels are correctly mapped to insurance rates")
+    void testRiskLevelToInsuranceRateMapping() {
+        // Create assessment with different risk levels
+        RiskAssessment veryLowRisk = new RiskAssessment();
+        veryLowRisk.setRiskScore(10); // VERY_LOW
+
+        RiskAssessment lowRisk = new RiskAssessment();
+        lowRisk.setRiskScore(30); // LOW
+
+        RiskAssessment mediumRisk = new RiskAssessment();
+        mediumRisk.setRiskScore(50); // MEDIUM
+
+        RiskAssessment highRisk = new RiskAssessment();
+        highRisk.setRiskScore(70); // HIGH
+
+        RiskAssessment veryHighRisk = new RiskAssessment();
+        veryHighRisk.setRiskScore(90); // VERY_HIGH
+
+        // Verify correct risk levels
+        assertEquals(RiskLevel.VERY_LOW, veryLowRisk.getRiskLevel());
+        assertEquals(RiskLevel.LOW, lowRisk.getRiskLevel());
+        assertEquals(RiskLevel.MEDIUM, mediumRisk.getRiskLevel());
+        assertEquals(RiskLevel.HIGH, highRisk.getRiskLevel());
+        assertEquals(RiskLevel.VERY_HIGH, veryHighRisk.getRiskLevel());
+
+        // Verify display names
+        assertEquals("Very Low Risk", veryLowRisk.getRiskLevel().getDisplayName());
+        assertEquals("Low Risk", lowRisk.getRiskLevel().getDisplayName());
+        assertEquals("Medium Risk", mediumRisk.getRiskLevel().getDisplayName());
+        assertEquals("High Risk", highRisk.getRiskLevel().getDisplayName());
+        assertEquals("Very High Risk", veryHighRisk.getRiskLevel().getDisplayName());
+    }
+}
 
 // package app.features.risk.services;
 
@@ -329,106 +440,106 @@ public class RiskClassificationServiceTest {
 
 // public class RiskClassificationServiceTest {
 
-//     @Mock
-//     private HtsCodeRiskProfileRepository htsCodeRiskProfileRepository;
+// @Mock
+// private HtsCodeRiskProfileRepository htsCodeRiskProfileRepository;
 
-//     @Mock
-//     private CountryRiskProfileRepository countryRiskProfileRepository;
+// @Mock
+// private CountryRiskProfileRepository countryRiskProfileRepository;
 
-//     @InjectMocks
-//     private RiskClassificationService riskClassificationService;
+// @InjectMocks
+// private RiskClassificationService riskClassificationService;
 
-//     private RiskAssessment assessment;
-//     private RiskAssessRequest request;
-//     private HtsCode htsCode;
+// private RiskAssessment assessment;
+// private RiskAssessRequest request;
+// private HtsCode htsCode;
 
-//     @BeforeEach
-//     void setUp() {
-//         MockitoAnnotations.openMocks(this);
+// @BeforeEach
+// void setUp() {
+// MockitoAnnotations.openMocks(this);
 
-//         assessment = new RiskAssessment();
+// assessment = new RiskAssessment();
 
-//         request = new RiskAssessRequest();
-//         request.setImportIso3("USA");
-//         request.setExportIso3("CHN");
-//         request.setHtsCode("8471300100");
-//         request.setCustomsValue(new BigDecimal("10000.00"));
-//         request.setTransportMode("sea");
-//         request.setIsHazardous(false);
-//         request.setIsFragile(false);
-//         request.setIsRefrigerated(false);
+// request = new RiskAssessRequest();
+// request.setImportIso3("USA");
+// request.setExportIso3("CHN");
+// request.setHtsCode("8471300100");
+// request.setCustomsValue(new BigDecimal("10000.00"));
+// request.setTransportMode("sea");
+// request.setIsHazardous(false);
+// request.setIsFragile(false);
+// request.setIsRefrigerated(false);
 
-//         htsCode = new HtsCode();
-//         htsCode.setHtsCode("8471300100");
-//         htsCode.setBriefDescription("Laptop computers");
-//         htsCode.setCountryCode("USA");
-//     }
-
-//     @Test
-//     @DisplayName("Product risk assessment - hazardous product")
-//     void testAssessProductRisk_HazardousProduct() {
-//         // Mock repository behavior - simplified to avoid specific method mocking
-//         Mockito.lenient().when(htsCodeRiskProfileRepository.findByClassificationLevelAndClassificationValue(
-//                 Mockito.anyString(), Mockito.anyString()))
-//                 .thenReturn(Optional.empty());
-
-//         // Set product as hazardous
-//         request.setIsHazardous(true);
-
-//         // Call the method under test
-//         riskClassificationService.assessProductRisk(assessment, request, htsCode);
-
-//         // Verify hazardous risk factor is added
-//         assertTrue(assessment.getDetectedRiskFactors().size() > 0);
-//         boolean hasHazardousFactor = assessment.getDetectedRiskFactors().stream()
-//                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("PROD_HAZARDOUS"));
-//         assertTrue(hasHazardousFactor, "Hazardous risk factor should be added");
-//     }
-
-//     @Test
-//     @DisplayName("Product risk assessment - fragile product")
-//     void testAssessProductRisk_FragileProduct() {
-//         // Set product as fragile
-//         request.setIsFragile(true);
-
-//         // Call the method under test
-//         riskClassificationService.assessProductRisk(assessment, request, htsCode);
-
-//         // Verify fragile risk factor is added
-//         assertTrue(assessment.getDetectedRiskFactors().size() > 0);
-//         boolean hasFragileFactor = assessment.getDetectedRiskFactors().stream()
-//                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("PROD_FRAGILE"));
-//         assertTrue(hasFragileFactor, "Fragile risk factor should be added");
-//     }
-
-//     @Test
-//     @DisplayName("Transport mode risk assessment - sea")
-//     void testAssessTransportModeRisk_Sea() {
-//         // Set sea transport
-//         request.setTransportMode("sea");
-
-//         // Call the method under test
-//         riskClassificationService.assessTransportModeRisk(assessment, request);
-
-//         // Verify transport risk factor is added
-//         boolean hasSeaFactor = assessment.getDetectedRiskFactors().stream()
-//                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("TRANS_SEA"));
-//         assertTrue(hasSeaFactor, "Sea transport risk factor should be added");
-//     }
-
-//     @Test
-//     @DisplayName("Transport mode risk assessment - air")
-//     void testAssessTransportModeRisk_Air() {
-//         // Set air transport
-//         request.setTransportMode("air");
-
-//         // Call the method under test
-//         riskClassificationService.assessTransportModeRisk(assessment, request);
-
-//         // Verify transport risk factor is added
-//         boolean hasAirFactor = assessment.getDetectedRiskFactors().stream()
-//                 .anyMatch(factor -> factor.getRiskFactor().getCode().equals("TRANS_AIR"));
-//         assertTrue(hasAirFactor, "Air transport risk factor should be added");
-//     }
+// htsCode = new HtsCode();
+// htsCode.setHtsCode("8471300100");
+// htsCode.setBriefDescription("Laptop computers");
+// htsCode.setCountryCode("USA");
 // }
 
+// @Test
+// @DisplayName("Product risk assessment - hazardous product")
+// void testAssessProductRisk_HazardousProduct() {
+// // Mock repository behavior - simplified to avoid specific method mocking
+// Mockito.lenient().when(htsCodeRiskProfileRepository.findByClassificationLevelAndClassificationValue(
+// Mockito.anyString(), Mockito.anyString()))
+// .thenReturn(Optional.empty());
+
+// // Set product as hazardous
+// request.setIsHazardous(true);
+
+// // Call the method under test
+// riskClassificationService.assessProductRisk(assessment, request, htsCode);
+
+// // Verify hazardous risk factor is added
+// assertTrue(assessment.getDetectedRiskFactors().size() > 0);
+// boolean hasHazardousFactor = assessment.getDetectedRiskFactors().stream()
+// .anyMatch(factor ->
+// factor.getRiskFactor().getCode().equals("PROD_HAZARDOUS"));
+// assertTrue(hasHazardousFactor, "Hazardous risk factor should be added");
+// }
+
+// @Test
+// @DisplayName("Product risk assessment - fragile product")
+// void testAssessProductRisk_FragileProduct() {
+// // Set product as fragile
+// request.setIsFragile(true);
+
+// // Call the method under test
+// riskClassificationService.assessProductRisk(assessment, request, htsCode);
+
+// // Verify fragile risk factor is added
+// assertTrue(assessment.getDetectedRiskFactors().size() > 0);
+// boolean hasFragileFactor = assessment.getDetectedRiskFactors().stream()
+// .anyMatch(factor -> factor.getRiskFactor().getCode().equals("PROD_FRAGILE"));
+// assertTrue(hasFragileFactor, "Fragile risk factor should be added");
+// }
+
+// @Test
+// @DisplayName("Transport mode risk assessment - sea")
+// void testAssessTransportModeRisk_Sea() {
+// // Set sea transport
+// request.setTransportMode("sea");
+
+// // Call the method under test
+// riskClassificationService.assessTransportModeRisk(assessment, request);
+
+// // Verify transport risk factor is added
+// boolean hasSeaFactor = assessment.getDetectedRiskFactors().stream()
+// .anyMatch(factor -> factor.getRiskFactor().getCode().equals("TRANS_SEA"));
+// assertTrue(hasSeaFactor, "Sea transport risk factor should be added");
+// }
+
+// @Test
+// @DisplayName("Transport mode risk assessment - air")
+// void testAssessTransportModeRisk_Air() {
+// // Set air transport
+// request.setTransportMode("air");
+
+// // Call the method under test
+// riskClassificationService.assessTransportModeRisk(assessment, request);
+
+// // Verify transport risk factor is added
+// boolean hasAirFactor = assessment.getDetectedRiskFactors().stream()
+// .anyMatch(factor -> factor.getRiskFactor().getCode().equals("TRANS_AIR"));
+// assertTrue(hasAirFactor, "Air transport risk factor should be added");
+// }
+// }
