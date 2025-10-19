@@ -10,9 +10,11 @@ public class InsuranceCalculationResponse {
     private String transportMode;
     private String htsCode;
     private BigDecimal customsValue;
-    private String riskLevel;
+    private String riskLevel; // e.g., "VERY_LOW", "LOW", "MEDIUM", "HIGH", "VERY_HIGH"
+    private Integer riskIndex; // 0-100 risk score
     private BigDecimal insuranceRate; // As a percentage (e.g., 0.25%)
     private BigDecimal insuranceCost;
+    private BigDecimal insuredValue; // Total insured value (item value + buffer)
     private String currency;
 
     // Getters and setters
@@ -60,6 +62,13 @@ public class InsuranceCalculationResponse {
         return insuranceCost;
     }
 
+    public BigDecimal getInsuredValue() {
+        return insuredValue;
+    }
+    public void setInsuredValue(BigDecimal insuredValue) {
+        this.insuredValue = insuredValue;
+    }
+
     public void setInsuranceCost(BigDecimal insuranceCost) {
         this.insuranceCost = insuranceCost;
     }
@@ -70,5 +79,13 @@ public class InsuranceCalculationResponse {
 
     public void setCurrency(String currency) {
         this.currency = currency;
+    }
+    
+    public Integer getRiskIndex() {
+        return riskIndex;
+    }
+
+    public void setRiskIndex(Integer riskIndex) {
+        this.riskIndex = riskIndex;
     }
 }

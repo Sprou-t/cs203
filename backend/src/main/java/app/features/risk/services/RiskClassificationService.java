@@ -28,9 +28,10 @@ public class RiskClassificationService {
     private static final RiskFactorConfig riskFactorConfig = RiskFactorConfig.getInstance();
 
     private static final int DEFAULT_RISK_LEVEL = 40; // Default risk level if no specific profile found
-    
+
     /**
      * Classify the risk level of a product based on its HTS code.
+     * 
      * @param htsCode
      * @return Risk level as an integer (e.g., 0-100)
      */
@@ -39,7 +40,8 @@ public class RiskClassificationService {
 
         String chapter = htsString.substring(0, 2);
 
-        Optional<HtsCodeRiskProfile> riskProfile = htsCodeRiskProfileRepository.findByClassificationLevelAndClassificationValue("Chapter", chapter);
+        Optional<HtsCodeRiskProfile> riskProfile = htsCodeRiskProfileRepository
+                .findByClassificationLevelAndClassificationValue("Chapter", chapter);
 
         if (riskProfile.isPresent()) {
             return riskProfile.get().getRiskIndex();
@@ -89,7 +91,7 @@ public class RiskClassificationService {
             return (exportRisk + importRisk) / 2; // Average risk level
         }
 
-        return DEFAULT_RISK_LEVEL; 
+        return DEFAULT_RISK_LEVEL;
     }
 
     /**
@@ -102,7 +104,7 @@ public class RiskClassificationService {
      */
     public void accessCountryProfileRisks(RiskAssessment assessment, String importCountry, String exportCountry) {
         int routeRiskIndex = classifyCountryRisk(importCountry, exportCountry);
-        if (routeRiskIndex >= RiskLevel.MEDIUM.getLowerThreshold()) {
+        if (routeRiskIndex >= RiskLevel.HIGH.getLowerThreshold()) {
             RiskFactor highRiskRegionFactor = riskFactorConfig.getRiskFactor("GEO_HIGH_RISK_REGION");
             if (highRiskRegionFactor != null) {
                 assessment.addDetectedRiskFactor(highRiskRegionFactor, routeRiskIndex);
@@ -110,7 +112,7 @@ public class RiskClassificationService {
         }
     }
 
-        /**
+    /**
      * Assess risks related to the specific trade route, including transportation
      * mode.
      *

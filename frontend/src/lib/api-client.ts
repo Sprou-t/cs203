@@ -120,8 +120,10 @@ export interface InsuranceInfoResponse {
     htsCode: string;
     customsValue: number;
     riskLevel: string;
+    riskIndex: number;
     insuranceRate: number;
     insuranceCost: number;
+    insuredValue: number;
     currency: string;
 }
 
