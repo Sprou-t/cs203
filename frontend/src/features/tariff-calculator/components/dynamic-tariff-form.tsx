@@ -2,7 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useTheme } from "next-themes";
 import {
 	Package,
@@ -26,7 +26,7 @@ import { z } from "zod";
 const dynamicTariffSchema = z.object({
 	// Core required fields
 	importCountry: z.string().min(1, "Import country is required"),
-	exportCountry: z.string().min(1, "Export country is required"),
+	exportCountry: z.string().optional(),
 	htsCode: z.string().min(1, "HTS code is required"),
 	customsValue: z.string().optional(), // Made optional - conditionally validated
 
@@ -166,30 +166,39 @@ export function DynamicTariffForm({
 	const importCountry = watchedValues.importCountry || "";
 	const exportCountry = watchedValues.exportCountry || "";
 
+	const previousImportCountry = useRef<string | null>(null);
+
 	// Clear dependent fields when import country changes
 	useEffect(() => {
-		if (watchedValues.importCountry) {
-			// Clear product name and HTS code when country changes
+		if (!watchedValues.importCountry) {
+			return;
+		}
+
+		if (
+			previousImportCountry.current &&
+			previousImportCountry.current !== watchedValues.importCountry
+		) {
+			// Clear product name and HTS code when country actually changes
 			// This prevents stale suggestions from the wrong country
 			setValue("productName", "");
 			setValue("htsCode", "");
 			setSelectedHts(null);
 		}
+
+		previousImportCountry.current = watchedValues.importCountry;
 	}, [watchedValues.importCountry, setValue]);
 
-	const htsDetailsEnabled = Boolean(
-		htsCode && htsCode.length >= 7 && importCountry && exportCountry,
-	);
+	const htsDetailsEnabled = Boolean(htsCode && htsCode.length >= 7 && importCountry);
 
 	const htsDetailsRequest: HtsDetailsRequest = {
 		htsCode,
 		importCountryCode: importCountry,
-		exportCountryCode: exportCountry,
+		exportCountryCode: exportCountry || importCountry,
 	};
 
 	const htsDetailsQuery = useHtsDetailsQuery(htsDetailsRequest, {
 		enabled: htsDetailsEnabled,
-		queryKey: ["hts-details", htsCode, importCountry, exportCountry],
+		queryKey: ["hts-details", htsCode, importCountry, exportCountry || importCountry],
 	});
 
 	const isLoadingHts = htsDetailsQuery.isFetching;
@@ -362,7 +371,6 @@ export function DynamicTariffForm({
 		// Fill other fields first
 		setValue("productName", "Coffee, not roasted, not decaffeinated");
 		setValue("productDescription", "High quality arabica coffee beans");
-		setValue("exportCountry", "AFG");
 		setValue("importCountry", "USA");
 		setValue("customsValue", "25000");
 
@@ -447,16 +455,7 @@ export function DynamicTariffForm({
 					</h3>
 
 					{/* Countries Row */}
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-						<CountrySelect
-							value={watchedValues.exportCountry || ""}
-							onChange={(value) => setValue("exportCountry", value)}
-							label="Export Country (From) *"
-							placeholder="Select origin..."
-							error={errors.exportCountry?.message}
-							countries="all"
-						/>
-
+					<div className="grid grid-cols-1 gap-4 mb-6">
 						<CountrySelect
 							value={watchedValues.importCountry || ""}
 							onChange={(value) => setValue("importCountry", value)}

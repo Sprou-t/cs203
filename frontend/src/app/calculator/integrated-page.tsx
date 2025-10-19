@@ -4,24 +4,7 @@ import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState } from "react";
 import { DynamicTariffForm } from "@/features/tariff-calculator/components/dynamic-tariff-form";
-import { ShippingInfoFormComponent } from "@/features/tariff-calculator/components/shipping-info-form";
-import { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
-import {
-	CheckCircle,
-	Calculator,
-	Truck,
-	FileText,
-	Landmark,
-	Ship,
-	Shield,
-	Scale,
-} from "lucide-react";
-import {
-	CalculateCustomsResponse,
-	ShippingInfoResponse,
-	type CalculateTariffResponse,
-	type InsuranceInfoResponse,
-} from "@/lib/api-client";
+import type { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
 import {
 	mapFormsToCalculateCustomsRequest,
 	mapFormsToCalculateTariffRequest,
@@ -33,15 +16,37 @@ import {
 	type DynamicTariffForm as DynamicFormData,
 } from "@/features/tariff-calculator/utils/dynamic-form-mapper";
 import { useAuthorizedApi } from "@/lib/use-authorized-api";
-import type { CostBreakdownItem } from "@/features/tariff-calculator/components/cost-breakdown";
 import { PageHeader } from "./_components/page-header";
-import {
-	ProgressSteps,
-	type ProgressStep,
-} from "./_components/progress-steps";
+import { ProgressSteps, type ProgressStep } from "./_components/progress-steps";
 import { StatusPanel } from "./_components/status-panel";
 import { ProductSummaryCard } from "./_components/product-summary-card";
-import { ResultPanel } from "./_components/result-panel";
+import { ScenarioPlanner } from "./_components/scenario-planner";
+import { ScenarioComparisonPanel } from "./_components/scenario-comparison-panel";
+import type { CostBreakdownItem } from "@/features/tariff-calculator/components/cost-breakdown";
+import {
+	createScenarioId,
+	type ScenarioMetrics,
+	type ScenarioPlannerSubmission,
+	type ScenarioPresentation,
+	type ScenarioState,
+	type SharedShippingData,
+} from "./_components/scenario-types";
+import {
+	CalculateCustomsResponse,
+	ShippingInfoResponse,
+	type CalculateTariffResponse,
+	type InsuranceInfoResponse,
+} from "@/lib/api-client";
+import {
+	Calculator,
+	CheckCircle,
+	FileText,
+	Landmark,
+	Scale,
+	Ship,
+	Shield,
+	Truck,
+} from "lucide-react";
 
 // Money formatter
 const formatMoney = (n: number | string | null | undefined) => {
@@ -66,7 +71,7 @@ const toNumber = (v: unknown): number => {
 	return 0;
 };
 
-const COST_BREAKDOWN_SESSION_KEY = "tariffCalculator.costBreakdownOpen";
+const COST_BREAKDOWN_SESSION_KEY = "tariffCalculator.scenarioCostBreakdownOpen";
 
 const formatPercent = (
 	value: number | null | undefined,
@@ -102,17 +107,455 @@ const formatTransportMode = (mode?: string | null) => {
 	return mode.charAt(0).toUpperCase() + mode.slice(1);
 };
 
-const MPF_MINIMUM = 32.71;
-const MPF_MAXIMUM = 634.62;
-const MPF_RATE = 0.003464;
-const HMF_RATE = 0.00125;
-
 const formatTitleCase = (value?: string | null) => {
 	if (!value) return undefined;
 	return value
 		.replace(/_/g, " ")
 		.toLowerCase()
 		.replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const MPF_MINIMUM = 32.71;
+const MPF_MAXIMUM = 634.62;
+const MPF_RATE = 0.003464;
+const HMF_RATE = 0.00125;
+const SCENARIO_PLANNER_FORM_ID = "scenario-planner-form";
+
+const extractSharedShippingData = (
+	shippingInfo: ShippingInfoForm,
+): SharedShippingData => ({
+	volumeCubicMeters: shippingInfo.volumeCubicMeters,
+	weightKg: shippingInfo.weightKg,
+	isHazardous: shippingInfo.isHazardous,
+	isRefrigerated: shippingInfo.isRefrigerated,
+	isFragile: shippingInfo.isFragile,
+});
+
+type ScenarioComputationResult = {
+	tariff: CalculateTariffResponse;
+	customs: CalculateCustomsResponse;
+	shipping: ShippingInfoResponse;
+	insuranceDetails: InsuranceInfoResponse | null;
+	insuranceCost: number | null;
+};
+
+const buildScenarioMetrics = (
+	result: ScenarioComputationResult,
+	shared: SharedShippingData | null | undefined,
+): ScenarioMetrics => {
+	const { tariff, customs, shipping, insuranceDetails, insuranceCost } = result;
+
+	const freightCost = toNumber(shipping.freightCost);
+	const insuranceNum = toNumber(insuranceCost ?? 0);
+	const goodsValue = toNumber(tariff.customsValue);
+	const totalDuty = toNumber(tariff.totalDuty);
+	const customsFees = toNumber(customs.total);
+
+	const otherDutyKeys = [
+		"section301Portion",
+		"section232Portion",
+		"safeguard201Portion",
+		"antidumpingPortion",
+		"countervailingPortion",
+		"adCvdPortion",
+	] as const;
+
+	const otherDutyLabels: Record<(typeof otherDutyKeys)[number], string> = {
+		section301Portion: "Section 301",
+		section232Portion: "Section 232",
+		safeguard201Portion: "Safeguard 201",
+		antidumpingPortion: "Antidumping",
+		countervailingPortion: "Countervailing",
+		adCvdPortion: "AD/CVD Combo",
+	};
+
+	const otherDutiesTotal = otherDutyKeys.reduce((sum, key) => {
+		const value = (tariff as Record<string, unknown>)[key];
+		return sum + toNumber(value);
+	}, 0);
+
+	const otherDutiesDataPoints = otherDutyKeys
+		.map((key) => ({
+			key,
+			amount: toNumber((tariff as Record<string, unknown>)[key]),
+		}))
+		.filter((entry) => entry.amount > 0)
+		.map((entry) => ({
+			label: otherDutyLabels[entry.key] ?? entry.key,
+			value: formatMoney(entry.amount),
+		}));
+
+	const grandTotal =
+		goodsValue + totalDuty + customsFees + freightCost + insuranceNum;
+
+	const isDutyFree =
+		toNumber(tariff.adValPortion) === 0 &&
+		toNumber(tariff.specificPortion) === 0 &&
+		otherDutiesTotal === 0 &&
+		totalDuty === 0;
+
+	const items: CostBreakdownItem[] = [];
+
+	// Import Duties - Ad Valorem
+	const adValPortion = toNumber(tariff.adValPortion);
+	if (adValPortion > 0 && goodsValue > 0) {
+		const adValRate =
+			goodsValue > 0 && Number.isFinite(adValPortion / goodsValue)
+				? adValPortion / goodsValue
+				: undefined;
+		items.push({
+			id: "ad-valorem",
+			title: "Ad Valorem Duty",
+			amountLabel: formatMoney(adValPortion),
+			icon: <Landmark className="size-5" />,
+			subtitle: "Value-based duty",
+			formula: (
+				<div>
+					{(formatPercent(adValRate ?? null, 2, 4) || "Ad valorem rate") +
+						" × "}
+					{formatMoney(goodsValue)}
+				</div>
+			),
+			rateSource: (
+				<div className="space-y-1">
+					<div>Based on HTS {tariff.htsCode}</div>
+					<div className="text-xs uppercase tracking-wide text-muted-foreground">
+						Agreement: {tariff.agreement || "Standard"}
+					</div>
+				</div>
+			),
+			reference: (
+				<div>
+					Rate type {tariff.rateTypeCode || "N/A"}; US normal trade rate
+				</div>
+			),
+			dataPoints: [
+				{ label: "Customs Value", value: formatMoney(goodsValue) },
+				{
+					label: "Ad Valorem Rate",
+					value: formatPercent(adValRate ?? null, 2, 4) || "—",
+				},
+			],
+		});
+	}
+
+	// Import Duties - Specific
+	const specificPortion = toNumber(tariff.specificPortion);
+	const quantity = toNumber((tariff as Record<string, unknown>)?.quantity);
+	if (specificPortion > 0) {
+		const perUnit = quantity > 0 ? specificPortion / quantity : undefined;
+		items.push({
+			id: "specific-duty",
+			title: "Specific Duty",
+			amountLabel: formatMoney(specificPortion),
+			icon: <Scale className="size-5" />,
+			subtitle: "Quantity-based duty",
+			formula: (
+				<div>
+					{(perUnit != null ? formatMoney(perUnit) : "Specific rate") + " × "}
+					{quantity > 0 ? `${formatNumber(quantity)} units` : "quantity"}
+				</div>
+			),
+			rateSource: (
+				<div className="space-y-1">
+					<div>Specific rate from tariff measure</div>
+					<div className="text-xs uppercase tracking-wide text-muted-foreground">
+						Rate type {tariff.rateTypeCode || "N/A"}
+					</div>
+				</div>
+			),
+			reference: <div>HTS {tariff.htsCode}; US normal trade rate</div>,
+			dataPoints:
+				quantity > 0
+					? [
+							{ label: "Quantity", value: `${formatNumber(quantity)} units` },
+							{
+								label: "Per Unit Rate",
+								value: perUnit != null ? formatMoney(perUnit) : "—",
+							},
+						]
+					: undefined,
+		});
+	}
+
+	// Additional Duties
+	if (otherDutiesTotal > 0) {
+		items.push({
+			id: "other-duties",
+			title: "Additional Duties",
+			amountLabel: formatMoney(otherDutiesTotal),
+			icon: <Scale className="size-5" />,
+			subtitle: "Section 301/232, AD/CVD",
+			formula: (
+				<div>Sum of special duty programs applied to HTS {tariff.htsCode}</div>
+			),
+			rateSource: (
+				<div className="space-y-1">
+					<div>Derived from tariff measure special duty provisions</div>
+					<div className="text-xs uppercase tracking-wide text-muted-foreground">
+						Rate type {tariff.rateTypeCode || "N/A"}
+					</div>
+				</div>
+			),
+			reference: <div>US trade remedy schedules (Sec. 301/232, AD/CVD)</div>,
+			dataPoints:
+				otherDutiesDataPoints.length > 0
+					? otherDutiesDataPoints.map((entry) => ({
+							label: entry.label,
+							value: entry.value,
+						}))
+					: undefined,
+		});
+	}
+
+	// MPF
+	const mpfPortion = toNumber(customs.mpfPortion);
+	const mpfBaseCalculated = goodsValue * MPF_RATE;
+	const mpfIsMin = Math.abs(mpfPortion - MPF_MINIMUM) < 0.01;
+	const mpfIsMax = Math.abs(mpfPortion - MPF_MAXIMUM) < 0.01;
+	if (mpfPortion > 0) {
+		const mpfRateDisplay = formatPercent(MPF_RATE, 4, 4) || "0.3464%";
+		items.push({
+			id: "mpf",
+			title: "Merchandise Processing Fee (MPF)",
+			amountLabel: formatMoney(mpfPortion),
+			icon: <FileText className="size-5" />,
+			formula: (
+				<div>
+					{mpfRateDisplay} × {formatMoney(goodsValue)} ={" "}
+					{formatMoney(mpfBaseCalculated)}
+					{mpfIsMin || mpfIsMax ? " → statutory cap" : ""}
+				</div>
+			),
+			rateSource: (
+				<div>
+					Statutory rate 0.3464% (min ${MPF_MINIMUM.toFixed(2)}, max $
+					{MPF_MAXIMUM.toFixed(2)})
+				</div>
+			),
+			reference: <div>19 CFR §24.23 (c)(1); US Customs MPF</div>,
+			dataPoints: [
+				{
+					label: "Rate",
+					value: mpfRateDisplay,
+				},
+				{
+					label: "Base",
+					value: formatMoney(goodsValue),
+				},
+				{
+					label: "Calculated",
+					value: formatMoney(mpfBaseCalculated),
+				},
+				{
+					label: "Cap Applied",
+					value: mpfIsMin
+						? `Minimum $${MPF_MINIMUM.toFixed(2)}`
+						: mpfIsMax
+							? `Maximum $${MPF_MAXIMUM.toFixed(2)}`
+							: "No",
+				},
+			],
+		});
+	}
+
+	// HMF
+	const hmfPortion = toNumber(customs.hmfPortion);
+	if (hmfPortion > 0) {
+		const transportMode = formatTransportMode(shipping.transportMode);
+		items.push({
+			id: "hmf",
+			title: "Harbor Maintenance Fee (HMF)",
+			amountLabel: formatMoney(hmfPortion),
+			icon: <Ship className="size-5" />,
+			subtitle: "Applies to ocean freight",
+			formula: (
+				<div>
+					{(formatPercent(HMF_RATE, 3, 3) || "0.125%") + " × "}
+					{formatMoney(goodsValue)}
+				</div>
+			),
+			rateSource: (
+				<div>Harbor Maintenance Tax rate for {transportMode} shipments</div>
+			),
+			reference: <div>26 U.S.C. §4461; Harbor Maintenance Tax</div>,
+			dataPoints: [{ label: "Transport Mode", value: transportMode }],
+		});
+	}
+
+	// Freight
+	const shippingWeight = shared ? toNumber(shared.weightKg) : undefined;
+	const shippingVolume = shared
+		? toNumber(shared.volumeCubicMeters)
+		: undefined;
+	const freightWeight =
+		toNumber((shipping as Record<string, unknown>)?.weightKg) ||
+		shippingWeight ||
+		undefined;
+	const freightVolume =
+		toNumber((shipping as Record<string, unknown>)?.volumeCubicMeters) ||
+		shippingVolume ||
+		undefined;
+
+	items.push({
+		id: "freight",
+		title: "Freight",
+		amountLabel: formatMoney(freightCost),
+		icon: <Truck className="size-5" />,
+		formula: (
+			<div className="space-y-1">
+				<div>
+					Base {formatMoney(shipping.baseRate)} + fuel{" "}
+					{formatMoney(shipping.fuelSurcharge)}
+				</div>
+				{shipping.weightSurcharge ? (
+					<div>+ weight surcharge {formatMoney(shipping.weightSurcharge)}</div>
+				) : null}
+				{shipping.specialHandlingSurcharge ? (
+					<div>
+						+ special handling {formatMoney(shipping.specialHandlingSurcharge)}
+					</div>
+				) : null}
+			</div>
+		),
+		rateSource: (
+			<div>
+				{formatTransportMode(shipping.transportMode)} network over{" "}
+				{formatNumber(shipping.distanceKm)} km
+			</div>
+		),
+		reference: (
+			<div>
+				Internal freight rate tables;{" "}
+				{formatNumber(shipping.estimatedTransitDays)} day transit estimate
+			</div>
+		),
+		dataPoints: [
+			{
+				label: "Weight",
+				value:
+					freightWeight && freightWeight > 0
+						? `${formatNumber(freightWeight)} kg`
+						: "—",
+			},
+			{
+				label: "Volume",
+				value:
+					freightVolume && freightVolume > 0
+						? `${formatNumber(freightVolume)} m³`
+						: "—",
+			},
+		],
+	});
+
+	// Insurance
+	if (insuranceNum > 0) {
+		const premiumRatePercent = toNumber(insuranceDetails?.insuranceRate);
+		const premiumRateDecimal =
+			premiumRatePercent > 0 ? premiumRatePercent / 100 : undefined;
+		const basePremium =
+			premiumRateDecimal != null ? goodsValue * premiumRateDecimal : undefined;
+		const bufferAmount =
+			basePremium != null ? insuranceNum - basePremium : undefined;
+		const bufferPercent =
+			basePremium && basePremium !== 0
+				? bufferAmount! / basePremium
+				: undefined;
+		const riskLabel = formatTitleCase(insuranceDetails?.riskLevel);
+
+		items.push({
+			id: "insurance",
+			title: "Freight Insurance",
+			amountLabel: formatMoney(insuranceNum),
+			icon: <Shield className="size-5" />,
+			formula: (
+				<div className="space-y-1">
+					<div>
+						{formatPercent(premiumRateDecimal ?? null, 2, 4) || "Premium rate"}{" "}
+						× {formatMoney(goodsValue)}
+						{basePremium != null ? ` = ${formatMoney(basePremium)}` : ""}
+					</div>
+					{bufferAmount != null && Math.abs(bufferAmount) > 0.01 ? (
+						<div>+ Buffer {formatMoney(bufferAmount)}</div>
+					) : null}
+				</div>
+			),
+			rateSource: (
+				<div className="space-y-1">
+					<div>Insurance provider premium response</div>
+					{riskLabel ? (
+						<div className="text-xs uppercase tracking-wide text-muted-foreground">
+							Risk Level: {riskLabel}
+						</div>
+					) : null}
+				</div>
+			),
+			reference: <div>Coverage based on HTS {tariff.htsCode} risk profile</div>,
+			dataPoints: [
+				{ label: "Customs Value", value: formatMoney(goodsValue) },
+				{
+					label: "Premium Rate",
+					value: formatPercent(premiumRateDecimal ?? null, 2, 4) || "—",
+				},
+				{
+					label: "Calculated Premium",
+					value: basePremium != null ? formatMoney(basePremium) : "—",
+				},
+				{
+					label: "Buffer",
+					value:
+						bufferAmount != null
+							? `${formatMoney(bufferAmount)}${
+									bufferPercent != null
+										? ` (${formatPercent(bufferPercent, 2, 2)})`
+										: ""
+								}`
+							: "—",
+				},
+			],
+		});
+	}
+
+	return {
+		breakdownItems: items,
+		grandTotal,
+		isDutyFree,
+		goodsValue,
+		freightCost,
+		insuranceCost: insuranceNum,
+		customsFees,
+		totalDuty,
+		adValPortion,
+		specificPortion,
+		mpfPortion,
+		hmfPortion,
+		otherDutiesTotal,
+	};
+};
+
+const extractErrorMessage = (error: unknown): string => {
+	if (typeof error === "string") return error;
+	if (
+		error &&
+		typeof error === "object" &&
+		"message" in error &&
+		typeof (error as { message?: unknown }).message === "string"
+	) {
+		return (error as { message: string }).message;
+	}
+	return "Unexpected error occurred while calculating scenarios.";
+};
+
+const getScenarioRouteLabel = (
+	exportCountry: string,
+	importCountry?: string,
+) => {
+	const destination = importCountry || "destination";
+	const originLabel =
+		exportCountry && exportCountry.trim().length > 0
+			? exportCountry
+			: "Select origin";
+	return `${originLabel} → ${destination}`;
 };
 
 export default function IntegratedCalculatorPage() {
@@ -122,24 +565,17 @@ export default function IntegratedCalculatorPage() {
 	const [currentStep, setCurrentStep] = useState(1);
 	const [dynamicFormData, setDynamicFormData] =
 		useState<DynamicFormData | null>(null);
-	const [shippingData, setShippingData] = useState<ShippingInfoForm | null>(
-		null,
-	);
+	const [sharedShippingData, setSharedShippingData] =
+		useState<SharedShippingData | null>(null);
+	const [scenarios, setScenarios] = useState<ScenarioState[]>([]);
+	const [scenarioExpandedMap, setScenarioExpandedMap] = useState<
+		Record<string, string[]>
+	>({});
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string> | null>(
 		null,
 	);
-	const [tariffResult, setTariffResult] =
-		useState<CalculateTariffResponse | null>(null);
-	const [customsResult, setCustomsResult] =
-		useState<CalculateCustomsResponse | null>(null);
-	const [shippingResult, setShippingResult] =
-		useState<ShippingInfoResponse | null>(null);
-	const [insuranceCost, setInsuranceCost] = useState<number | null>(null);
-	const [insuranceDetails, setInsuranceDetails] =
-		useState<InsuranceInfoResponse | null>(null);
-	const [expandedCostIds, setExpandedCostIds] = useState<string[]>([]);
 	const [isSaved, setIsSaved] = useState(false);
 	const [saveMessage, setSaveMessage] = useState("");
 	const authorizedApi = useAuthorizedApi();
@@ -147,13 +583,12 @@ export default function IntegratedCalculatorPage() {
 	useEffect(() => {
 		setMounted(true);
 		if (typeof window === "undefined") return;
-
 		try {
 			const stored = sessionStorage.getItem(COST_BREAKDOWN_SESSION_KEY);
 			if (stored) {
 				const parsed = JSON.parse(stored);
-				if (Array.isArray(parsed)) {
-					setExpandedCostIds(parsed.filter((id) => typeof id === "string"));
+				if (parsed && typeof parsed === "object") {
+					setScenarioExpandedMap(parsed);
 				}
 			}
 		} catch {
@@ -166,191 +601,326 @@ export default function IntegratedCalculatorPage() {
 		try {
 			sessionStorage.setItem(
 				COST_BREAKDOWN_SESSION_KEY,
-				JSON.stringify(expandedCostIds),
+				JSON.stringify(scenarioExpandedMap),
 			);
 		} catch {
 			// Ignore storage errors
 		}
-	}, [expandedCostIds]);
+	}, [scenarioExpandedMap]);
 
 	const isDark = mounted ? resolvedTheme === "dark" : true;
 
-	const isResultReady = () =>
-		Boolean(tariffResult && customsResult && shippingResult);
+	const scenarioPresentations: ScenarioPresentation[] = useMemo(() => {
+		return scenarios.map((scenario) => {
+			const metrics = scenario.result
+				? buildScenarioMetrics(scenario.result, sharedShippingData)
+				: undefined;
+			return {
+				scenario,
+				tradeRouteLabel: getScenarioRouteLabel(
+					scenario.exportCountry,
+					dynamicFormData?.importCountry,
+				),
+				metrics,
+			};
+		});
+	}, [scenarios, sharedShippingData, dynamicFormData]);
+
+	const bestScenarioId = useMemo(() => {
+		let bestId: string | null = null;
+		let bestTotal = Number.POSITIVE_INFINITY;
+		for (const entry of scenarioPresentations) {
+			if (!entry.metrics) continue;
+			if (entry.metrics.grandTotal < bestTotal) {
+				bestTotal = entry.metrics.grandTotal;
+				bestId = entry.scenario.scenarioId;
+			}
+		}
+		return bestId;
+	}, [scenarioPresentations]);
+
+	const hasReadyScenario = scenarioPresentations.some(
+		(entry) => entry.scenario.status === "ready" && entry.metrics,
+	);
+
+	const aggregatedLoading =
+		loading || scenarios.some((scenario) => scenario.status === "loading");
+
+	const plannerDefaults = useMemo(
+		() =>
+			scenarios.map(({ scenarioId, name, exportCountry, shippingMethod }) => ({
+				scenarioId,
+				name,
+				exportCountry,
+				shippingMethod,
+			})),
+		[scenarios],
+	);
+
+	const steps = [
+		{
+			number: 1,
+			title: "Product Classification",
+			completed: dynamicFormData !== null,
+			description: "HTS code, countries, values, quantities",
+			icon: Calculator,
+		},
+		{
+			number: 2,
+			title: "Scenario Planning",
+			completed: scenarios.length > 0 && currentStep > 2,
+			description: "Fix shipment inputs & add variations",
+			icon: Truck,
+		},
+		{
+			number: 3,
+			title: "Compare Results",
+			completed: hasReadyScenario,
+			description: "Duty, fees & logistics side-by-side",
+			icon: CheckCircle,
+		},
+	] satisfies ProgressStep[];
+
+	const displayError =
+		error ||
+		(scenarios.length > 0 &&
+		scenarios.every((scenario) => scenario.status === "error")
+			? "All scenarios failed to calculate. Adjust the inputs and try again."
+			: null);
 
 	const handleDynamicFormSubmit = (data: DynamicFormData) => {
 		setDynamicFormData(data);
 		setCurrentStep(2);
 		setIsSaved(false);
 		setSaveMessage("");
-	};
-
-	const handleShippingInfoSubmit = async (data: ShippingInfoForm) => {
-		setShippingData(data);
 		setError(null);
-		setTariffResult(null);
-		setCustomsResult(null);
-		setShippingResult(null);
-		setInsuranceCost(null);
-		setInsuranceDetails(null);
-		setExpandedCostIds([]);
 		setFieldErrors(null);
 
-		if (!dynamicFormData) {
-			setError("Please complete product information first.");
-			return;
-		}
+		const { shippingInfo } = mapDynamicFormToSchemas(data);
+		const initialShared = extractSharedShippingData(shippingInfo);
+		setSharedShippingData(initialShared);
 
-		try {
-			setLoading(true);
-
-			const { productInfo, shippingInfo } =
-				mapDynamicFormToSchemas(dynamicFormData);
-			const finalShippingInfo = { ...shippingInfo, ...data };
-
-			// Tariff
-			const tariffPayload = mapFormsToCalculateTariffRequest(
-				productInfo,
-				finalShippingInfo,
-			);
-			const tariffResp = await authorizedApi.calculateTariff(tariffPayload);
-			setTariffResult(tariffResp);
-
-			// Customs
-			const customsPayload = mapFormsToCalculateCustomsRequest(
-				productInfo,
-				finalShippingInfo,
-			);
-			const customsResp = await authorizedApi.getCustoms(customsPayload);
-			setCustomsResult(customsResp);
-
-			// Shipping
-			const shippingPayload = mapFormsToShippingInfoRequest(
-				productInfo,
-				finalShippingInfo,
-			);
-			const shippingResp = await authorizedApi.getShippingInfo(shippingPayload);
-			setShippingResult(shippingResp);
-
-			// Insurance (optional)
-			const insurancePayload = mapFormsToInsuranceInfoRequest(
-				productInfo,
-				finalShippingInfo,
-			);
-			try {
-				const insuranceResp =
-					await authorizedApi.getInsuranceInfo(insurancePayload);
-				const inferredCost = toNumber(insuranceResp?.insuranceCost);
-				if (inferredCost > 0) {
-					setInsuranceCost(inferredCost);
-					setInsuranceDetails(insuranceResp);
-				}
-			} catch {
-				// Non-blocking
-			}
-
-			setCurrentStep(3);
-		} catch (e: any) {
-			const message = e?.message || "Failed to calculate tariff";
-			setError(message);
-			if (e?.fieldErrors) {
-				setFieldErrors(e.fieldErrors);
-			}
-		} finally {
-			setLoading(false);
-		}
+		const scenarioId = createScenarioId();
+		const initialScenario: ScenarioState = {
+			scenarioId,
+			name: "Scenario 1",
+			exportCountry: data.exportCountry ?? "",
+			shippingMethod: shippingInfo.shippingMethod,
+			status: "idle",
+		};
+		setScenarios([initialScenario]);
+		setScenarioExpandedMap({ [scenarioId]: [] });
 	};
 
 	const handleBackToDynamicForm = () => {
 		setCurrentStep(1);
 	};
 
-	const handleRestart = () => {
-		setCurrentStep(1);
-		setDynamicFormData(null);
-		setShippingData(null);
-		setCustomsResult(null);
-		setTariffResult(null);
-		setShippingResult(null);
-		setInsuranceCost(null);
-		setInsuranceDetails(null);
-		setExpandedCostIds([]);
-		setError(null);
+	const handleScenarioExpandedChange = (scenarioId: string, ids: string[]) => {
+		setScenarioExpandedMap((prev) => ({
+			...prev,
+			[scenarioId]: ids,
+		}));
+	};
+
+	const handleScenarioPlanningSubmit = async ({
+		shared,
+		scenarios: scenarioInputs,
+	}: ScenarioPlannerSubmission) => {
+		if (!dynamicFormData) {
+			setError("Please complete product information first.");
+			return;
+		}
+
+		if (!scenarioInputs.length) {
+			setError("Add at least one scenario to compare.");
+			return;
+		}
+
+		setSharedShippingData(shared);
 		setFieldErrors(null);
+		setError(null);
 		setIsSaved(false);
 		setSaveMessage("");
+		setCurrentStep(3);
+		setLoading(true);
+
+		const normalizedScenarios: ScenarioState[] = scenarioInputs.map(
+			(input, index) => ({
+				scenarioId: input.scenarioId,
+				name: input.name || `Scenario ${index + 1}`,
+				exportCountry: input.exportCountry,
+				shippingMethod: input.shippingMethod,
+				status: "loading",
+			}),
+		);
+
+		setScenarios(normalizedScenarios);
+		setScenarioExpandedMap((prev) => {
+			const next: Record<string, string[]> = {};
+			for (const input of scenarioInputs) {
+				next[input.scenarioId] = prev[input.scenarioId] ?? [];
+			}
+			return next;
+		});
+
+		try {
+			const { productInfo: baseProductInfo } =
+				mapDynamicFormToSchemas(dynamicFormData);
+
+			const scenarioPromises = scenarioInputs.map(async (input) => {
+				try {
+					const productInfo = {
+						...baseProductInfo,
+						originCountry: input.exportCountry,
+					};
+					const shippingInfo: ShippingInfoForm = {
+						shippingMethod: input.shippingMethod,
+						volumeCubicMeters: shared.volumeCubicMeters,
+						weightKg: shared.weightKg,
+						isHazardous: shared.isHazardous,
+						isRefrigerated: shared.isRefrigerated,
+						isFragile: shared.isFragile,
+					};
+
+					const tariffPayload = mapFormsToCalculateTariffRequest(
+						productInfo,
+						shippingInfo,
+					);
+					const customsPayload = mapFormsToCalculateCustomsRequest(
+						productInfo,
+						shippingInfo,
+					);
+					const shippingPayload = mapFormsToShippingInfoRequest(
+						productInfo,
+						shippingInfo,
+					);
+					const insurancePayload = mapFormsToInsuranceInfoRequest(
+						productInfo,
+						shippingInfo,
+					);
+
+					const [tariffResp, customsResp, shippingResp] = await Promise.all([
+						authorizedApi.calculateTariff(tariffPayload),
+						authorizedApi.getCustoms(customsPayload),
+						authorizedApi.getShippingInfo(shippingPayload),
+					]);
+
+					let insuranceDetails: InsuranceInfoResponse | null = null;
+					let insuranceCost: number | null = null;
+
+					try {
+						const insuranceResp =
+							await authorizedApi.getInsuranceInfo(insurancePayload);
+						if (insuranceResp) {
+							const inferred = toNumber(insuranceResp.insuranceCost);
+							if (inferred > 0) {
+								insuranceCost = inferred;
+								insuranceDetails = insuranceResp;
+							}
+						}
+					} catch {
+						// Optional insurance call should not block the scenario
+					}
+
+					return {
+						scenarioId: input.scenarioId,
+						result: {
+							tariff: tariffResp,
+							customs: customsResp,
+							shipping: shippingResp,
+							insuranceDetails,
+							insuranceCost,
+						},
+					};
+				} catch (err) {
+					throw { scenarioId: input.scenarioId, error: err };
+				}
+			});
+
+			const settledResults = await Promise.allSettled(scenarioPromises);
+
+			const updatedScenarios = normalizedScenarios.map((scenario, index) => {
+				const settled = settledResults[index];
+				if (settled.status === "fulfilled") {
+					return {
+						...scenario,
+						status: "ready" as const,
+						result: settled.value.result,
+						error: undefined,
+					};
+				}
+
+				const failure = settled.reason as {
+					scenarioId: string;
+					error: unknown;
+				};
+				return {
+					...scenario,
+					status: "error" as const,
+					error: extractErrorMessage(failure?.error ?? failure),
+					result: undefined,
+				};
+			});
+
+			setScenarios(updatedScenarios);
+
+			const successCount = updatedScenarios.filter(
+				(scenario) => scenario.status === "ready",
+			).length;
+
+			if (successCount === 0) {
+				setError(
+					"All scenarios failed to calculate. Adjust the inputs and try again.",
+				);
+			} else {
+				setError(null);
+			}
+		} catch (err) {
+			setError(extractErrorMessage(err));
+		} finally {
+			setLoading(false);
+		}
 	};
-
-	// Calculate totals
-	const freightNum = toNumber(shippingResult?.freightCost ?? 0);
-	const insuranceNum = toNumber(insuranceCost ?? 0);
-	const goodsValue = toNumber(tariffResult?.customsValue);
-	const otherDutyKeys = [
-		"section301Portion",
-		"section232Portion",
-		"safeguard201Portion",
-		"antidumpingPortion",
-		"countervailingPortion",
-		"adCvdPortion",
-	];
-	const otherDutyLabels: Record<(typeof otherDutyKeys)[number], string> = {
-		section301Portion: "Section 301",
-		section232Portion: "Section 232",
-		safeguard201Portion: "Safeguard 201",
-		antidumpingPortion: "Antidumping",
-		countervailingPortion: "Countervailing",
-		adCvdPortion: "AD/CVD Combo",
-	};
-	const otherDutiesTotal = otherDutyKeys.reduce((sum, k) => {
-		const v = (tariffResult as any)?.[k];
-		return sum + toNumber(v);
-	}, 0);
-
-	const otherDutiesDataPoints = otherDutyKeys
-		.map((key) => ({
-			key,
-			amount: toNumber((tariffResult as any)?.[key]),
-		}))
-		.filter((entry) => entry.amount > 0)
-		.map((entry) => ({
-			label: otherDutyLabels[entry.key] ?? entry.key,
-			value: formatMoney(entry.amount),
-		}));
-
-	const grandTotal =
-		goodsValue +
-		toNumber(tariffResult?.totalDuty) +
-		toNumber(customsResult?.total) +
-		freightNum +
-		insuranceNum;
-	const isDutyFree =
-		toNumber(tariffResult?.adValPortion) === 0 &&
-		toNumber(tariffResult?.specificPortion) === 0 &&
-		otherDutiesTotal === 0 &&
-		toNumber(tariffResult?.totalDuty) === 0;
-	const tradeRouteLabel =
-		dynamicFormData && dynamicFormData.exportCountry && dynamicFormData.importCountry
-			? `${dynamicFormData.exportCountry} → ${dynamicFormData.importCountry}`
-			: "this route";
 
 	const handleSaveCalculation = () => {
-		if (!isResultReady() || !dynamicFormData) return;
+		if (!dynamicFormData) return;
+
+		const readyScenarios = scenarioPresentations.filter(
+			(entry) => entry.scenario.status === "ready" && entry.metrics,
+		);
+
+		if (!readyScenarios.length) return;
+
+		const bestScenario =
+			readyScenarios.find(
+				(entry) => entry.scenario.scenarioId === bestScenarioId,
+			) ?? readyScenarios[0];
+
+		const bestMetrics = bestScenario.metrics!;
 
 		const calculationToSave = {
 			id: new Date().toISOString(),
 			productName: dynamicFormData.productName,
-			tradeRoute: tradeRouteLabel,
-			totalDuty: grandTotal,
+			tradeRoute: bestScenario.tradeRouteLabel,
+			totalDuty: bestMetrics.grandTotal,
 			breakdown: {
-				customsValue: goodsValue,
-				adValorem: toNumber(tariffResult?.adValPortion),
-				specific: toNumber(tariffResult?.specificPortion),
-				mpf: toNumber(customsResult?.mpfPortion),
-				hmf: toNumber(customsResult?.hmfPortion),
-				otherDuties: otherDutiesTotal,
-				freight: freightNum,
-				insurance: insuranceNum,
+				customsValue: bestMetrics.goodsValue,
+				adValorem: bestMetrics.adValPortion,
+				specific: bestMetrics.specificPortion,
+				mpf: bestMetrics.mpfPortion,
+				hmf: bestMetrics.hmfPortion,
+				otherDuties: bestMetrics.otherDutiesTotal,
+				freight: bestMetrics.freightCost,
+				insurance: bestMetrics.insuranceCost,
 			},
+			scenarios: readyScenarios.map((entry) => ({
+				id: entry.scenario.scenarioId,
+				name: entry.scenario.name,
+				exportCountry: entry.scenario.exportCountry,
+				shippingMethod: entry.scenario.shippingMethod,
+				grandTotal: entry.metrics!.grandTotal,
+			})),
 			timestamp: new Date().toLocaleString(),
 		};
 
@@ -364,394 +934,25 @@ export default function IntegratedCalculatorPage() {
 				JSON.stringify(savedCalculations),
 			);
 			setIsSaved(true);
-			setSaveMessage("Calculation saved!");
+			setSaveMessage("Scenario set saved!");
 			setTimeout(() => setSaveMessage(""), 3000);
-		} catch (e) {
-			setSaveMessage("Error saving calculation.");
+		} catch {
+			setSaveMessage("Error saving scenarios.");
 			setTimeout(() => setSaveMessage(""), 3000);
 		}
 	};
 
-	const steps = [
-		{
-			number: 1,
-			title: "Product Classification",
-			completed: dynamicFormData !== null,
-			description: "HTS code, countries, value, quantities",
-			icon: Calculator,
-		},
-		{
-			number: 2,
-			title: "Shipping Terms",
-			completed: shippingData !== null,
-			description: "Shipping method, incoterms",
-			icon: Truck,
-		},
-		{
-			number: 3,
-			title: "Duty Calculation",
-			completed: !!isResultReady(),
-			description: "Import duty & fee breakdown",
-			icon: CheckCircle,
-		},
-	] satisfies ProgressStep[];
-
-	const breakdownItems = useMemo<CostBreakdownItem[]>(() => {
-		if (!tariffResult || !customsResult || !shippingResult) {
-			return [];
-		}
-
-		const items: CostBreakdownItem[] = [];
-
-		// Import Duties - Ad Valorem
-		const adValPortion = toNumber(tariffResult.adValPortion);
-		const customsValue = toNumber(tariffResult.customsValue);
-		if (adValPortion > 0 && customsValue > 0) {
-			const adValRate =
-				customsValue > 0 && Number.isFinite(adValPortion / customsValue)
-					? adValPortion / customsValue
-					: undefined;
-			items.push({
-				id: "ad-valorem",
-				title: "Ad Valorem Duty",
-				amountLabel: formatMoney(adValPortion),
-				icon: <Landmark className="size-5" />,
-				subtitle: "Value-based duty",
-				formula: (
-					<div>
-						{(formatPercent(adValRate ?? null, 2, 4) || "Ad valorem rate") +
-							" × "}
-						{formatMoney(customsValue)}
-					</div>
-				),
-				rateSource: (
-					<div className="space-y-1">
-						<div>Based on HTS {tariffResult.htsCode}</div>
-						<div className="text-xs uppercase tracking-wide text-muted-foreground">
-							Agreement: {tariffResult.agreement || "Standard"}
-						</div>
-					</div>
-				),
-				reference: (
-					<div>
-						Rate type {tariffResult.rateTypeCode || "N/A"}; US normal trade rate
-					</div>
-				),
-				dataPoints: [
-					{ label: "Customs Value", value: formatMoney(customsValue) },
-					{
-						label: "Ad Valorem Rate",
-						value: formatPercent(adValRate ?? null, 2, 4) || "—",
-					},
-				],
-			});
-		}
-
-		// Import Duties - Specific
-		const specificDuty = toNumber(tariffResult.specificPortion);
-		const quantity = toNumber((tariffResult as any)?.quantity);
-		if (specificDuty > 0) {
-			const perUnit = quantity > 0 ? specificDuty / quantity : undefined;
-			items.push({
-				id: "specific-duty",
-				title: "Specific Duty",
-				amountLabel: formatMoney(specificDuty),
-				icon: <Scale className="size-5" />,
-				subtitle: "Quantity-based duty",
-				formula: (
-					<div>
-						{(perUnit != null ? formatMoney(perUnit) : "Specific rate") + " × "}
-						{quantity > 0 ? `${formatNumber(quantity)} units` : "quantity"}
-					</div>
-				),
-				rateSource: (
-					<div className="space-y-1">
-						<div>Specific rate from tariff measure</div>
-						<div className="text-xs uppercase tracking-wide text-muted-foreground">
-							Rate type {tariffResult.rateTypeCode || "N/A"}
-						</div>
-					</div>
-				),
-				reference: <div>HTS {tariffResult.htsCode}; US normal trade rate</div>,
-				dataPoints:
-					quantity > 0
-						? [
-								{ label: "Quantity", value: `${formatNumber(quantity)} units` },
-								{
-									label: "Per Unit Rate",
-									value: perUnit != null ? formatMoney(perUnit) : "—",
-								},
-							]
-						: undefined,
-			});
-		}
-
-		// Additional Duties
-		if (otherDutiesTotal > 0) {
-			items.push({
-				id: "other-duties",
-				title: "Additional Duties",
-				amountLabel: formatMoney(otherDutiesTotal),
-				icon: <Scale className="size-5" />,
-				subtitle: "Section 301/232, AD/CVD",
-				formula: (
-					<div>
-						Sum of special duty programs applied to HTS {tariffResult.htsCode}
-					</div>
-				),
-				rateSource: (
-					<div className="space-y-1">
-						<div>Derived from tariff measure special duty provisions</div>
-						<div className="text-xs uppercase tracking-wide text-muted-foreground">
-							Rate type {tariffResult.rateTypeCode || "N/A"}
-						</div>
-					</div>
-				),
-				reference: <div>US trade remedy schedules (Sec. 301/232, AD/CVD)</div>,
-				dataPoints:
-					otherDutiesDataPoints.length > 0
-						? otherDutiesDataPoints.map((entry) => ({
-								label: entry.label,
-								value: entry.value,
-							}))
-						: undefined,
-			});
-		}
-
-		// MPF
-		const mpfPortion = toNumber(customsResult.mpfPortion);
-		const mpfBaseCalculated = customsValue * MPF_RATE;
-		const mpfIsMin = Math.abs(mpfPortion - MPF_MINIMUM) < 0.01;
-		const mpfIsMax = Math.abs(mpfPortion - MPF_MAXIMUM) < 0.01;
-		if (mpfPortion > 0) {
-			const mpfRateDisplay = formatPercent(MPF_RATE, 4, 4) || "0.3464%";
-			items.push({
-				id: "mpf",
-				title: "Merchandise Processing Fee (MPF)",
-				amountLabel: formatMoney(mpfPortion),
-				icon: <FileText className="size-5" />,
-				formula: (
-					<div>
-						{mpfRateDisplay} × {formatMoney(customsValue)} ={" "}
-						{formatMoney(mpfBaseCalculated)}
-						{mpfIsMin || mpfIsMax ? " → statutory cap" : ""}
-					</div>
-				),
-				rateSource: (
-					<div>
-						Statutory rate 0.3464% (min ${MPF_MINIMUM.toFixed(2)}, max $
-						{MPF_MAXIMUM.toFixed(2)})
-					</div>
-				),
-				reference: <div>19 CFR §24.23 (c)(1); US Customs MPF</div>,
-				dataPoints: [
-					{
-						label: "Rate",
-						value: mpfRateDisplay,
-					},
-					{
-						label: "Base",
-						value: formatMoney(customsValue),
-					},
-					{
-						label: "Calculated",
-						value: formatMoney(mpfBaseCalculated),
-					},
-					{
-						label: "Cap Applied",
-						value: mpfIsMin
-							? `Minimum $${MPF_MINIMUM.toFixed(2)}`
-							: mpfIsMax
-								? `Maximum $${MPF_MAXIMUM.toFixed(2)}`
-								: "No",
-					},
-				],
-			});
-		}
-
-		// HMF
-		const hmfPortion = toNumber(customsResult.hmfPortion);
-		if (hmfPortion > 0) {
-			const transportMode = formatTransportMode(shippingResult.transportMode);
-			items.push({
-				id: "hmf",
-				title: "Harbor Maintenance Fee (HMF)",
-				amountLabel: formatMoney(hmfPortion),
-				icon: <Ship className="size-5" />,
-				subtitle: "Applies to ocean freight",
-				formula: (
-					<div>
-						{(formatPercent(HMF_RATE, 3, 3) || "0.125%") + " × "}
-						{formatMoney(customsValue)}
-					</div>
-				),
-				rateSource: (
-					<div>Harbor Maintenance Tax rate for {transportMode} shipments</div>
-				),
-				reference: <div>26 U.S.C. §4461; Harbor Maintenance Tax</div>,
-				dataPoints: [{ label: "Transport Mode", value: transportMode }],
-			});
-		}
-
-		// Freight
-		const freightCost = toNumber(shippingResult.freightCost);
-		const shippingWeight = shippingData
-			? toNumber(shippingData.weightKg)
-			: undefined;
-		const shippingVolume = shippingData
-			? toNumber(
-					(shippingData as any).volumeCubicMeters ??
-						shippingData.volumeCubicMeters,
-				)
-			: undefined;
-		const freightWeight =
-			toNumber((shippingResult as any)?.weightKg) ||
-			shippingWeight ||
-			undefined;
-		const freightVolume =
-			toNumber((shippingResult as any)?.volumeCubicMeters) ||
-			shippingVolume ||
-			undefined;
-		items.push({
-			id: "freight",
-			title: "Freight",
-			amountLabel: formatMoney(freightCost),
-			icon: <Truck className="size-5" />,
-			formula: (
-				<div className="space-y-1">
-					<div>
-						Base {formatMoney(shippingResult.baseRate)} + fuel{" "}
-						{formatMoney(shippingResult.fuelSurcharge)}
-					</div>
-					{shippingResult.weightSurcharge ? (
-						<div>
-							+ weight surcharge {formatMoney(shippingResult.weightSurcharge)}
-						</div>
-					) : null}
-					{shippingResult.specialHandlingSurcharge ? (
-						<div>
-							+ special handling{" "}
-							{formatMoney(shippingResult.specialHandlingSurcharge)}
-						</div>
-					) : null}
-				</div>
-			),
-			rateSource: (
-				<div>
-					{formatTransportMode(shippingResult.transportMode)} network over{" "}
-					{formatNumber(shippingResult.distanceKm)} km
-				</div>
-			),
-			reference: (
-				<div>
-					Internal freight rate tables;{" "}
-					{formatNumber(shippingResult.estimatedTransitDays)} day transit
-					estimate
-				</div>
-			),
-			dataPoints: [
-				{
-					label: "Weight",
-					value:
-						freightWeight && freightWeight > 0
-							? `${formatNumber(freightWeight)} kg`
-							: "—",
-				},
-				{
-					label: "Volume",
-					value:
-						freightVolume && freightVolume > 0
-							? `${formatNumber(freightVolume)} m³`
-							: "—",
-				},
-			],
-		});
-
-		// Insurance
-		if (insuranceNum > 0) {
-			const premiumRatePercent = toNumber(insuranceDetails?.insuranceRate);
-			const premiumRateDecimal =
-				premiumRatePercent > 0 ? premiumRatePercent / 100 : undefined;
-			const basePremium =
-				premiumRateDecimal != null
-					? customsValue * premiumRateDecimal
-					: undefined;
-			const bufferAmount =
-				basePremium != null ? insuranceNum - basePremium : undefined;
-			const bufferPercent =
-				basePremium && basePremium !== 0
-					? bufferAmount! / basePremium
-					: undefined;
-			const riskLabel = formatTitleCase(insuranceDetails?.riskLevel);
-
-			items.push({
-				id: "insurance",
-				title: "Freight Insurance",
-				amountLabel: formatMoney(insuranceNum),
-				icon: <Shield className="size-5" />,
-				formula: (
-					<div className="space-y-1">
-						<div>
-							{formatPercent(premiumRateDecimal ?? null, 2, 4) ||
-								"Premium rate"}{" "}
-							× {formatMoney(customsValue)}
-							{basePremium != null ? ` = ${formatMoney(basePremium)}` : ""}
-						</div>
-						{bufferAmount != null && Math.abs(bufferAmount) > 0.01 ? (
-							<div>+ Buffer {formatMoney(bufferAmount)}</div>
-						) : null}
-					</div>
-				),
-				rateSource: (
-					<div className="space-y-1">
-						<div>Insurance provider premium response</div>
-						{riskLabel ? (
-							<div className="text-xs uppercase tracking-wide text-muted-foreground">
-								Risk Level: {riskLabel}
-							</div>
-						) : null}
-					</div>
-				),
-				reference: (
-					<div>Coverage based on HTS {tariffResult.htsCode} risk profile</div>
-				),
-				dataPoints: [
-					{ label: "Customs Value", value: formatMoney(customsValue) },
-					{
-						label: "Premium Rate",
-						value: formatPercent(premiumRateDecimal ?? null, 2, 4) || "—",
-					},
-					{
-						label: "Calculated Premium",
-						value: basePremium != null ? formatMoney(basePremium) : "—",
-					},
-					{
-						label: "Buffer",
-						value:
-							bufferAmount != null
-								? `${formatMoney(bufferAmount)}${
-										bufferPercent != null
-											? ` (${formatPercent(bufferPercent, 2, 2)})`
-											: ""
-									}`
-								: "—",
-					},
-				],
-			});
-		}
-
-		return items;
-	}, [
-		customsResult,
-		insuranceNum,
-		otherDutiesDataPoints,
-		otherDutiesTotal,
-		shippingResult,
-		tariffResult,
-		insuranceDetails,
-		shippingData,
-	]);
-
+	const handleRestart = () => {
+		setCurrentStep(1);
+		setDynamicFormData(null);
+		setSharedShippingData(null);
+		setScenarios([]);
+		setScenarioExpandedMap({});
+		setError(null);
+		setFieldErrors(null);
+		setIsSaved(false);
+		setSaveMessage("");
+	};
 
 	if (!isLoaded) {
 		return (
@@ -797,7 +998,6 @@ export default function IntegratedCalculatorPage() {
 					steps={steps}
 				/>
 
-				{/* Form Content */}
 				<div>
 					{currentStep === 1 && (
 						<DynamicTariffForm
@@ -805,19 +1005,24 @@ export default function IntegratedCalculatorPage() {
 							initialData={dynamicFormData || {}}
 						/>
 					)}
+
 					{currentStep === 2 && (
-						<ShippingInfoFormComponent
-							onSubmit={handleShippingInfoSubmit}
-							onBack={handleBackToDynamicForm}
-							initialData={shippingData || undefined}
+						<ScenarioPlanner
+							isDark={isDark}
+							defaultSharedData={sharedShippingData}
+							defaultScenarios={plannerDefaults}
+							defaultExportCountry={dynamicFormData?.exportCountry}
+							submitting={aggregatedLoading}
+							onSubmit={handleScenarioPlanningSubmit}
+							formId={SCENARIO_PLANNER_FORM_ID}
 						/>
 					)}
 				</div>
 
 				<StatusPanel
 					isDark={isDark}
-					loading={loading}
-					error={error}
+					loading={aggregatedLoading}
+					error={displayError}
 					fieldErrors={fieldErrors}
 				/>
 
@@ -826,23 +1031,50 @@ export default function IntegratedCalculatorPage() {
 						isDark={isDark}
 						data={dynamicFormData}
 						formatMoney={formatMoney}
+						actions={
+							currentStep === 2 ? (
+								<>
+									<button
+										type="button"
+										onClick={handleBackToDynamicForm}
+										className={`px-6 py-3 text-sm font-medium rounded-lg border transition-all duration-300 min-w-[140px] hover:border-cyan-500 hover:text-cyan-500 ${
+											isDark
+												? "bg-transparent text-gray-300 border-gray-600"
+												: "bg-transparent text-gray-600 border-gray-300"
+										}`}
+									>
+										Back to Product Info
+									</button>
+									<button
+										type="submit"
+										form={SCENARIO_PLANNER_FORM_ID}
+										disabled={aggregatedLoading}
+										className={`px-6 py-3 text-sm font-medium rounded-lg border-none transition-all min-w-[160px] text-white ${
+											aggregatedLoading
+												? "bg-gray-500 cursor-not-allowed"
+												: "bg-cyan-500 hover:bg-cyan-600 cursor-pointer"
+										}`}
+									>
+										{aggregatedLoading ? "Calculating..." : "Calculate"}
+									</button>
+								</>
+							) : null
+						}
 					/>
 				)}
 
-				{isResultReady() && currentStep === 3 && tariffResult && (
-					<ResultPanel
+				{currentStep === 3 && scenarios.length > 0 && (
+					<ScenarioComparisonPanel
 						isDark={isDark}
-						isDutyFree={isDutyFree}
-						tradeRouteLabel={tradeRouteLabel}
-						tariffResult={tariffResult}
-						grandTotal={grandTotal}
-						breakdownItems={breakdownItems}
-						expandedCostIds={expandedCostIds}
-						onExpandedChange={setExpandedCostIds}
+						presentations={scenarioPresentations}
+						sharedShippingData={sharedShippingData}
+						expandedMap={scenarioExpandedMap}
+						onExpandedChange={handleScenarioExpandedChange}
+						onRestart={handleRestart}
+						onSave={handleSaveCalculation}
 						isSaved={isSaved}
 						saveMessage={saveMessage}
-						onSave={handleSaveCalculation}
-						onRestart={handleRestart}
+						bestScenarioId={bestScenarioId}
 					/>
 				)}
 			</div>
