@@ -21,6 +21,7 @@ public final class ApiConstants {
     public static final String INSURANCE_CONTROLLER_BASE_PATH = API_BASE_PATH + API_VERSION_V1 + "/insurance";
     public static final String TARIFF_CONTROLLER_BASE_PATH = API_BASE_PATH + API_VERSION_V1 + "/tariffs";
     public static final String CUSTOMS_CONTROLLER_BASE_PATH = API_BASE_PATH + API_VERSION_V1 + "/customs";
+    public static final String RISK_CONTROLLER_BASE_PATH = API_BASE_PATH + API_VERSION_V1 + "/risk";
 
     // Response Messages
     public static final String SUCCESS_MESSAGE = "Operation completed successfully";
