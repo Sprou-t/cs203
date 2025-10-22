@@ -24,6 +24,9 @@ public class FreightCalculationRequest {
     @DecimalMin(value = "0.0", inclusive = true)
     private BigDecimal volumeCubicMeters;
 
+    // Risk level from risk assessment
+    private String riskClass;
+
     // Optional fields
     private Boolean isHazardous = false;
     private Boolean isRefrigerated = false;
@@ -92,5 +95,13 @@ public class FreightCalculationRequest {
 
     public void setIsFragile(Boolean isFragile) {
         this.isFragile = isFragile;
+    }
+
+    public String getRiskClass() {
+        return riskClass;
+    }
+
+    public void setRiskClass(String riskClass) {
+        this.riskClass = riskClass;
     }
 }

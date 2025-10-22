@@ -55,19 +55,53 @@ public class FreightCalculationService {
                                 exportCoordinates.get().getLatitude(), exportCoordinates.get().getLongitude(),
                                 importCoordinates.get().getLatitude(), importCoordinates.get().getLongitude());
 
-        // Calculate base rate based on transport mode and distance
-        BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(request.getTransportMode(), distanceKm, request.getVolumeCubicMeters());
+                // Calculate base rate based on transport mode and distance
+                BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(request.getTransportMode(), distanceKm,
+                                request.getVolumeCubicMeters(), request.getWeightKg());
 
                 // Calculate weight surcharge
                 BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(request.getTransportMode(),
                                 request.getWeightKg(),
                                 request.getVolumeCubicMeters());
 
-                // Calculate special handling surcharge
-                BigDecimal specialHandlingSurcharge = FreightRateCalculator.calculateSpecialHandlingSurcharge(baseRate,
-                                request.getIsHazardous(),
-                                request.getIsRefrigerated(),
-                                request.getIsFragile());
+                // Calculate special handling surcharge - consider risk level if provided
+                BigDecimal specialHandlingSurcharge;
+                if (request.getRiskClass() != null) {
+                        // Factor in risk level for special handling surcharge
+                        double riskFactor = 1.0;
+                        switch (request.getRiskClass()) {
+                                case "Very Low Risk":
+                                        riskFactor = 0.8;
+                                        break;
+                                case "Low Risk":
+                                        riskFactor = 0.9;
+                                        break;
+                                case "Medium Risk":
+                                        riskFactor = 1.0;
+                                        break;
+                                case "High Risk":
+                                        riskFactor = 1.2;
+                                        break;
+                                case "Very High Risk":
+                                        riskFactor = 1.5;
+                                        break;
+                                default:
+                                        riskFactor = 1.0;
+                        }
+
+                        specialHandlingSurcharge = FreightRateCalculator.calculateSpecialHandlingSurcharge(baseRate,
+                                        request.getIsHazardous(),
+                                        request.getIsRefrigerated(),
+                                        request.getIsFragile())
+                                        .multiply(BigDecimal.valueOf(riskFactor))
+                                        .setScale(2, RoundingMode.HALF_UP);
+                } else {
+                        // Use standard calculation
+                        specialHandlingSurcharge = FreightRateCalculator.calculateSpecialHandlingSurcharge(baseRate,
+                                        request.getIsHazardous(),
+                                        request.getIsRefrigerated(),
+                                        request.getIsFragile());
+                }
 
                 // Calculate fuel surcharge
                 BigDecimal fuelSurcharge = baseRate.multiply(BigDecimal.valueOf(FreightConstants.FUEL_SURCHARGE))

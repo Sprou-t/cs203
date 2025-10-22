@@ -15,96 +15,61 @@ public class InsuranceCalculationResponse {
     private BigDecimal insuranceRate; // As a percentage (e.g., 0.25%)
     private BigDecimal insuranceCost;
     private BigDecimal insuredValue; // Total insured value (item value + buffer)
-    private String[] riskFactors; // e.g., ["HAZARDOUS_MATERIALS", "HIGH_VALUE"]
-    private String recommendation; // e.g., "Standard insurance recommended"
     private String currency;
 
     // Getters and setters
     public String getTransportMode() {
         return transportMode;
     }
-
     public void setTransportMode(String transportMode) {
         this.transportMode = transportMode;
     }
-
     public String getHtsCode() {
         return htsCode;
     }
-
     public void setHtsCode(String htsCode) {
         this.htsCode = htsCode;
     }
-
     public BigDecimal getCustomsValue() {
         return customsValue;
     }
-
     public void setCustomsValue(BigDecimal customsValue) {
         this.customsValue = customsValue;
     }
-
     public String getRiskLevel() {
         return riskLevel;
     }
-
     public void setRiskLevel(String riskLevel) {
         this.riskLevel = riskLevel;
     }
-
-    public BigDecimal getInsuranceRate() {
-        return insuranceRate;
-    }
-
-    public void setInsuranceRate(BigDecimal insuranceRate) {
-        this.insuranceRate = insuranceRate;
-    }
-
-    public BigDecimal getInsuranceCost() {
-        return insuranceCost;
-    }
-
-    public BigDecimal getInsuredValue() {
-        return insuredValue;
-    }
-
-    public void setInsuredValue(BigDecimal insuredValue) {
-        this.insuredValue = insuredValue;
-    }
-
-    public void setInsuranceCost(BigDecimal insuranceCost) {
-        this.insuranceCost = insuranceCost;
-    }
-
-    public String getCurrency() {
-        return currency;
-    }
-
-    public void setCurrency(String currency) {
-        this.currency = currency;
-    }
-
     public Integer getRiskIndex() {
         return riskIndex;
     }
-
     public void setRiskIndex(Integer riskIndex) {
         this.riskIndex = riskIndex;
     }
-
-    public String[] getRiskFactors() {
-        return riskFactors;
+    public BigDecimal getInsuranceRate() {
+        return insuranceRate;
     }
-
-    public void setRiskFactors(String[] riskFactors) {
-        this.riskFactors = riskFactors;
+    public void setInsuranceRate(BigDecimal insuranceRate) {
+        this.insuranceRate = insuranceRate;
     }
-
-    public String getRecommendation() {
-        return recommendation;
+    public BigDecimal getInsuranceCost() {
+        return insuranceCost;
     }
-
-    public void setRecommendation(String recommendation) {
-        this.recommendation = recommendation;
+    public void setInsuranceCost(BigDecimal insuranceCost) {
+        this.insuranceCost = insuranceCost;
+    }
+    public BigDecimal getInsuredValue() {
+        return insuredValue;
+    }
+    public void setInsuredValue(BigDecimal insuredValue) {
+        this.insuredValue = insuredValue;
+    }
+    public String getCurrency() {
+        return currency;
+    }
+    public void setCurrency(String currency) {
+        this.currency = currency;
     }
 }
