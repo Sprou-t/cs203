@@ -7,7 +7,6 @@ import {
   ShippingInfoRequest,
   CalculateTariffRequest,
 } from "@/lib/api-client";
-import { map } from "zod";
 
 function sanitizeNumberString(value: string): string {
   return value
@@ -120,7 +119,7 @@ export function mapFormsToInsuranceInfoRequest(
   riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH"
 ) {
   const tariffRequest = mapFormsToCalculateTariffRequest(product, shipping);
-  const shippingRequest = mapFormsToShippingInfoRequest(product, shipping);
+  const shippingRequest = mapFormsToShippingInfoRequest(product, shipping, riskClass);
 
   return {
     importIso3: tariffRequest.importIso3,

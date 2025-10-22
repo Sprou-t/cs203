@@ -49,14 +49,14 @@ export interface ShippingInfoRequest {
 }
 
 export interface ShippingInfoResponse {
-    transportMode: "string";
+    transportMode: string;
     freightCost: number;
-    currency: "string";
+    currency: string;
     estimatedTransitDays: number;
     distanceKm: number;
     co2EmissionsKg: number;
-    exportIso3: "string";
-    importIso3: "string";
+    exportIso3: string;
+    importIso3: string;
     baseRate: number;
     weightSurcharge: number;
     specialHandlingSurcharge: number;
@@ -162,7 +162,7 @@ export interface InsuranceInfoResponse {
     transportMode: string;
     htsCode: string;
     customsValue: number;
-    riskLevel: string;
+    riskClass: string;
     riskIndex: number;
     insuranceRate: number;
     insuranceCost: number;
@@ -186,6 +186,7 @@ export interface DiscoveryScenarioResult {
     customs: CalculateCustomsResponse;
     freight: ShippingInfoResponse;
     insurance: InsuranceInfoResponse;
+    risk: RiskAssessResponse;
 }
 
 export interface CheapestRouteDiscoveryRequest {

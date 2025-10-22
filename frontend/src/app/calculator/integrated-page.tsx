@@ -40,6 +40,7 @@ import {
 	type CheapestRouteDiscoveryRequest,
 	type CheapestRouteDiscoveryResponse,
 	type DiscoveryScenarioResult,
+	type RiskAssessResponse,
 } from "@/lib/api-client";
 import {
   Calculator,
@@ -465,7 +466,7 @@ const buildScenarioMetrics = (
       basePremium && basePremium !== 0
         ? bufferAmount! / basePremium
         : undefined;
-    const riskLabel = formatTitleCase(insuranceDetails?.riskLevel);
+    const riskLabel = formatTitleCase(insuranceDetails?.riskClass);
 
     items.push({
       id: "insurance",
@@ -914,6 +915,7 @@ export default function IntegratedCalculatorPage() {
 						...scenario,
 						status: "error" as const,
 						error: message,
+						autoMeta: { source: "manual" }
 					})),
 				);
 			}
@@ -992,9 +994,8 @@ export default function IntegratedCalculatorPage() {
             shippingInfo
           );
 
-          const [riskResp] = await Promise.all([
-            authorizedApi.assessRisk(riskPayload),
-          ]);
+          // First get risk assessment
+          const riskResp = await authorizedApi.assessRisk(riskPayload);
 
           const tariffPayload = mapFormsToCalculateTariffRequest(
             productInfo,
@@ -1047,6 +1048,7 @@ export default function IntegratedCalculatorPage() {
               shipping: shippingResp,
               insuranceDetails,
               insuranceCost,
+              riskAssessment: riskResp,
             },
           };
         } catch (err) {
