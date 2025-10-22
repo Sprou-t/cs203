@@ -46,23 +46,23 @@ public class InsuranceCalculationService {
             throw new IllegalArgumentException("Transport mode must be provided");
         }
 
-        // Create risk assessment request from insurance calculation request
-        RiskAssessRequest riskRequest = new RiskAssessRequest();
-        riskRequest.setImportIso3(request.getImportIso3());
-        riskRequest.setExportIso3(request.getExportIso3());
-        riskRequest.setHtsCode(request.getHtsCode());
-        riskRequest.setCustomsValue(request.getCustomsValue());
-        riskRequest.setTransportMode(request.getTransportMode());
-        riskRequest.setCurrency(request.getCurrency());
-        riskRequest.setIsHazardous(request.getIsHazardous());
-        riskRequest.setIsRefrigerated(request.getIsRefrigerated());
-        riskRequest.setIsFragile(request.getIsFragile());
+        // // Create risk assessment request from insurance calculation request
+        // RiskAssessRequest riskRequest = new RiskAssessRequest();
+        // riskRequest.setImportIso3(request.getImportIso3());
+        // riskRequest.setExportIso3(request.getExportIso3());
+        // riskRequest.setHtsCode(request.getHtsCode());
+        // riskRequest.setCustomsValue(request.getCustomsValue());
+        // riskRequest.setTransportMode(request.getTransportMode());
+        // riskRequest.setCurrency(request.getCurrency());
+        // riskRequest.setIsHazardous(request.getIsHazardous());
+        // riskRequest.setIsRefrigerated(request.getIsRefrigerated());
+        // riskRequest.setIsFragile(request.getIsFragile());
 
-        // Get risk assessment 
-        RiskAssessResponse riskResponse = riskAsessService.assessRisk(riskRequest);
+        // // Get risk assessment 
+        // RiskAssessResponse riskResponse = riskAsessService.assessRisk(riskRequest);
 
         // Convert risk class from risk assessment to the standardized format
-        String standardizedRiskLevel = convertRiskClassToInsuranceRiskLevel(riskResponse.getRiskClass());
+        String standardizedRiskLevel = convertRiskClassToInsuranceRiskLevel(request.getRiskClass());
 
         // Calculate insurance cost using the risk level from risk assessment
         BigDecimal insuranceCost = InsuranceRateCalculator.calculateInsuranceCost(
@@ -83,13 +83,13 @@ public class InsuranceCalculationService {
         response.setTransportMode(request.getTransportMode());
         response.setHtsCode(request.getHtsCode());
         response.setCustomsValue(request.getCustomsValue());
-        response.setRiskLevel(riskResponse.getRiskClass()); // Use the risk class from risk assessment
-        response.setRiskIndex(riskResponse.getRiskIndex()); // Include the numeric risk index (0-100)
+        // response.setRiskLevel(riskResponse.getRiskClass()); // Use the risk class from risk assessment
+        // response.setRiskIndex(riskResponse.getRiskIndex()); // Include the numeric risk index (0-100)
         response.setInsuranceRate(rate.multiply(BigDecimal.valueOf(100)).setScale(2, RoundingMode.HALF_UP)); 
         response.setInsuranceCost(insuranceCost);
         response.setInsuredValue(insuranceCost.add(buffer));
-        response.setRiskFactors(riskResponse.getRiskFactors());
-        response.setRecommendation(riskResponse.getRecommendation());
+        // response.setRiskFactors(riskResponse.getRiskFactors());
+        // response.setRecommendation(riskResponse.getRecommendation());
         response.setCurrency(request.getCurrency() == null ? "USD" : request.getCurrency()); // Use requested currency or default to USD
 
         return response;
