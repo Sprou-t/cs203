@@ -31,14 +31,19 @@ import app.features.insurance.dto.InsuranceCalculationRequest;
 import app.features.insurance.dto.InsuranceCalculationResponse;
 import app.features.insurance.services.InsuranceCalculationService;
 import app.features.insurance.services.InsuranceRateCalculator;
-import app.features.insurance.services.ProductRiskClassifier;
 import app.features.intelligence.config.TradeLaneHeuristicsProvider;
 import app.features.intelligence.dto.CheapestRouteDiscoveryRequest;
 import app.features.intelligence.dto.CheapestRouteDiscoveryResponse;
 import app.features.intelligence.dto.CheapestRouteDiscoveryResponse.ScenarioResult;
+import app.features.risk.dto.RiskAssessRequest;
+import app.features.risk.dto.RiskAssessResponse;
+import app.features.risk.entities.RiskClass;
+import app.features.risk.services.RiskAssessService;
+import app.features.risk.services.RiskClassificationService;
 import app.features.tariffs.dto.CalculateTariffRequest;
 import app.features.tariffs.dto.CalculateTariffResponse;
 import app.features.tariffs.entities.TariffMeasure;
+import app.features.tariffs.repositories.CountryRepository;
 import app.features.tariffs.repositories.TariffMeasureRepository;
 import app.features.tariffs.services.TariffCalculatorService;
 import app.features.coordinate.CoordinateDTO;
@@ -47,6 +52,8 @@ import app.features.freight.services.DistanceCalculator;
 
 @Service
 public class CheapestRouteDiscoveryService {
+
+    private final RiskClassificationService riskClassificationService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CheapestRouteDiscoveryService.class);
     private static final List<String> DEFAULT_SHIPPING_MODES = List.of("sea", "air", "land");
@@ -60,7 +67,8 @@ public class CheapestRouteDiscoveryService {
     private final InsuranceCalculationService insuranceCalculationService;
     private final GeocodingService geocodingService;
     private final TradeLaneHeuristicsProvider heuristicsProvider;
-    private final app.features.tariffs.repositories.CountryRepository countryRepository;
+    private final CountryRepository countryRepository;
+    private final RiskAssessService riskAssessService;
 
     public CheapestRouteDiscoveryService(
             TariffMeasureRepository tariffMeasureRepository,
@@ -70,7 +78,9 @@ public class CheapestRouteDiscoveryService {
             InsuranceCalculationService insuranceCalculationService,
             GeocodingService geocodingService,
             TradeLaneHeuristicsProvider heuristicsProvider,
-            app.features.tariffs.repositories.CountryRepository countryRepository) {
+            CountryRepository countryRepository,
+            RiskAssessService riskAssessService,
+            RiskClassificationService riskClassificationService) {
         this.tariffMeasureRepository = tariffMeasureRepository;
         this.tariffCalculatorService = tariffCalculatorService;
         this.customsCalculationService = customsCalculationService;
@@ -79,6 +89,8 @@ public class CheapestRouteDiscoveryService {
         this.geocodingService = geocodingService;
         this.heuristicsProvider = heuristicsProvider;
         this.countryRepository = countryRepository;
+        this.riskAssessService = riskAssessService;
+        this.riskClassificationService = riskClassificationService;
     }
 
     @Transactional
@@ -290,7 +302,7 @@ public class CheapestRouteDiscoveryService {
     }
 
     private BigDecimal estimateFreightCost(String transportMode, DiscoveryContext context, double distanceKm) {
-        BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(transportMode, distanceKm);
+        BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(transportMode, distanceKm, context.getVolumeCubicMeters(), context.getWeightKg());
         BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(
                 transportMode,
                 context.getWeightKg(),
@@ -318,12 +330,12 @@ public class CheapestRouteDiscoveryService {
     }
 
     private BigDecimal estimateInsuranceCost(String transportMode, DiscoveryContext context) {
-        String risk = ProductRiskClassifier.classifyProductRisk(
-                context.getHtsCode(),
-                context.getIsHazardous(),
-                context.getIsFragile(),
-                context.getIsRefrigerated());
-        return InsuranceRateCalculator.calculateInsuranceCost(context.getCustomsValue(), transportMode, risk);
+        int riskIndex = riskClassificationService.classifyProductRisk(context.getHtsCode());
+        riskIndex += riskClassificationService.classifyCountryRisk("", context.getImportIso3()); // "" for export country as it's unknown at this stage
+        riskIndex /= 2;
+        RiskClass riskClass = RiskClass.fromRiskIndex(riskIndex);
+
+        return InsuranceRateCalculator.calculateInsuranceCost(context.getCustomsValue(), transportMode, riskClass.toString());
     }
 
     private List<CandidateCombination> shortlistCandidates(List<CandidateCombination> combinations,
@@ -391,12 +403,25 @@ public class CheapestRouteDiscoveryService {
         customsRequest.setTransportMode(combination.transportMode());
         CustomsCalculationResponse customsResponse = customsCalculationService.calculateCustoms(customsRequest);
 
+        RiskAssessRequest riskRequest = new RiskAssessRequest();
+        riskRequest.setImportIso3(context.getImportIso3());
+        riskRequest.setExportIso3(combination.exportIso3());
+        riskRequest.setHtsCode(context.getHtsCode());
+        riskRequest.setTransportMode(combination.transportMode());
+        riskRequest.setCustomsValue(context.getCustomsValue());
+        riskRequest.setIsHazardous(context.getIsHazardous());
+        riskRequest.setIsRefrigerated(context.getIsRefrigerated());
+        riskRequest.setIsFragile(context.getIsFragile());
+        RiskAssessResponse riskResponse = riskAssessService
+                .assessRisk(riskRequest);
+
         FreightCalculationRequest freightRequest = new FreightCalculationRequest();
         freightRequest.setImportIso3(context.getImportIso3());
         freightRequest.setExportIso3(combination.exportIso3());
         freightRequest.setTransportMode(combination.transportMode());
         freightRequest.setWeightKg(context.getWeightKg());
         freightRequest.setVolumeCubicMeters(context.getVolumeCubicMeters());
+        freightRequest.setRiskClass(riskResponse.getRiskClass());
         freightRequest.setIsHazardous(context.getIsHazardous());
         freightRequest.setIsRefrigerated(context.getIsRefrigerated());
         freightRequest.setIsFragile(context.getIsFragile());
@@ -409,6 +434,7 @@ public class CheapestRouteDiscoveryService {
         insuranceRequest.setHtsCode(context.getHtsCode());
         insuranceRequest.setTransportMode(combination.transportMode());
         insuranceRequest.setCustomsValue(context.getCustomsValue());
+        insuranceRequest.setRiskClass(riskResponse.getRiskClass());
         insuranceRequest.setIsHazardous(context.getIsHazardous());
         insuranceRequest.setIsRefrigerated(context.getIsRefrigerated());
         insuranceRequest.setIsFragile(context.getIsFragile());
@@ -419,7 +445,7 @@ public class CheapestRouteDiscoveryService {
         scenarioResult.setExportIso3(combination.exportIso3());
         scenarioResult.setTransportMode(combination.transportMode());
         scenarioResult.setDistanceKm(freightResponse.getDistanceKm() != null ? freightResponse.getDistanceKm()
-                : combination.distanceKm());
+                : combination.distanceKm());        
 
         BigDecimal goodsValue = context.getCustomsValue().setScale(2, RoundingMode.HALF_UP);
         BigDecimal duty = safe(tariffResponse.getTotalDuty());
@@ -441,6 +467,7 @@ public class CheapestRouteDiscoveryService {
         scenarioResult.setCustoms(customsResponse);
         scenarioResult.setFreight(freightResponse);
         scenarioResult.setInsurance(insuranceResponse);
+        scenarioResult.setRiskAssessment(riskResponse);
 
         return scenarioResult;
     }

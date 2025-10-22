@@ -2,7 +2,6 @@ package app.features.tariffs.entities;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull; // Validation: ensures fields aren't null (not in Todo.java)
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

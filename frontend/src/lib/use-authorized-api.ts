@@ -1,7 +1,7 @@
-'use client'
+"use client";
 
-import { useAuth, useUser } from '@clerk/nextjs'
-import { useCallback } from 'react'
+import { useAuth, useUser } from "@clerk/nextjs";
+import { useCallback } from "react";
 import {
     api,
     CalculateTariffRequest,
@@ -27,55 +27,87 @@ import {
     // UpdateTariffMeasureRequest removed as it's now identical to CreateTariffMeasureRequest,
     Agreement,
     HtsCode,
+    RiskAssessRequest,
+    RiskAssessResponse,
 } from '@/lib/api-client'
 
 function withToken<T>(token: string | null, options?: RequestOptions) {
-    if (!options && !token) {
-        return undefined
-    }
+  if (!options && !token) {
+    return undefined;
+  }
 
-    const merged: RequestOptions = { ...options }
-    if (token) {
-        merged.token = token
-    }
-    return merged
+  const merged: RequestOptions = { ...options };
+  if (token) {
+    merged.token = token;
+  }
+  return merged;
 }
 
 export function useAuthorizedApi() {
-    const { getToken } = useAuth()
-    const { user } = useUser()
+  const { getToken } = useAuth();
+  const { user } = useUser();
 
-    const callWithToken = useCallback(
-        async <T>(callback: (token: string | null) => Promise<T>) => {
-            const token = await getToken()
-            return callback(token)
-        },
-        [getToken]
-    )
+  const callWithToken = useCallback(
+    async <T>(callback: (token: string | null) => Promise<T>) => {
+      const token = await getToken();
+      return callback(token);
+    },
+    [getToken]
+  );
 
-    const calculateTariff = useCallback(
-        async (data: CalculateTariffRequest, options?: RequestOptions): Promise<CalculateTariffResponse> =>
-            callWithToken((token) => api.calculateTariff(data, withToken(token, options))),
-        [callWithToken]
-    )
+  const calculateTariff = useCallback(
+    async (
+      data: CalculateTariffRequest,
+      options?: RequestOptions
+    ): Promise<CalculateTariffResponse> =>
+      callWithToken((token) =>
+        api.calculateTariff(data, withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
-    const getShippingInfo = useCallback(
-        async (data: ShippingInfoRequest, options?: RequestOptions): Promise<ShippingInfoResponse> =>
-            callWithToken((token) => api.getShippingInfo(data, withToken(token, options))),
-        [callWithToken]
-    )
+  const getShippingInfo = useCallback(
+    async (
+      data: ShippingInfoRequest,
+      options?: RequestOptions
+    ): Promise<ShippingInfoResponse> =>
+      callWithToken((token) =>
+        api.getShippingInfo(data, withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
-    const getCustoms = useCallback(
-        async (data: CalculateCustomsRequest, options?: RequestOptions): Promise<CalculateCustomsResponse> =>
-            callWithToken((token) => api.getCustoms(data, withToken(token, options))),
-        [callWithToken]
-    )
+  // TO UPDATE
+  const assessRisk = useCallback(
+    async (
+      data: RiskAssessRequest,
+      options?: RequestOptions
+    ): Promise<RiskAssessResponse> =>
+      callWithToken((token) =>
+        api.assessRisk(data, withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
-    const getInsuranceInfo = useCallback(
-        async (data: InsuranceInfoRequest, options?: RequestOptions): Promise<InsuranceInfoResponse> =>
-            callWithToken((token) => api.getInsuranceInfo(data, withToken(token, options))),
-        [callWithToken]
-    )
+  const getCustoms = useCallback(
+    async (
+      data: CalculateCustomsRequest,
+      options?: RequestOptions
+    ): Promise<CalculateCustomsResponse> =>
+      callWithToken((token) => api.getCustoms(data, withToken(token, options))),
+    [callWithToken]
+  );
+
+  const getInsuranceInfo = useCallback(
+    async (
+      data: InsuranceInfoRequest,
+      options?: RequestOptions
+    ): Promise<InsuranceInfoResponse> =>
+      callWithToken((token) =>
+        api.getInsuranceInfo(data, withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
     const discoverCheapestRoute = useCallback(
         async (
@@ -86,72 +118,91 @@ export function useAuthorizedApi() {
         [callWithToken]
     )
 
-    const fetchCountries = useCallback(
-        async (options?: RequestOptions): Promise<Country[]> =>
-            callWithToken((token) => api.getCountries(withToken(token, options))),
-        [callWithToken]
-    )
+  const fetchCountries = useCallback(
+    async (options?: RequestOptions): Promise<Country[]> =>
+      callWithToken((token) => api.getCountries(withToken(token, options))),
+    [callWithToken]
+  );
 
-    const fetchHtsDetails = useCallback(
-        async (data: HtsDetailsRequest, options?: RequestOptions): Promise<HtsDetailsResponse> =>
-            callWithToken((token) => api.getHtsDetails(data, withToken(token, options))),
-        [callWithToken]
-    )
+  const fetchHtsDetails = useCallback(
+    async (
+      data: HtsDetailsRequest,
+      options?: RequestOptions
+    ): Promise<HtsDetailsResponse> =>
+      callWithToken((token) =>
+        api.getHtsDetails(data, withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
-    const fetchHtsSuggestions = useCallback(
-        async (data: HtsSuggestionRequest, options?: RequestOptions): Promise<HtsSuggestionResponse> =>
-            callWithToken((token) => api.suggestHtsCodes(data, withToken(token, options))),
-        [callWithToken]
-    )
+  const fetchHtsSuggestions = useCallback(
+    async (
+      data: HtsSuggestionRequest,
+      options?: RequestOptions
+    ): Promise<HtsSuggestionResponse> =>
+      callWithToken((token) =>
+        api.suggestHtsCodes(data, withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
-    const fetchAgreementNames = useCallback(
-        async (options?: RequestOptions): Promise<string[]> =>
-            callWithToken((token) => api.getAgreementNames(withToken(token, options))),
-        [callWithToken]
-    )
+  const fetchAgreementNames = useCallback(
+    async (options?: RequestOptions): Promise<string[]> =>
+      callWithToken((token) =>
+        api.getAgreementNames(withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
-    const fetchRateTypeCodes = useCallback(
-        async (options?: RequestOptions): Promise<string[]> =>
-            callWithToken((token) => api.getRateTypeCodes(withToken(token, options))),
-        [callWithToken]
-    )
+  const fetchRateTypeCodes = useCallback(
+    async (options?: RequestOptions): Promise<string[]> =>
+      callWithToken((token) => api.getRateTypeCodes(withToken(token, options))),
+    [callWithToken]
+  );
 
-    // Tariff Measures CRUD operations
-    const fetchTariffMeasures = useCallback(
-        async (
-            page: number = 0,
-            size: number = 20,
-            filters?: {
-                search?: string;
-                agreement?: string;
-                countryCode?: string;
-                rateType?: string;
-            },
-            options?: RequestOptions
-        ): Promise<TariffMeasuresResponse> =>
-            callWithToken((token) => api.getTariffMeasures(page, size, filters, withToken(token, options))),
-        [callWithToken]
-    )
+  // Tariff Measures CRUD operations
+  const fetchTariffMeasures = useCallback(
+    async (
+      page: number = 0,
+      size: number = 20,
+      filters?: {
+        search?: string;
+        agreement?: string;
+        countryCode?: string;
+        rateType?: string;
+      },
+      options?: RequestOptions
+    ): Promise<TariffMeasuresResponse> =>
+      callWithToken((token) =>
+        api.getTariffMeasures(page, size, filters, withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
-    const fetchTariffMeasureById = useCallback(
-        async (id: number, options?: RequestOptions): Promise<TariffMeasure> =>
-            callWithToken((token) => api.getTariffMeasureById(id, withToken(token, options))),
-        [callWithToken]
-    )
+  const fetchTariffMeasureById = useCallback(
+    async (id: number, options?: RequestOptions): Promise<TariffMeasure> =>
+      callWithToken((token) =>
+        api.getTariffMeasureById(id, withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
-    const createTariffMeasure = useCallback(
-        async (data: any, options?: RequestOptions): Promise<TariffMeasure> => {
-            // Get username from Clerk user object (preferred order)
-            const username = user?.username ||
-                            user?.firstName ||
-                            user?.emailAddresses?.[0]?.emailAddress ||
-                            user?.id ||
-                            'unknown-user'
+  const createTariffMeasure = useCallback(
+    async (data: any, options?: RequestOptions): Promise<TariffMeasure> => {
+      // Get username from Clerk user object (preferred order)
+      const username =
+        user?.username ||
+        user?.firstName ||
+        user?.emailAddresses?.[0]?.emailAddress ||
+        user?.id ||
+        "unknown-user";
 
-            return callWithToken((token) => api.createTariffMeasure(data, username, withToken(token, options)))
-        },
-        [callWithToken, user]
-    )
+      return callWithToken((token) =>
+        api.createTariffMeasure(data, username, withToken(token, options))
+      );
+    },
+    [callWithToken, user]
+  );
 
     const updateTariffMeasure = useCallback(
         async (id: number, data: CreateTariffMeasureRequest, options?: RequestOptions): Promise<TariffMeasure> => {
@@ -162,73 +213,102 @@ export function useAuthorizedApi() {
                             user?.id ||
                             'unknown-user'
 
-            return callWithToken((token) => api.updateTariffMeasure(id, data, username, withToken(token, options)))
-        },
-        [callWithToken, user]
-    )
+      return callWithToken((token) =>
+        api.updateTariffMeasure(id, data, username, withToken(token, options))
+      );
+    },
+    [callWithToken, user]
+  );
 
-    const deleteTariffMeasure = useCallback(
-        async (id: number, options?: RequestOptions): Promise<void> => {
-            // Get username from Clerk user object (same logic as create)
-            const username = user?.username ||
-                            user?.firstName ||
-                            user?.emailAddresses?.[0]?.emailAddress ||
-                            user?.id ||
-                            'unknown-user'
+  const deleteTariffMeasure = useCallback(
+    async (id: number, options?: RequestOptions): Promise<void> => {
+      // Get username from Clerk user object (same logic as create)
+      const username =
+        user?.username ||
+        user?.firstName ||
+        user?.emailAddresses?.[0]?.emailAddress ||
+        user?.id ||
+        "unknown-user";
 
-            return callWithToken((token) => api.deleteTariffMeasure(id, username, withToken(token, options)))
-        },
-        [callWithToken, user]
-    )
+      return callWithToken((token) =>
+        api.deleteTariffMeasure(id, username, withToken(token, options))
+      );
+    },
+    [callWithToken, user]
+  );
 
-    const permanentlyDeleteTariffMeasure = useCallback(
-        async (id: number, options?: RequestOptions): Promise<void> => {
-            // Get username from Clerk user object (same logic as create)
-            const username = user?.username ||
-                            user?.firstName ||
-                            user?.emailAddresses?.[0]?.emailAddress ||
-                            user?.id ||
-                            'unknown-user'
+  const permanentlyDeleteTariffMeasure = useCallback(
+    async (id: number, options?: RequestOptions): Promise<void> => {
+      // Get username from Clerk user object (same logic as create)
+      const username =
+        user?.username ||
+        user?.firstName ||
+        user?.emailAddresses?.[0]?.emailAddress ||
+        user?.id ||
+        "unknown-user";
 
-            return callWithToken((token) => api.permanentlyDeleteTariffMeasure(id, username, withToken(token, options)))
-        },
-        [callWithToken, user]
-    )
+      return callWithToken((token) =>
+        api.permanentlyDeleteTariffMeasure(
+          id,
+          username,
+          withToken(token, options)
+        )
+      );
+    },
+    [callWithToken, user]
+  );
 
-    // HTS Code lookup
-    const lookupHtsCode = useCallback(
-        async (htsCode: string, countryCode: string, options?: RequestOptions): Promise<HtsCode> =>
-            callWithToken((token) => api.lookupHtsCode(htsCode, countryCode, withToken(token, options))),
-        [callWithToken]
-    )
+  // HTS Code lookup
+  const lookupHtsCode = useCallback(
+    async (
+      htsCode: string,
+      countryCode: string,
+      options?: RequestOptions
+    ): Promise<HtsCode> =>
+      callWithToken((token) =>
+        api.lookupHtsCode(htsCode, countryCode, withToken(token, options))
+      ),
+    [callWithToken]
+  );
 
-    // Agreements between countries
-    const fetchAgreementsBetweenCountries = useCallback(
-        async (importIso3: string, exportIso3: string, options?: RequestOptions): Promise<Agreement[]> =>
-            callWithToken((token) => api.getAgreementsBetweenCountries(importIso3, exportIso3, withToken(token, options))),
-        [callWithToken]
-    )
+  // Agreements between countries
+  const fetchAgreementsBetweenCountries = useCallback(
+    async (
+      importIso3: string,
+      exportIso3: string,
+      options?: RequestOptions
+    ): Promise<Agreement[]> =>
+      callWithToken((token) =>
+        api.getAgreementsBetweenCountries(
+          importIso3,
+          exportIso3,
+          withToken(token, options)
+        )
+      ), 
+    [callWithToken]
+  );
 
-    return {
-        calculateTariff,
-        fetchCountries,
-        fetchHtsDetails,
-        fetchHtsSuggestions,
-        getShippingInfo,
-        getCustoms,
-        getInsuranceInfo,
+  return {
+    calculateTariff,
+    fetchCountries,
+    fetchHtsDetails,
+    fetchHtsSuggestions,
+    getShippingInfo,
+    getCustoms,
+    getInsuranceInfo,
         discoverCheapestRoute,
-        fetchAgreementNames,
-        fetchRateTypeCodes,
-        // Tariff Measures CRUD
-        fetchTariffMeasures,
-        fetchTariffMeasureById,
-        createTariffMeasure,
-        updateTariffMeasure,
-        deleteTariffMeasure,
-        permanentlyDeleteTariffMeasure,
-        // New methods
-        lookupHtsCode,
-        fetchAgreementsBetweenCountries,
-    }
+    fetchAgreementNames,
+    fetchRateTypeCodes,
+    // Tariff Measures CRUD
+    fetchTariffMeasures,
+    fetchTariffMeasureById,
+    createTariffMeasure,
+    updateTariffMeasure,
+    deleteTariffMeasure,
+    permanentlyDeleteTariffMeasure,
+    // New methods
+    lookupHtsCode,
+    fetchAgreementsBetweenCountries,
+    assessRisk,
+  };
 }

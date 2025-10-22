@@ -8,6 +8,7 @@ import java.util.List;
 import app.features.customs.dto.CustomsCalculationResponse;
 import app.features.freight.dto.FreightCalculationResponse;
 import app.features.insurance.dto.InsuranceCalculationResponse;
+import app.features.risk.dto.RiskAssessResponse;
 import app.features.tariffs.dto.CalculateTariffResponse;
 
 public class CheapestRouteDiscoveryResponse {
@@ -101,6 +102,7 @@ public class CheapestRouteDiscoveryResponse {
         private CustomsCalculationResponse customs;
         private FreightCalculationResponse freight;
         private InsuranceCalculationResponse insurance;
+        private RiskAssessResponse riskAssessment;
 
         public String getExportIso3() {
             return exportIso3;
@@ -220,6 +222,14 @@ public class CheapestRouteDiscoveryResponse {
 
         public void setInsurance(InsuranceCalculationResponse insurance) {
             this.insurance = insurance;
+        }
+
+        public RiskAssessResponse getRiskAssessment() {
+            return riskAssessment;
+        }
+
+        public void setRiskAssessment(RiskAssessResponse riskAssessment) {
+            this.riskAssessment = riskAssessment;
         }
     }
 }

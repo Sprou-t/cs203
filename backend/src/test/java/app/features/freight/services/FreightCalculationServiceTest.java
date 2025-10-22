@@ -33,7 +33,7 @@ public class FreightCalculationServiceTest {
     private double[] importCoordinates;
     private double[] exportCoordinates;
 
-        @BeforeEach
+    @BeforeEach
     void setUp() {
         // Mock dependencies
         countryRepository = Mockito.mock(CountryRepository.class);
@@ -65,20 +65,20 @@ public class FreightCalculationServiceTest {
         when(countryRepository.existsByIso3(Mockito.eq("CAN"))).thenReturn(true);
         when(countryRepository.existsByIso3(Mockito.eq("ABC"))).thenReturn(true);
         when(countryRepository.existsByIso3(Mockito.eq("XYZ"))).thenReturn(false);
-        
+
         // Create CoordinateDTOs for mocking
         app.features.coordinate.CoordinateDTO usaDTO = new app.features.coordinate.CoordinateDTO();
         usaDTO.setLatitude(importCoordinates[0]);
         usaDTO.setLongitude(importCoordinates[1]);
-        
+
         app.features.coordinate.CoordinateDTO chnDTO = new app.features.coordinate.CoordinateDTO();
         chnDTO.setLatitude(exportCoordinates[0]);
         chnDTO.setLongitude(exportCoordinates[1]);
-        
+
         app.features.coordinate.CoordinateDTO canDTO = new app.features.coordinate.CoordinateDTO();
         canDTO.setLatitude(43.6532);
         canDTO.setLongitude(-79.3832);
-        
+
         // Set up mock responses for getCoordinatesByIso3
         when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("USA"))).thenReturn(Optional.of(usaDTO));
         when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("CHN"))).thenReturn(Optional.of(chnDTO));
@@ -177,6 +177,61 @@ public class FreightCalculationServiceTest {
     }
 
     @Test
+    @DisplayName("Risk class affects freight calculation")
+    void testRiskClassAffectsCalculation() {
+        // Create a set of requests with different risk classes
+        FreightCalculationRequest noRiskRequest = createBaseRequest();
+        // Keep risk class as null (default)
+
+        FreightCalculationRequest veryLowRiskRequest = createBaseRequest();
+        veryLowRiskRequest.setRiskClass("Very Low Risk");
+
+        FreightCalculationRequest lowRiskRequest = createBaseRequest();
+        lowRiskRequest.setRiskClass("Low Risk");
+
+        FreightCalculationRequest mediumRiskRequest = createBaseRequest();
+        mediumRiskRequest.setRiskClass("Medium Risk");
+
+        FreightCalculationRequest highRiskRequest = createBaseRequest();
+        highRiskRequest.setRiskClass("High Risk");
+
+        FreightCalculationRequest veryHighRiskRequest = createBaseRequest();
+        veryHighRiskRequest.setRiskClass("Very High Risk");
+
+        // Calculate responses
+        FreightCalculationResponse noRiskResponse = service.calculateFreight(noRiskRequest);
+        FreightCalculationResponse veryLowRiskResponse = service.calculateFreight(veryLowRiskRequest);
+        FreightCalculationResponse lowRiskResponse = service.calculateFreight(lowRiskRequest);
+        FreightCalculationResponse mediumRiskResponse = service.calculateFreight(mediumRiskRequest);
+        FreightCalculationResponse highRiskResponse = service.calculateFreight(highRiskRequest);
+        FreightCalculationResponse veryHighRiskResponse = service.calculateFreight(veryHighRiskRequest);
+
+        // Verify that higher risk levels result in higher special handling surcharges
+        // Very low risk should have a lower surcharge than default/no risk level
+        assertThat(veryLowRiskResponse.getSpecialHandlingSurcharge())
+                .isLessThan(noRiskResponse.getSpecialHandlingSurcharge());
+
+        // Low risk should have a lower surcharge than medium risk
+        assertThat(lowRiskResponse.getSpecialHandlingSurcharge())
+                .isLessThan(mediumRiskResponse.getSpecialHandlingSurcharge());
+
+        // Medium risk should have a lower surcharge than high risk
+        assertThat(mediumRiskResponse.getSpecialHandlingSurcharge())
+                .isLessThan(highRiskResponse.getSpecialHandlingSurcharge());
+
+        // High risk should have a lower surcharge than very high risk
+        assertThat(highRiskResponse.getSpecialHandlingSurcharge())
+                .isLessThan(veryHighRiskResponse.getSpecialHandlingSurcharge());
+
+        // Total freight cost should also increase with risk level
+        assertThat(veryLowRiskResponse.getFreightCost())
+                .isLessThan(mediumRiskResponse.getFreightCost());
+
+        assertThat(mediumRiskResponse.getFreightCost())
+                .isLessThan(veryHighRiskResponse.getFreightCost());
+    }
+
+    @Test
     @DisplayName("Heavier cargo increases cost")
     void testWeightImpact() {
         FreightCalculationRequest lightRequest = createBaseRequest();
@@ -266,11 +321,11 @@ public class FreightCalculationServiceTest {
         app.features.coordinate.CoordinateDTO usaCloseDTO = new app.features.coordinate.CoordinateDTO();
         usaCloseDTO.setLatitude(40.7128);
         usaCloseDTO.setLongitude(-74.0060);
-        
+
         app.features.coordinate.CoordinateDTO canCloseDTO = new app.features.coordinate.CoordinateDTO();
         canCloseDTO.setLatitude(40.7128);
         canCloseDTO.setLongitude(-74.0061); // Very close
-        
+
         // Override previous mocking for this specific test
         when(geocodingService.getCountryCoordinatesByIso3("USA")).thenReturn(Optional.of(usaCloseDTO));
         when(geocodingService.getCountryCoordinatesByIso3("CAN")).thenReturn(Optional.of(canCloseDTO));

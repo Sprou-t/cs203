@@ -28,6 +28,9 @@ public class InsuranceCalculationRequest {
 
     private String currency;
 
+    @NotNull
+    private String riskClass; // "VERY_LOW", "LOW", "MEDIUM", "HIGH", "VERY_HIGH"
+
     // Optional fields for risk assessment
     private Boolean isHazardous = false;
     private Boolean isRefrigerated = false;
@@ -64,6 +67,14 @@ public class InsuranceCalculationRequest {
 
     public void setHtsCode(String htsCode) {
         this.htsCode = htsCode;
+    }
+
+    public String getRiskClass() {
+        return riskClass;
+    }
+
+    public void setRiskClass(String riskClass) {
+        this.riskClass = riskClass;
     }
 
     public String getTransportMode() {

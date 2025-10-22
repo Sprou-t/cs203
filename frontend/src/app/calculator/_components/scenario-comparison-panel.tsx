@@ -11,6 +11,8 @@ import {
 	Truck,
 } from "lucide-react";
 
+import { RiskAssessmentPanel } from "./risk-assessment-panel";
+
 import { NumberTicker } from "@/components/ui/number-ticker";
 import {
 	CostBreakdown,
@@ -54,7 +56,7 @@ const metricPalette = [
 	{ key: "totalDuty", label: "Import Duties", color: "bg-sky-500" },
 	{ key: "customsFees", label: "Customs Fees", color: "bg-blue-500" },
 	{ key: "freightCost", label: "Freight", color: "bg-emerald-500" },
-	{ key: "insuranceCost", label: "Insurance", color: "bg-teal-500" },
+	{ key: "insuranceCost", label: "Freight Insurance", color: "bg-teal-500" },
 ] as const;
 
 type ReadyPresentation = ScenarioPresentation & {
@@ -427,6 +429,23 @@ export function ScenarioComparisonPanel({
 						)}
 					</div>
 
+					{/* Display risk assessment panel for best option */}
+					{bestReady.scenario.result?.riskAssessment && (
+						<div className="mt-6 rounded-2xl border border-dashed p-4 md:p-6">
+							<h5
+								className={`text-sm font-semibold uppercase tracking-wide mb-4 ${
+									isDark ? "text-gray-300" : "text-gray-600"
+								}`}
+							>
+								Risk Assessment — {bestReady.scenario.name}
+							</h5>
+							<RiskAssessmentPanel 
+								isDark={isDark}
+								riskAssessment={bestReady.scenario.result.riskAssessment}
+							/>
+						</div>
+					)}
+
 					<div className="mt-8 rounded-2xl border border-dashed p-4 md:p-6">
 						<h5
 							className={`text-sm font-semibold uppercase tracking-wide ${
@@ -714,6 +733,15 @@ export function ScenarioComparisonPanel({
 										</div>
 									))}
 								</div>
+								
+								{/* Display risk assessment recommendations */}
+								{entry.scenario.result?.riskAssessment && (
+									<RiskAssessmentPanel 
+										isDark={isDark}
+										riskAssessment={entry.scenario.result.riskAssessment}
+										showRecommendationsOnly={true}
+									/>
+								)}
 
 								<CostBreakdown
 									items={entry.metrics.breakdownItems as CostBreakdownItem[]}

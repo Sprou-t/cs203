@@ -41,7 +41,7 @@ This feature provides an API to calculate cargo insurance costs based on product
   "transportMode": "sea",
   "htsCode": "85171200",
   "customsValue": 50000,
-  "riskLevel": "string",
+  "riskClass": "string",
   "insuranceRate": 0,
   "insuranceCost": 0,
   "currency": "string"
@@ -51,7 +51,7 @@ This feature provides an API to calculate cargo insurance costs based on product
 ### Response Fields
 
 - `insuranceCost`: The total insurance cost
-- `riskLevel`: Risk classification (LOW_RISK, MEDIUM_RISK, HIGH_RISK)
+- `riskClass`: Risk classification (LOW_RISK, MEDIUM_RISK, HIGH_RISK)
 - `currency`: The currency of the calculated costs
 
 ## Risk Classification

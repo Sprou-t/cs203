@@ -63,12 +63,95 @@ export interface ShippingInfoResponse {
     fuelSurcharge: number;
 }
 
+export interface CalculateCustomsRequest {
+    importIso3: string;
+    exportIso3: string;
+    htsCode: string;
+    customsValue: number;
+    transportMode: "air" | "sea" | "land";
+}
+
+export interface CalculateCustomsResponse {
+    mpfPortion: number;
+    hmfPortion: number;
+    total: number;
+}
+
+export interface ShippingInfoRequest {
+    importIso3: string;
+    exportIso3: string;
+    transportMode: "air" | "sea" | "land";
+    volumeCubicMeters: number;
+    weightKg: number;
+    isHazardous?: boolean;
+    isRefrigerated?: boolean;
+    isFragile?: boolean;
+    riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
+}
+
+export interface ShippingInfoResponse {
+    transportMode: string;
+    freightCost: number;
+    currency: string;
+    estimatedTransitDays: number;
+    distanceKm: number;
+    co2EmissionsKg: number;
+    exportIso3: string;
+    importIso3: string;
+    baseRate: number;
+    weightSurcharge: number;
+    specialHandlingSurcharge: number;
+    fuelSurcharge: number;
+}
+
+export interface CalculateCustomsRequest {
+    importIso3: string;
+    exportIso3: string;
+    htsCode: string;
+    customsValue: number;
+    transportMode: "air" | "sea" | "land";
+}
+
+export interface CalculateCustomsResponse {
+    mpfPortion: number;
+    hmfPortion: number;
+    total: number;
+}
+
+export interface ShippingInfoRequest {
+    importIso3: string;
+    exportIso3: string;
+    transportMode: "air" | "sea" | "land";
+    volumeCubicMeters: number;
+    weightKg: number;
+    isHazardous?: boolean;
+    isRefrigerated?: boolean;
+    isFragile?: boolean;
+    riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
+}
+
+export interface ShippingInfoResponse {
+    transportMode: string;
+    freightCost: number;
+    currency: string;
+    estimatedTransitDays: number;
+    distanceKm: number;
+    co2EmissionsKg: number;
+    exportIso3: string;
+    importIso3: string;
+    baseRate: number;
+    weightSurcharge: number;
+    specialHandlingSurcharge: number;
+    fuelSurcharge: number;
+}
+
 export interface InsuranceInfoRequest {
     importIso3: string;
     exportIso3: string;
     htsCode: string;
     customsValue: number;
     transportMode: "air" | "sea" | "land";
+    riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
     currency?: string;
     isHazardous?: boolean;
     isRefrigerated?: boolean;
@@ -79,9 +162,11 @@ export interface InsuranceInfoResponse {
     transportMode: string;
     htsCode: string;
     customsValue: number;
-    riskLevel: string;
+    riskClass: string;
+    riskIndex: number;
     insuranceRate: number;
     insuranceCost: number;
+    insuredValue: number;
     currency: string;
 }
 
@@ -101,6 +186,7 @@ export interface DiscoveryScenarioResult {
     customs: CalculateCustomsResponse;
     freight: ShippingInfoResponse;
     insurance: InsuranceInfoResponse;
+    risk: RiskAssessResponse;
 }
 
 export interface CheapestRouteDiscoveryRequest {
@@ -130,6 +216,25 @@ export interface CheapestRouteDiscoveryResponse {
     scenarios: DiscoveryScenarioResult[];
 }
 
+export interface RiskAssessRequest {
+    importIso3: string;
+    exportIso3: string;
+    htsCode: string;
+    customsValue: number;
+    transportMode: "air" | "sea" | "land";
+    currency?: string;
+    isHazardous?: boolean;
+    isRefrigerated?: boolean;
+    isFragile?: boolean;
+}
+
+export interface RiskAssessResponse {
+    riskIndex: number;
+    riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
+    riskFactors: string[];
+    recommendation: string;
+}
+
 export interface HtsSuggestionRequest {
     productName: string;
     productDescription?: string;
@@ -139,13 +244,13 @@ export interface HtsSuggestionRequest {
 }
 
 export interface Country {
-    id: number;
-    iso3: string;
-    name: string;
-    coordinate?: {
-        latitude: number;
-        longitude: number;
-    };
+  id: number;
+  iso3: string;
+  name: string;
+  coordinate?: {
+    latitude: number;
+    longitude: number;
+  };
 }
 
 export interface HtsSuggestion {
@@ -345,13 +450,14 @@ export type RequestOptions = {
 };
 
 const getBaseUrl = () => {
-    return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+  return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 };
 
 async function http<TResponse>(
     path: string,
-    init: RequestInit & { token?: string; baseUrl?: string } = {},
+    init: RequestInit & { token?: string; baseUrl?: string } = {}
 ): Promise<TResponse> {
+
     const baseUrl = init.baseUrl ?? getBaseUrl();
     const url = `${baseUrl}${path}`;
 
@@ -405,7 +511,6 @@ async function http<TResponse>(
     if (response.status === 204) {
         return undefined as unknown as TResponse;
     }
-
     return (isJson ? await response.json() : await response.text()) as TResponse;
 }
 
@@ -442,6 +547,17 @@ export async function getShippingInfo(
     options?: RequestOptions
 ): Promise<ShippingInfoResponse> {
     return http<ShippingInfoResponse>("/api/v1/freight/calculate", {
+        method: "POST",
+        body: JSON.stringify(data),
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        // Custom option consumed by http() to attach Authorization header
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+export async function assessRisk(data: RiskAssessRequest, options?: RequestOptions): Promise<RiskAssessResponse> {
+    return http<RiskAssessResponse>("/api/v1/risk/assess", {
         method: "POST",
         body: JSON.stringify(data),
         signal: options?.signal,
@@ -701,6 +817,7 @@ export const api = {
     getShippingInfo,
     getCustoms,
     getInsuranceInfo,
+    assessRisk,
     // Tariff Measure CRUD operations
     getTariffMeasures,
     getTariffMeasureById,

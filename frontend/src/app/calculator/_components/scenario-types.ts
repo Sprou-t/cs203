@@ -6,6 +6,7 @@ import type {
 	ShippingInfoResponse,
 	CalculateTariffResponse,
 	InsuranceInfoResponse,
+	RiskAssessResponse,
 } from "@/lib/api-client";
 import type { CostBreakdownItem } from "@/features/tariff-calculator/components/cost-breakdown";
 
@@ -29,6 +30,7 @@ export type ScenarioComputationResult = {
 	shipping: ShippingInfoResponse;
 	insuranceDetails: InsuranceInfoResponse | null;
 	insuranceCost: number | null;
+	risk: RiskAssessResponse | null;
 };
 
 export type ScenarioStatus = "idle" | "loading" | "ready" | "error";
