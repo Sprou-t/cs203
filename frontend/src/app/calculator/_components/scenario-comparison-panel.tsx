@@ -56,7 +56,7 @@ const metricPalette = [
 	{ key: "totalDuty", label: "Import Duties", color: "bg-sky-500" },
 	{ key: "customsFees", label: "Customs Fees", color: "bg-blue-500" },
 	{ key: "freightCost", label: "Freight", color: "bg-emerald-500" },
-	{ key: "insuranceCost", label: "Frieght Insurance", color: "bg-teal-500" },
+	{ key: "insuranceCost", label: "Freight Insurance", color: "bg-teal-500" },
 ] as const;
 
 type ReadyPresentation = ScenarioPresentation & {
