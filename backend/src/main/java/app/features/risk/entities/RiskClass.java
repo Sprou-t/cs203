@@ -1,11 +1,13 @@
 package app.features.risk.entities;
 
+import app.features.insurance.configs.InsuranceConstants;
+
 /**
  * Enumeration of risk levels.
  * Each level has a name, description, and threshold range.
  * Enhanced with more granular risk levels.
  */
-public enum RiskLevel {
+public enum RiskClass {
     VERY_LOW("Very Low Risk", "Minimal risk requiring standard insurance", 0, 20),
     LOW("Low Risk", "Low risk requiring basic enhanced insurance", 21, 40),
     MEDIUM("Medium Risk", "Moderate risk requiring enhanced insurance", 41, 60),
@@ -17,7 +19,7 @@ public enum RiskLevel {
     private final int lowerThreshold;
     private final int upperThreshold;
 
-    RiskLevel(String displayName, String description, int lowerThreshold, int upperThreshold) {
+    RiskClass(String displayName, String description, int lowerThreshold, int upperThreshold) {
         this.displayName = displayName;
         this.description = description;
         this.lowerThreshold = lowerThreshold;
@@ -46,7 +48,7 @@ public enum RiskLevel {
      * @param score The numeric risk score (0-100)
      * @return The appropriate risk level
      */
-    public static RiskLevel fromScore(int score) {
+    public static RiskClass fromRiskIndex(int score) {
         if (score <= VERY_LOW.upperThreshold) {
             return VERY_LOW;
         } else if (score <= LOW.upperThreshold) {
@@ -69,22 +71,42 @@ public enum RiskLevel {
         return this.name() + "_RISK";
     }
 
-    /**
-     * Convert from system value string to RiskLevel enum.
-     *
-     * @param systemValue The system value string (e.g., "LOW_RISK")
-     * @return The corresponding RiskLevel enum value
-     */
-    public static RiskLevel fromSystemValue(String systemValue) {
-        if (systemValue == null) {
-            return MEDIUM; // Default
+    public String toString() {
+        switch (this) {
+            case VERY_LOW:
+                return "VERY_LOW";
+            case LOW:
+                return "LOW";
+            case MEDIUM:
+                return "MEDIUM";
+            case HIGH:
+                return "HIGH";
+            case VERY_HIGH:
+                return "VERY_HIGH";
+            default:
+                return "UNKNOWN";
         }
+    }
 
-        String normalized = systemValue.replace("_RISK", "");
-        try {
-            return valueOf(normalized);
-        } catch (IllegalArgumentException e) {
-            return MEDIUM; // Default
+    public static String toRiskClassString(String riskString) {
+        switch (riskString.toUpperCase()) {
+            case "VERY_LOW":
+            case "VERY_LOW_RISK":
+                return InsuranceConstants.VERY_LOW;
+            case "LOW":
+            case "LOW_RISK":
+                return InsuranceConstants.LOW;
+            case "MEDIUM":
+            case "MEDIUM_RISK":
+                return InsuranceConstants.MEDIUM;
+            case "HIGH":
+            case "HIGH_RISK":
+                return InsuranceConstants.HIGH;
+            case "VERY_HIGH":
+            case "VERY_HIGH_RISK":
+                return InsuranceConstants.VERY_HIGH;
+            default:
+                return InsuranceConstants.MEDIUM; // Default to MEDIUM if unknown
         }
     }
 }

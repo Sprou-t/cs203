@@ -14,12 +14,12 @@ import java.util.Optional;
  * details.
  */
 @Service
-public class RiskAsessService {
+public class RiskAssessService {
 
     private final HtsCodeRepository htsCodeRepository;
     private final RiskClassificationService riskClassificationService;
 
-    public RiskAsessService(HtsCodeRepository htsCodeRepository, RiskClassificationService riskClassificationService) {
+    public RiskAssessService(HtsCodeRepository htsCodeRepository, RiskClassificationService riskClassificationService) {
         this.htsCodeRepository = htsCodeRepository;
         this.riskClassificationService = riskClassificationService;
     }
@@ -40,23 +40,24 @@ public class RiskAsessService {
         }
 
         // Look up HTS code information if available
-        Optional<HtsCode> htsCode = htsCodeRepository.findByHtsCodeAndCountryCode(
+        Optional<HtsCode> htsCodeOpt = htsCodeRepository.findByHtsCodeAndCountryCode(
                 request.getHtsCode(), request.getImportIso3());
+        HtsCode htsCode = null;    
 
         // If not found for import country, try any available version
-        if (htsCode.isEmpty()) {
-            htsCode = htsCodeRepository.findByHtsCode(request.getHtsCode()).stream().findFirst();
-            if (htsCode.isPresent()) {
-                htsCode = htsCode;
+        if (htsCodeOpt.isEmpty()) {
+            htsCodeOpt = htsCodeRepository.findByHtsCode(request.getHtsCode()).stream().findFirst();
+            if (htsCodeOpt.isPresent()) {
+                htsCode = htsCodeOpt.get();
             }
         }
-        if (htsCode.isEmpty()) {
+        if (htsCodeOpt.isEmpty()) {
             System.out.println("HTS code not found in database: " + request.getHtsCode());
             throw new IllegalArgumentException("Invalid HTS code provided");
         }
 
         // Execute the full risk assessment process
-        RiskAssessment assessment = performRiskAssessment(request, htsCode.orElse(null));
+        RiskAssessment assessment = performRiskAssessment(request, htsCode);
 
         // Convert assessment to response DTO
         return convertToResponse(assessment);
@@ -116,7 +117,7 @@ public class RiskAsessService {
      */
     private void generateRecommendations(RiskAssessment assessment) {
         // Generate basic recommendations based on risk level
-        switch (assessment.getRiskLevel()) {
+        switch (assessment.getRiskClass()) {
             case VERY_LOW:
                 assessment.addRecommendation("Basic insurance coverage may be sufficient.");
                 break;
@@ -176,7 +177,7 @@ public class RiskAsessService {
 
         // Set basic risk information
         response.setRiskIndex(assessment.getRiskScore());
-        response.setRiskClass(assessment.getRiskLevel().getDisplayName());
+        response.setRiskClass(assessment.getRiskClass().getDisplayName());
 
         // Set risk factors
         String[] riskFactors = assessment.getDetectedRiskFactors().stream()

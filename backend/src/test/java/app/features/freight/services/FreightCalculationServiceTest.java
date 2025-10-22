@@ -177,9 +177,9 @@ public class FreightCalculationServiceTest {
     }
 
     @Test
-    @DisplayName("Risk level affects freight calculation")
-    void testRiskLevelAffectsCalculation() {
-        // Create a set of requests with different risk levels
+    @DisplayName("Risk class affects freight calculation")
+    void testRiskClassAffectsCalculation() {
+        // Create a set of requests with different risk classes
         FreightCalculationRequest noRiskRequest = createBaseRequest();
         // Keep risk class as null (default)
 

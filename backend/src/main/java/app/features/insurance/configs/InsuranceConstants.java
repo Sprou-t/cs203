@@ -12,7 +12,7 @@ public class InsuranceConstants {
         
     public static final double BUFFER_RATE = 0.10; // 10% buffer for insured value
 
-    // Risk levels matching the RiskLevel enum
+    // Risk levels matching the RiskClass enum
     public static final String VERY_LOW = "VERY_LOW";
     public static final String LOW = "LOW";
     public static final String MEDIUM = "MEDIUM";

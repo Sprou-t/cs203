@@ -31,7 +31,7 @@ public class RiskAsessServiceTest {
     private RiskClassificationService riskClassificationService;
 
     @InjectMocks
-    private RiskAsessService riskAsessService;
+    private RiskAssessService riskAsessService;
 
     @BeforeEach
     void setUp() {

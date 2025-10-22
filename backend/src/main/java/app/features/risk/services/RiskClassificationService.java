@@ -11,7 +11,7 @@ import app.features.risk.entities.CountryRiskProfile;
 import app.features.risk.entities.HtsCodeRiskProfile;
 import app.features.risk.entities.RiskAssessment;
 import app.features.risk.entities.RiskFactor;
-import app.features.risk.entities.RiskLevel;
+import app.features.risk.entities.RiskClass;
 import app.features.risk.repositories.CountryRiskProfileRepository;
 import app.features.risk.repositories.HtsCodeRiskProfileRepository;
 import app.features.tariffs.entities.HtsCode;
@@ -35,10 +35,8 @@ public class RiskClassificationService {
      * @param htsCode
      * @return Risk level as an integer (e.g., 0-100)
      */
-    private int classifyProductRisk(HtsCode htsCode) {
-        String htsString = htsCode.getHtsCode();
-
-        String chapter = htsString.substring(0, 2);
+    public int classifyProductRisk(String htsCode) {
+        String chapter = htsCode.substring(0, 2);
 
         Optional<HtsCodeRiskProfile> riskProfile = htsCodeRiskProfileRepository
                 .findByClassificationLevelAndClassificationValue("Chapter", chapter);
@@ -51,8 +49,8 @@ public class RiskClassificationService {
     }
 
     public void assessProductRisk(RiskAssessment assessment, RiskAssessRequest request, HtsCode htsCode) {
-        int productRiskIndex = classifyProductRisk(htsCode);
-        if (productRiskIndex >= RiskLevel.HIGH.getLowerThreshold()) {
+        int productRiskIndex = classifyProductRisk(htsCode.getHtsCode());
+        if (productRiskIndex >= RiskClass.HIGH.getLowerThreshold()) {
             RiskFactor highRiskProductFactor = riskFactorConfig.getRiskFactor("PROD_HIGH_RISK");
             if (highRiskProductFactor != null) {
                 assessment.addDetectedRiskFactor(highRiskProductFactor, productRiskIndex);
@@ -81,7 +79,7 @@ public class RiskClassificationService {
         }
     }
 
-    private int classifyCountryRisk(String exportIso3, String importIso3) {
+    public int classifyCountryRisk(String exportIso3, String importIso3) {
         Optional<CountryRiskProfile> exportRiskProfile = countryRiskProfileRepository.findByCountryIso3(exportIso3);
         Optional<CountryRiskProfile> importRiskProfile = countryRiskProfileRepository.findByCountryIso3(importIso3);
 
@@ -89,6 +87,10 @@ public class RiskClassificationService {
             int exportRisk = exportRiskProfile.get().getRiskIndex();
             int importRisk = importRiskProfile.get().getRiskIndex();
             return (exportRisk + importRisk) / 2; // Average risk level
+        } else if (exportRiskProfile.isPresent()) {
+            return exportRiskProfile.get().getRiskIndex();
+        } else if (importRiskProfile.isPresent()) {
+            return importRiskProfile.get().getRiskIndex();
         }
 
         return DEFAULT_RISK_LEVEL;
@@ -104,7 +106,7 @@ public class RiskClassificationService {
      */
     public void accessCountryProfileRisks(RiskAssessment assessment, String importCountry, String exportCountry) {
         int routeRiskIndex = classifyCountryRisk(importCountry, exportCountry);
-        if (routeRiskIndex >= RiskLevel.HIGH.getLowerThreshold()) {
+        if (routeRiskIndex >= RiskClass.HIGH.getLowerThreshold()) {
             RiskFactor highRiskRegionFactor = riskFactorConfig.getRiskFactor("GEO_HIGH_RISK_REGION");
             if (highRiskRegionFactor != null) {
                 assessment.addDetectedRiskFactor(highRiskRegionFactor, routeRiskIndex);

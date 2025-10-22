@@ -2,7 +2,7 @@ package app.features.risk.controllers;
 
 import app.features.risk.dto.RiskAssessRequest;
 import app.features.risk.dto.RiskAssessResponse;
-import app.features.risk.services.RiskAsessService;
+import app.features.risk.services.RiskAssessService;
 import app.utilities.constants.ApiConstants;
 
 import org.springframework.web.bind.annotation.RestController;
@@ -21,9 +21,9 @@ import jakarta.validation.Valid;
 @RequestMapping(ApiConstants.RISK_CONTROLLER_BASE_PATH)
 public class RiskController {
 
-    private final RiskAsessService riskAsessService;
+    private final RiskAssessService riskAsessService;
 
-    public RiskController(RiskAsessService riskAsessService) {
+    public RiskController(RiskAssessService riskAsessService) {
         this.riskAsessService = riskAsessService;
     }
 

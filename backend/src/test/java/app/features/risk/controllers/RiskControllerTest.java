@@ -23,7 +23,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import app.exceptions.GlobalExceptionHandler;
 import app.features.risk.dto.RiskAssessRequest;
 import app.features.risk.dto.RiskAssessResponse;
-import app.features.risk.services.RiskAsessService;
+import app.features.risk.services.RiskAssessService;
 import app.utilities.constants.ApiConstants;
 
 public class RiskControllerTest {
@@ -31,7 +31,7 @@ public class RiskControllerTest {
     private MockMvc mockMvc;
 
     @Mock
-    private RiskAsessService riskAsessService;
+    private RiskAssessService riskAsessService;
 
     @InjectMocks
     private RiskController riskController;

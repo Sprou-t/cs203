@@ -1,7 +1,6 @@
 package app.features.risk.entities;
 
 import java.io.Serializable;
-import java.util.Objects;
 
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;

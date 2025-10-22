@@ -17,7 +17,7 @@ import org.mockito.MockitoAnnotations;
 import app.features.risk.dto.RiskAssessRequest;
 import app.features.risk.entities.CountryRiskProfile;
 import app.features.risk.entities.RiskAssessment;
-import app.features.risk.entities.RiskLevel;
+import app.features.risk.entities.RiskClass;
 import app.features.risk.repositories.CountryRiskProfileRepository;
 import app.features.risk.repositories.HtsCodeRiskProfileRepository;
 import app.features.tariffs.entities.HtsCode;
@@ -163,8 +163,8 @@ public class RiskAssessmentTest {
         riskClassificationService.accessCountryProfileRisks(assessment, "USA", "CHN");
 
         // Verify correct risk level
-        RiskLevel expectedLevel = RiskLevel.fromScore(50); // Average of 55 and 45
-        assertEquals(RiskLevel.MEDIUM, expectedLevel);
+        RiskClass expectedLevel = RiskClass.fromRiskIndex(50); // Average of 55 and 45
+        assertEquals(RiskClass.MEDIUM, expectedLevel);
     }
 
     @Test
@@ -213,53 +213,53 @@ public class RiskAssessmentTest {
     }
 
     @Test
-    @DisplayName("Risk level ranges are correctly evaluated")
-    void testRiskLevelRanges() {
+    @DisplayName("Risk class ranges are correctly evaluated")
+    void testRiskClassRanges() {
         // Test very low risk range (0-20)
-        assertEquals(RiskLevel.VERY_LOW, RiskLevel.fromScore(0));
-        assertEquals(RiskLevel.VERY_LOW, RiskLevel.fromScore(10));
-        assertEquals(RiskLevel.VERY_LOW, RiskLevel.fromScore(20));
+        assertEquals(RiskClass.VERY_LOW, RiskClass.fromRiskIndex(0));
+        assertEquals(RiskClass.VERY_LOW, RiskClass.fromRiskIndex(10));
+        assertEquals(RiskClass.VERY_LOW, RiskClass.fromRiskIndex(20));
 
         // Test low risk range (21-40)
-        assertEquals(RiskLevel.LOW, RiskLevel.fromScore(21));
-        assertEquals(RiskLevel.LOW, RiskLevel.fromScore(30));
-        assertEquals(RiskLevel.LOW, RiskLevel.fromScore(40));
+        assertEquals(RiskClass.LOW, RiskClass.fromRiskIndex(21));
+        assertEquals(RiskClass.LOW, RiskClass.fromRiskIndex(30));
+        assertEquals(RiskClass.LOW, RiskClass.fromRiskIndex(40));
 
         // Test medium risk range (41-60)
-        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromScore(41));
-        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromScore(50));
-        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromScore(60));
+        assertEquals(RiskClass.MEDIUM, RiskClass.fromRiskIndex(41));
+        assertEquals(RiskClass.MEDIUM, RiskClass.fromRiskIndex(50));
+        assertEquals(RiskClass.MEDIUM, RiskClass.fromRiskIndex(60));
 
         // Test high risk range (61-80)
-        assertEquals(RiskLevel.HIGH, RiskLevel.fromScore(61));
-        assertEquals(RiskLevel.HIGH, RiskLevel.fromScore(70));
-        assertEquals(RiskLevel.HIGH, RiskLevel.fromScore(80));
+        assertEquals(RiskClass.HIGH, RiskClass.fromRiskIndex(61));
+        assertEquals(RiskClass.HIGH, RiskClass.fromRiskIndex(70));
+        assertEquals(RiskClass.HIGH, RiskClass.fromRiskIndex(80));
 
         // Test very high risk range (81-100)
-        assertEquals(RiskLevel.VERY_HIGH, RiskLevel.fromScore(81));
-        assertEquals(RiskLevel.VERY_HIGH, RiskLevel.fromScore(90));
-        assertEquals(RiskLevel.VERY_HIGH, RiskLevel.fromScore(100));
+        assertEquals(RiskClass.VERY_HIGH, RiskClass.fromRiskIndex(81));
+        assertEquals(RiskClass.VERY_HIGH, RiskClass.fromRiskIndex(90));
+        assertEquals(RiskClass.VERY_HIGH, RiskClass.fromRiskIndex(100));
     }
 
     @Test
     @DisplayName("System value conversion for risk levels")
     void testSystemValueConversion() {
         // Test conversion to system value
-        assertEquals("VERY_LOW_RISK", RiskLevel.VERY_LOW.toSystemValue());
-        assertEquals("LOW_RISK", RiskLevel.LOW.toSystemValue());
-        assertEquals("MEDIUM_RISK", RiskLevel.MEDIUM.toSystemValue());
-        assertEquals("HIGH_RISK", RiskLevel.HIGH.toSystemValue());
-        assertEquals("VERY_HIGH_RISK", RiskLevel.VERY_HIGH.toSystemValue());
+        assertEquals("VERY_LOW_RISK", RiskClass.VERY_LOW.toSystemValue());
+        assertEquals("LOW_RISK", RiskClass.LOW.toSystemValue());
+        assertEquals("MEDIUM_RISK", RiskClass.MEDIUM.toSystemValue());
+        assertEquals("HIGH_RISK", RiskClass.HIGH.toSystemValue());
+        assertEquals("VERY_HIGH_RISK", RiskClass.VERY_HIGH.toSystemValue());
 
         // Test conversion from system value
-        assertEquals(RiskLevel.VERY_LOW, RiskLevel.fromSystemValue("VERY_LOW_RISK"));
-        assertEquals(RiskLevel.LOW, RiskLevel.fromSystemValue("LOW_RISK"));
-        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromSystemValue("MEDIUM_RISK"));
-        assertEquals(RiskLevel.HIGH, RiskLevel.fromSystemValue("HIGH_RISK"));
-        assertEquals(RiskLevel.VERY_HIGH, RiskLevel.fromSystemValue("VERY_HIGH_RISK"));
+        assertEquals(RiskClass.VERY_LOW, RiskClass.toRiskClassString("VERY_LOW_RISK"));
+        assertEquals(RiskClass.LOW, RiskClass.toRiskClassString("LOW_RISK"));
+        assertEquals(RiskClass.MEDIUM, RiskClass.toRiskClassString("MEDIUM_RISK"));
+        assertEquals(RiskClass.HIGH, RiskClass.toRiskClassString("HIGH_RISK"));
+        assertEquals(RiskClass.VERY_HIGH, RiskClass.toRiskClassString("VERY_HIGH_RISK"));
 
         // Test with null and invalid value (should default to MEDIUM)
-        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromSystemValue(null));
-        assertEquals(RiskLevel.MEDIUM, RiskLevel.fromSystemValue("INVALID_VALUE"));
+        assertEquals(RiskClass.MEDIUM, RiskClass.toRiskClassString(null));
+        assertEquals(RiskClass.MEDIUM, RiskClass.toRiskClassString("INVALID_VALUE"));
     }
 }

@@ -19,7 +19,7 @@ import org.mockito.MockitoAnnotations;
 import app.features.risk.dto.RiskAssessRequest;
 import app.features.risk.entities.CountryRiskProfile;
 import app.features.risk.entities.RiskAssessment;
-import app.features.risk.entities.RiskLevel;
+import app.features.risk.entities.RiskClass;
 import app.features.risk.repositories.CountryRiskProfileRepository;
 import app.features.risk.repositories.HtsCodeRiskProfileRepository;
 import app.features.tariffs.entities.HtsCode;
@@ -62,8 +62,8 @@ public class RiskClassificationServiceTest {
     }
 
     @Test
-    @DisplayName("Product risk assessment - default risk level")
-    void testAssessProductRisk_DefaultRiskLevel() {
+    @DisplayName("Product risk assessment - default risk class")
+    void testAssessProductRisk_DefaultRiskClass() {
         // Mock repository to return empty (no specific risk profile)
         when(htsCodeRiskProfileRepository.findByClassificationLevelAndClassificationValue(eq("Chapter"), anyString()))
                 .thenReturn(Optional.empty());
@@ -376,9 +376,9 @@ public class RiskClassificationServiceTest {
     }
 
     @Test
-    @DisplayName("Risk levels are correctly mapped to insurance rates")
-    void testRiskLevelToInsuranceRateMapping() {
-        // Create assessment with different risk levels
+    @DisplayName("Risk classes are correctly mapped to insurance rates")
+    void testRiskClassToInsuranceRateMapping() {
+        // Create assessment with different risk classes
         RiskAssessment veryLowRisk = new RiskAssessment();
         veryLowRisk.setRiskScore(10); // VERY_LOW
 
@@ -394,152 +394,18 @@ public class RiskClassificationServiceTest {
         RiskAssessment veryHighRisk = new RiskAssessment();
         veryHighRisk.setRiskScore(90); // VERY_HIGH
 
-        // Verify correct risk levels
-        assertEquals(RiskLevel.VERY_LOW, veryLowRisk.getRiskLevel());
-        assertEquals(RiskLevel.LOW, lowRisk.getRiskLevel());
-        assertEquals(RiskLevel.MEDIUM, mediumRisk.getRiskLevel());
-        assertEquals(RiskLevel.HIGH, highRisk.getRiskLevel());
-        assertEquals(RiskLevel.VERY_HIGH, veryHighRisk.getRiskLevel());
+        // Verify correct risk classes
+        assertEquals(RiskClass.VERY_LOW, veryLowRisk.getRiskClass());
+        assertEquals(RiskClass.LOW, lowRisk.getRiskClass());
+        assertEquals(RiskClass.MEDIUM, mediumRisk.getRiskClass());
+        assertEquals(RiskClass.HIGH, highRisk.getRiskClass());
+        assertEquals(RiskClass.VERY_HIGH, veryHighRisk.getRiskClass());
 
         // Verify display names
-        assertEquals("Very Low Risk", veryLowRisk.getRiskLevel().getDisplayName());
-        assertEquals("Low Risk", lowRisk.getRiskLevel().getDisplayName());
-        assertEquals("Medium Risk", mediumRisk.getRiskLevel().getDisplayName());
-        assertEquals("High Risk", highRisk.getRiskLevel().getDisplayName());
-        assertEquals("Very High Risk", veryHighRisk.getRiskLevel().getDisplayName());
+        assertEquals("Very Low Risk", veryLowRisk.getRiskClass().getDisplayName());
+        assertEquals("Low Risk", lowRisk.getRiskClass().getDisplayName());
+        assertEquals("Medium Risk", mediumRisk.getRiskClass().getDisplayName());
+        assertEquals("High Risk", highRisk.getRiskClass().getDisplayName());
+        assertEquals("Very High Risk", veryHighRisk.getRiskClass().getDisplayName());
     }
 }
-
-// package app.features.risk.services;
-
-// import static org.junit.jupiter.api.Assertions.assertEquals;
-// import static org.junit.jupiter.api.Assertions.assertNotNull;
-// import static org.junit.jupiter.api.Assertions.assertTrue;
-// import static org.mockito.ArgumentMatchers.anyString;
-// import static org.mockito.Mockito.when;
-
-// import java.math.BigDecimal;
-// import java.util.Optional;
-
-// import org.junit.jupiter.api.BeforeEach;
-// import org.junit.jupiter.api.DisplayName;
-// import org.junit.jupiter.api.Test;
-// import org.mockito.InjectMocks;
-// import org.mockito.Mock;
-// import org.mockito.Mockito;
-// import org.mockito.MockitoAnnotations;
-
-// import app.features.risk.dto.RiskAssessRequest;
-// import app.features.risk.entities.CountryRiskProfile;
-// import app.features.risk.entities.HtsCodeRiskProfile;
-// import app.features.risk.entities.RiskAssessment;
-// import app.features.risk.entities.RiskLevel;
-// import app.features.risk.repositories.CountryRiskProfileRepository;
-// import app.features.risk.repositories.HtsCodeRiskProfileRepository;
-// import app.features.tariffs.entities.HtsCode;
-
-// public class RiskClassificationServiceTest {
-
-// @Mock
-// private HtsCodeRiskProfileRepository htsCodeRiskProfileRepository;
-
-// @Mock
-// private CountryRiskProfileRepository countryRiskProfileRepository;
-
-// @InjectMocks
-// private RiskClassificationService riskClassificationService;
-
-// private RiskAssessment assessment;
-// private RiskAssessRequest request;
-// private HtsCode htsCode;
-
-// @BeforeEach
-// void setUp() {
-// MockitoAnnotations.openMocks(this);
-
-// assessment = new RiskAssessment();
-
-// request = new RiskAssessRequest();
-// request.setImportIso3("USA");
-// request.setExportIso3("CHN");
-// request.setHtsCode("8471300100");
-// request.setCustomsValue(new BigDecimal("10000.00"));
-// request.setTransportMode("sea");
-// request.setIsHazardous(false);
-// request.setIsFragile(false);
-// request.setIsRefrigerated(false);
-
-// htsCode = new HtsCode();
-// htsCode.setHtsCode("8471300100");
-// htsCode.setBriefDescription("Laptop computers");
-// htsCode.setCountryCode("USA");
-// }
-
-// @Test
-// @DisplayName("Product risk assessment - hazardous product")
-// void testAssessProductRisk_HazardousProduct() {
-// // Mock repository behavior - simplified to avoid specific method mocking
-// Mockito.lenient().when(htsCodeRiskProfileRepository.findByClassificationLevelAndClassificationValue(
-// Mockito.anyString(), Mockito.anyString()))
-// .thenReturn(Optional.empty());
-
-// // Set product as hazardous
-// request.setIsHazardous(true);
-
-// // Call the method under test
-// riskClassificationService.assessProductRisk(assessment, request, htsCode);
-
-// // Verify hazardous risk factor is added
-// assertTrue(assessment.getDetectedRiskFactors().size() > 0);
-// boolean hasHazardousFactor = assessment.getDetectedRiskFactors().stream()
-// .anyMatch(factor ->
-// factor.getRiskFactor().getCode().equals("PROD_HAZARDOUS"));
-// assertTrue(hasHazardousFactor, "Hazardous risk factor should be added");
-// }
-
-// @Test
-// @DisplayName("Product risk assessment - fragile product")
-// void testAssessProductRisk_FragileProduct() {
-// // Set product as fragile
-// request.setIsFragile(true);
-
-// // Call the method under test
-// riskClassificationService.assessProductRisk(assessment, request, htsCode);
-
-// // Verify fragile risk factor is added
-// assertTrue(assessment.getDetectedRiskFactors().size() > 0);
-// boolean hasFragileFactor = assessment.getDetectedRiskFactors().stream()
-// .anyMatch(factor -> factor.getRiskFactor().getCode().equals("PROD_FRAGILE"));
-// assertTrue(hasFragileFactor, "Fragile risk factor should be added");
-// }
-
-// @Test
-// @DisplayName("Transport mode risk assessment - sea")
-// void testAssessTransportModeRisk_Sea() {
-// // Set sea transport
-// request.setTransportMode("sea");
-
-// // Call the method under test
-// riskClassificationService.assessTransportModeRisk(assessment, request);
-
-// // Verify transport risk factor is added
-// boolean hasSeaFactor = assessment.getDetectedRiskFactors().stream()
-// .anyMatch(factor -> factor.getRiskFactor().getCode().equals("TRANS_SEA"));
-// assertTrue(hasSeaFactor, "Sea transport risk factor should be added");
-// }
-
-// @Test
-// @DisplayName("Transport mode risk assessment - air")
-// void testAssessTransportModeRisk_Air() {
-// // Set air transport
-// request.setTransportMode("air");
-
-// // Call the method under test
-// riskClassificationService.assessTransportModeRisk(assessment, request);
-
-// // Verify transport risk factor is added
-// boolean hasAirFactor = assessment.getDetectedRiskFactors().stream()
-// .anyMatch(factor -> factor.getRiskFactor().getCode().equals("TRANS_AIR"));
-// assertTrue(hasAirFactor, "Air transport risk factor should be added");
-// }
-// }

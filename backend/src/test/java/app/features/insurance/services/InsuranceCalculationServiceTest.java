@@ -21,7 +21,7 @@ public class InsuranceCalculationServiceTest {
     @BeforeEach
     void setUp() {
         // Create the service without a risk assessment service dependency
-        service = new InsuranceCalculationService(null);
+        service = new InsuranceCalculationService();
     }
 
     private InsuranceCalculationRequest createBaseRequest() {
@@ -64,8 +64,8 @@ public class InsuranceCalculationServiceTest {
     }
 
     @Test
-    @DisplayName("Risk level affects insurance rate")
-    void testRiskLevelAffectsRate() {
+    @DisplayName("Risk class affects insurance rate")
+    void testRiskClassAffectsRate() {
         // Create requests with different risk levels
         InsuranceCalculationRequest veryLowRiskRequest = createBaseRequest();
         veryLowRiskRequest.setRiskClass("Very Low Risk");

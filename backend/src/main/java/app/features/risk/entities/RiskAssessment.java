@@ -11,7 +11,7 @@ import java.util.List;
  */
 public class RiskAssessment {
     private int riskScore;
-    private RiskLevel riskLevel;
+    private RiskClass riskClass;
     private List<DetectedRiskFactor> detectedRiskFactors;
     private List<String> recommendations;
     private BigDecimal recommendedInsuranceRate;
@@ -20,7 +20,7 @@ public class RiskAssessment {
 
     public RiskAssessment() {
         this.riskScore = 0;
-        this.riskLevel = RiskLevel.VERY_LOW;
+        this.riskClass = RiskClass.VERY_LOW;
         this.detectedRiskFactors = new ArrayList<>();
         this.recommendations = new ArrayList<>();
     }
@@ -64,8 +64,8 @@ public class RiskAssessment {
             this.riskScore = 0;
         }
 
-        // Update risk level based on new score
-        this.riskLevel = RiskLevel.fromScore(this.riskScore);
+        // Update risk class based on new score
+        this.riskClass = RiskClass.fromRiskIndex(this.riskScore);
     }
 
     // Getters and Setters
@@ -76,15 +76,15 @@ public class RiskAssessment {
 
     public void setRiskScore(int riskScore) {
         this.riskScore = riskScore;
-        this.riskLevel = RiskLevel.fromScore(riskScore);
+        this.riskClass = RiskClass.fromRiskIndex(riskScore);
     }
 
-    public RiskLevel getRiskLevel() {
-        return riskLevel;
+    public RiskClass getRiskClass() {
+        return riskClass;
     }
 
-    public void setRiskLevel(RiskLevel riskLevel) {
-        this.riskLevel = riskLevel;
+    public void setRiskClass(RiskClass riskClass) {
+        this.riskClass = riskClass;
     }
 
     public List<DetectedRiskFactor> getDetectedRiskFactors() {
