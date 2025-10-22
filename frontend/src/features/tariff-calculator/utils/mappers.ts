@@ -56,7 +56,8 @@ export function mapFormsToCalculateTariffRequest(
 
 export function mapFormsToShippingInfoRequest(
   product: ProductInfoForm,
-  shipping: ShippingInfoForm
+  shipping: ShippingInfoForm,
+  riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH"
 ): ShippingInfoRequest {
   const tariffRequest = mapFormsToCalculateTariffRequest(product, shipping);
 
@@ -84,13 +85,14 @@ export function mapFormsToShippingInfoRequest(
     isHazardous: shipping.isHazardous == "yes",
     isRefrigerated: shipping.isRefrigerated == "yes",
     isFragile: shipping.isFragile == "yes",
+    riskClass: riskClass || "MEDIUM",
   };
   return request;
 }
 
 export function mapFormsToCalculateCustomsRequest(
   product: ProductInfoForm,
-  shipping: ShippingInfoForm
+  shipping: ShippingInfoForm,
 ): CalculateCustomsRequest {
   const tariffRequest = mapFormsToCalculateTariffRequest(product, shipping);
 
@@ -107,7 +109,8 @@ export function mapFormsToCalculateCustomsRequest(
 
 export function mapFormsToInsuranceInfoRequest(
   product: ProductInfoForm,
-  shipping: ShippingInfoForm
+  shipping: ShippingInfoForm,
+  riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH"
 ) {
   const tariffRequest = mapFormsToCalculateTariffRequest(product, shipping);
   const shippingRequest = mapFormsToShippingInfoRequest(product, shipping);
@@ -118,9 +121,29 @@ export function mapFormsToInsuranceInfoRequest(
     htsCode: tariffRequest.htsCode,
     customsValue: tariffRequest.customsValue,
     transportMode: shippingRequest.transportMode,
+    riskClass: riskClass || "MEDIUM",
     currency: product.currency || "USD",
     isHazardous: shippingRequest.isHazardous || false,
     isRefrigerated: shippingRequest.isRefrigerated || false,
     isFragile: shippingRequest.isFragile || false,
+  };
+}
+
+export function mapFormsToRiskAssessRequest(
+  product: ProductInfoForm,
+  shipping: ShippingInfoForm
+) {
+  const tariffRequest = mapFormsToCalculateTariffRequest(product, shipping);
+
+  return {
+    importIso3: tariffRequest.importIso3,
+    exportIso3: tariffRequest.exportIso3,
+    htsCode: tariffRequest.htsCode,
+    customsValue: tariffRequest.customsValue,
+    transportMode: shipping.shippingMethod,
+    currency: product.currency || "USD",
+    isHazardous: shipping.isHazardous == "yes",
+    isRefrigerated: shipping.isRefrigerated == "yes",
+    isFragile: shipping.isFragile == "yes",
   };
 }

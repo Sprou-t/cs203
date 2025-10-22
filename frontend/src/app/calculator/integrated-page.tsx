@@ -10,6 +10,7 @@ import {
   mapFormsToCalculateTariffRequest,
   mapFormsToInsuranceInfoRequest,
   mapFormsToShippingInfoRequest,
+  mapFormsToRiskAssessRequest,
 } from "@/features/tariff-calculator/utils/mappers";
 import {
   mapDynamicFormToSchemas,
@@ -774,6 +775,7 @@ export default function IntegratedCalculatorPage() {
             ...baseProductInfo,
             originCountry: input.exportCountry,
           };
+          
           const shippingInfo: ShippingInfoForm = {
             shippingMethod: input.shippingMethod,
             volumeCubicMeters: shared.volumeCubicMeters,
@@ -782,6 +784,15 @@ export default function IntegratedCalculatorPage() {
             isRefrigerated: shared.isRefrigerated,
             isFragile: shared.isFragile,
           };
+
+          const riskPayload = mapFormsToRiskAssessRequest(
+            productInfo,
+            shippingInfo
+          );
+
+          const [riskResp] = await Promise.all([
+            authorizedApi.assessRisk(riskPayload),
+          ]);
 
           const tariffPayload = mapFormsToCalculateTariffRequest(
             productInfo,
@@ -793,11 +804,13 @@ export default function IntegratedCalculatorPage() {
           );
           const shippingPayload = mapFormsToShippingInfoRequest(
             productInfo,
-            shippingInfo
+            shippingInfo,
+            riskResp?.riskClass,
           );
           const insurancePayload = mapFormsToInsuranceInfoRequest(
             productInfo,
-            shippingInfo
+            shippingInfo,
+            riskResp?.riskClass,
           );
 
           const [tariffResp, customsResp, shippingResp] = await Promise.all([

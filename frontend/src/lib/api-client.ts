@@ -86,6 +86,7 @@ export interface ShippingInfoRequest {
     isHazardous?: boolean;
     isRefrigerated?: boolean;
     isFragile?: boolean;
+    riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
 }
 
 export interface ShippingInfoResponse {
@@ -109,6 +110,7 @@ export interface InsuranceInfoRequest {
     htsCode: string;
     customsValue: number;
     transportMode: "air" | "sea" | "land";
+    riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
     currency?: string;
     isHazardous?: boolean;
     isRefrigerated?: boolean;
@@ -124,8 +126,6 @@ export interface InsuranceInfoResponse {
     insuranceRate: number;
     insuranceCost: number;
     insuredValue: number;
-    riskFactors: string[];
-    recommendation: string;
     currency: string;
 }
 
@@ -143,7 +143,7 @@ export interface RiskAssessRequest {
 
 export interface RiskAssessResponse {
     riskIndex: number;
-    riskLevel: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
+    riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
     riskFactors: string[];
     recommendation: string;
 }
