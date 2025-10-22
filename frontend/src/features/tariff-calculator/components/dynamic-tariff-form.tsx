@@ -31,8 +31,14 @@ const dynamicTariffSchema = z.object({
 	customsValue: z.string().optional(), // Made optional - conditionally validated
 
 	// Dynamic quantity fields (optional, shown based on HTS requirements)
-	quantity: z.string().optional(),
-	quantity2: z.string().optional(),
+	quantity: z
+		.string()
+		.regex(/^[\d,.]*$/, "Enter a valid number")
+		.optional(),
+	quantity2: z
+		.string()
+		.regex(/^[\d,.]*$/, "Enter a valid number")
+		.optional(),
 
 	// Optional fields for better HTS suggestions (with length limits for performance)
 	productName: z
@@ -188,8 +194,13 @@ export function DynamicTariffForm({
 		previousImportCountry.current = watchedValues.importCountry;
 	}, [watchedValues.importCountry, setValue]);
 
-	const htsDetailsEnabled = Boolean(htsCode && htsCode.length >= 7 && importCountry);
+	const htsDetailsEnabled = Boolean(
+		htsCode && htsCode.length >= 7 && importCountry,
+	);
 
+	// Note: When exportCountry is empty, we fallback to importCountry for the API call,
+	// but the useEffect below will detect the empty exportCountry and use conservative
+	// quantity logic based on HTS codes instead of specific tariff measures
 	const htsDetailsRequest: HtsDetailsRequest = {
 		htsCode,
 		importCountryCode: importCountry,
@@ -198,10 +209,27 @@ export function DynamicTariffForm({
 
 	const htsDetailsQuery = useHtsDetailsQuery(htsDetailsRequest, {
 		enabled: htsDetailsEnabled,
-		queryKey: ["hts-details", htsCode, importCountry, exportCountry || importCountry],
+		queryKey: [
+			"hts-details",
+			htsCode,
+			importCountry,
+			exportCountry || importCountry,
+		],
 	});
 
 	const isLoadingHts = htsDetailsQuery.isFetching;
+
+	// Helper to format quantity unit codes for display
+	const formatQuantityUnit = (code: string | null | undefined): string => {
+		if (!code) return "units";
+		const upperCode = code.toUpperCase().trim();
+		// "NO" means "number" - make it more user-friendly
+		if (upperCode === "NO") return "units";
+		// "NA" means "not available" - use generic label
+		if (upperCode === "NA") return "units";
+		// Most other codes are self-explanatory (KG, L, M, etc.)
+		return code;
+	};
 
 	// Helper function to get rate type description
 	const getRateTypeDescription = useCallback((rateTypeCode: string): string => {
@@ -238,10 +266,10 @@ export function DynamicTariffForm({
 				needsQuantity1: tariffMeasure.needsQuantity1,
 				needsQuantity2: tariffMeasure.needsQuantity2,
 				needsCustomsValue: tariffMeasure.needsCustomsValue,
-				quantity1Label: `Primary Quantity${selectedHts?.quantity1Code ? ` (${selectedHts.quantity1Code})` : ""}`,
-				quantity2Label: `Secondary Quantity${selectedHts?.quantity2Code ? ` (${selectedHts.quantity2Code})` : ""}`,
-				quantity1Unit: selectedHts?.quantity1Code || "units",
-				quantity2Unit: selectedHts?.quantity2Code || "units",
+				quantity1Label: `Primary Quantity${selectedHts?.quantity1Code ? ` (${formatQuantityUnit(selectedHts.quantity1Code)})` : ""}`,
+				quantity2Label: `Secondary Quantity${selectedHts?.quantity2Code ? ` (${formatQuantityUnit(selectedHts.quantity2Code)})` : ""}`,
+				quantity1Unit: formatQuantityUnit(selectedHts?.quantity1Code),
+				quantity2Unit: formatQuantityUnit(selectedHts?.quantity2Code),
 				rateTypeInfo: getRateTypeDescription(tariffMeasure.rateTypeCode),
 			});
 		},
@@ -260,10 +288,10 @@ export function DynamicTariffForm({
 				needsQuantity1: hasQ1, // Show quantity1 field if HTS has a quantity1 code
 				needsQuantity2: hasQ2, // Show quantity2 field if HTS has a quantity2 code
 				needsCustomsValue: true, // Always show customs value as fallback
-				quantity1Label: `Primary Quantity${hts.quantity1Code ? ` (${hts.quantity1Code})` : ""}`,
-				quantity2Label: `Secondary Quantity${hts.quantity2Code ? ` (${hts.quantity2Code})` : ""}`,
-				quantity1Unit: hts.quantity1Code || "units",
-				quantity2Unit: hts.quantity2Code || "units",
+				quantity1Label: `Primary Quantity${hts.quantity1Code ? ` (${formatQuantityUnit(hts.quantity1Code)})` : ""}`,
+				quantity2Label: `Secondary Quantity${hts.quantity2Code ? ` (${formatQuantityUnit(hts.quantity2Code)})` : ""}`,
+				quantity1Unit: formatQuantityUnit(hts.quantity1Code),
+				quantity2Unit: formatQuantityUnit(hts.quantity2Code),
 				rateTypeInfo:
 					"Unable to determine rate type - API unavailable. Please check your inputs.",
 			};
@@ -297,6 +325,37 @@ export function DynamicTariffForm({
 		};
 		setSelectedHts(normalizedHts);
 
+		// Helper to check if quantity code exists (NULL/empty means no quantity needed)
+		// Note: "NO" is a valid unit code meaning "number", not a skip indicator
+		const hasQuantityCode = (code: string | null | undefined): boolean => {
+			return !!code && code.trim() !== "";
+		};
+
+		// NEW LOGIC: If no export country selected, be conservative for multi-scenario planning
+		if (!exportCountry || exportCountry.trim() === "") {
+			// Show quantity fields if HTS has quantity codes defined (including "NO" = number)
+			const needsQ1 = hasQuantityCode(details.quantity1Code);
+			const needsQ2 = hasQuantityCode(details.quantity2Code);
+
+			setAvailableTariffMeasures([]);
+			setSelectedTariffMeasure(null);
+			setQuantityReqs({
+				needsQuantity1: needsQ1,
+				needsQuantity2: needsQ2,
+				needsCustomsValue: true, // Always need customs value
+				quantity1Label: `Primary Quantity${details.quantity1Code ? ` (${formatQuantityUnit(details.quantity1Code)})` : ""}`,
+				quantity2Label: `Secondary Quantity${details.quantity2Code ? ` (${formatQuantityUnit(details.quantity2Code)})` : ""}`,
+				quantity1Unit: formatQuantityUnit(details.quantity1Code),
+				quantity2Unit: formatQuantityUnit(details.quantity2Code),
+				rateTypeInfo:
+					needsQ1 || needsQ2
+						? "Different export countries may require different quantities. Providing all measurements ensures accurate calculations when comparing multiple trade routes."
+						: "Customs value is required for duty and fee calculations across all trade routes.",
+			});
+			return;
+		}
+
+		// Existing logic for when export country IS specified
 		if (details.availableRateTypes && details.availableRateTypes.length > 0) {
 			// Set available tariff measures (already sorted by creation date from backend)
 			setAvailableTariffMeasures(details.availableRateTypes);
@@ -310,10 +369,10 @@ export function DynamicTariffForm({
 				needsQuantity1: defaultTariffMeasure.needsQuantity1,
 				needsQuantity2: defaultTariffMeasure.needsQuantity2,
 				needsCustomsValue: defaultTariffMeasure.needsCustomsValue,
-				quantity1Label: `Primary Quantity${details.quantity1Code ? ` (${details.quantity1Code})` : ""}`,
-				quantity2Label: `Secondary Quantity${details.quantity2Code ? ` (${details.quantity2Code})` : ""}`,
-				quantity1Unit: details.quantity1Code || "units",
-				quantity2Unit: details.quantity2Code || "units",
+				quantity1Label: `Primary Quantity${details.quantity1Code ? ` (${formatQuantityUnit(details.quantity1Code)})` : ""}`,
+				quantity2Label: `Secondary Quantity${details.quantity2Code ? ` (${formatQuantityUnit(details.quantity2Code)})` : ""}`,
+				quantity1Unit: formatQuantityUnit(details.quantity1Code),
+				quantity2Unit: formatQuantityUnit(details.quantity2Code),
 				rateTypeInfo: getRateTypeDescription(defaultTariffMeasure.rateTypeCode),
 			});
 		} else {
@@ -332,7 +391,12 @@ export function DynamicTariffForm({
 					"No tariff applied for this HTS code and trade route. Customs value is still required for MPF (Merchandise Processing Fee) calculation.",
 			});
 		}
-	}, [htsDetailsQuery.data, importCountry, getRateTypeDescription]);
+	}, [
+		htsDetailsQuery.data,
+		importCountry,
+		exportCountry,
+		getRateTypeDescription,
+	]);
 
 	useEffect(() => {
 		if (htsDetailsQuery.isError && htsDetailsEnabled) {
@@ -369,14 +433,13 @@ export function DynamicTariffForm({
 		setSelectedHts(null);
 
 		// Fill other fields first
-		setValue("productName", "Coffee, not roasted, not decaffeinated");
-		setValue("productDescription", "High quality arabica coffee beans");
 		setValue("importCountry", "USA");
-		setValue("customsValue", "25000");
+		setValue("customsValue", "4000");
+		setValue("quantity", "200");
 
 		// Set HTS code after a small delay to trigger animation
 		setTimeout(() => {
-			setValue("htsCode", "9011100");
+			setValue("htsCode", "8071910");
 		}, 500);
 	};
 

@@ -22,6 +22,8 @@ import {
     TariffMeasure,
     TariffMeasuresResponse,
     CreateTariffMeasureRequest,
+    CheapestRouteDiscoveryRequest,
+    CheapestRouteDiscoveryResponse,
     // UpdateTariffMeasureRequest removed as it's now identical to CreateTariffMeasureRequest,
     Agreement,
     HtsCode,
@@ -106,6 +108,15 @@ export function useAuthorizedApi() {
       ),
     [callWithToken]
   );
+
+    const discoverCheapestRoute = useCallback(
+        async (
+            data: CheapestRouteDiscoveryRequest,
+            options?: RequestOptions
+        ): Promise<CheapestRouteDiscoveryResponse> =>
+            callWithToken((token) => api.discoverCheapestRoute(data, withToken(token, options))),
+        [callWithToken]
+    )
 
   const fetchCountries = useCallback(
     async (options?: RequestOptions): Promise<Country[]> =>
@@ -273,7 +284,7 @@ export function useAuthorizedApi() {
           exportIso3,
           withToken(token, options)
         )
-      ),
+      ), 
     [callWithToken]
   );
 
@@ -285,6 +296,7 @@ export function useAuthorizedApi() {
     getShippingInfo,
     getCustoms,
     getInsuranceInfo,
+        discoverCheapestRoute,
     fetchAgreementNames,
     fetchRateTypeCodes,
     // Tariff Measures CRUD

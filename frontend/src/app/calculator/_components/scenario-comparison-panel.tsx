@@ -34,6 +34,8 @@ interface ScenarioComparisonPanelProps {
 	isSaved: boolean;
 	saveMessage: string;
 	bestScenarioId: string | null;
+	discovering: boolean;
+	discoverySummary?: { evaluated: number; truncated: boolean } | null;
 }
 
 const methodIcons: Record<
@@ -84,6 +86,8 @@ export function ScenarioComparisonPanel({
 	isSaved,
 	saveMessage,
 	bestScenarioId,
+	discovering,
+	discoverySummary,
 }: ScenarioComparisonPanelProps) {
 	const readyEntries = useMemo(
 		() =>
@@ -161,14 +165,46 @@ export function ScenarioComparisonPanel({
 							))}
 					</div>
 				) : null}
-			</header>
+	</header>
 
-			{!hasReadyScenario ? (
-				<div
-					className={`mt-10 rounded-2xl border border-dashed p-8 text-center text-sm ${
-						isDark ? "border-gray-700 text-gray-300" : "border-gray-300 text-gray-600"
-					}`}
-				>
+		{discovering && !hasReadyScenario ? (
+			<div
+				className={`mt-6 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
+					isDark
+						? "border-cyan-700/50 bg-cyan-950/40 text-cyan-100"
+						: "border-cyan-200 bg-cyan-50 text-cyan-700"
+				}`}
+			>
+				<Loader2 className="h-4 w-4 animate-spin" />
+				<div>
+					<p className="font-semibold">Searching for cost-effective routes…</p>
+					<p className="text-xs opacity-80">
+						We’ll surface options as soon as the backend finishes each evaluation.
+					</p>
+				</div>
+			</div>
+		) : null}
+		{discovering && hasReadyScenario ? (
+			<div
+				className={`mt-6 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+					isDark
+						? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
+						: "border-cyan-200 bg-cyan-50 text-cyan-700"
+				}`}
+			>
+				<Loader2 className="h-3.5 w-3.5 animate-spin" />
+				<span>
+					Still evaluating additional routes; the table will update as cheaper options appear.
+				</span>
+			</div>
+		) : null}
+
+		{!hasReadyScenario && !discovering ? (
+			<div
+				className={`mt-10 rounded-2xl border border-dashed p-8 text-center text-sm ${
+					isDark ? "border-gray-700 text-gray-300" : "border-gray-300 text-gray-600"
+				}`}
+			>
 					<p>Add at least one valid scenario and run the comparison to see a full breakdown.</p>
 				</div>
 			) : null}
@@ -245,14 +281,25 @@ export function ScenarioComparisonPanel({
 										style={{ color: isDark ? "#ffffff" : "#111827" }}
 									/>
 								</div>
+							<p
+								className={`mt-2 text-sm ${
+									isDark ? "text-gray-300" : "text-gray-600"
+								}`}
+							>
+								Includes duties, customs fees, freight, insurance, and the value of goods.
+							</p>
+							{discoverySummary ? (
 								<p
-									className={`mt-2 text-sm ${
-										isDark ? "text-gray-300" : "text-gray-600"
+									className={`mt-2 text-xs ${
+										isDark ? "text-emerald-200/80" : "text-emerald-700"
 									}`}
 								>
-									Includes duties, customs fees, freight, insurance, and the value of goods.
+									Evaluated {discoverySummary.evaluated} scenario
+									{discoverySummary.evaluated === 1 ? "" : "s"}
+									{discoverySummary.truncated ? " (more available on demand)" : ""}.
 								</p>
-							</div>
+							) : null}
+						</div>
 
 							<div className="space-y-3">
 								<p

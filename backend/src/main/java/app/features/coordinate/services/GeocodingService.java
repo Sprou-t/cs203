@@ -67,6 +67,7 @@ public class GeocodingService {
         DEFAULT_COORDINATES.put("ZAF", new double[] { -30.5595, 22.9375 });
         DEFAULT_COORDINATES.put("SGP", new double[] { 1.3521, 103.8198 });
         DEFAULT_COORDINATES.put("MYS", new double[] { 4.2105, 101.9758 });
+        DEFAULT_COORDINATES.put("BHS", new double[] { 25.0343, -77.3963 });
     }
 
     public GeocodingService(
@@ -176,6 +177,24 @@ public class GeocodingService {
             }
         }
         
+        return Optional.empty();
+    }
+
+    /**
+     * Fetch coordinates if already cached in the database or defined in the
+     * default map, without attempting to persist anything.
+     */
+    public Optional<CoordinateDTO> getCachedCoordinateByIso3(String iso3) {
+        Optional<CoordinateDTO> existing = coordinateService.getCoordinateByCountryIso3(iso3);
+        if (existing.isPresent()) {
+            return existing;
+        }
+
+        double[] defaults = DEFAULT_COORDINATES.get(iso3 != null ? iso3.toUpperCase() : null);
+        if (defaults != null) {
+            return Optional.of(CoordinateDTO.fromValues(defaults[0], defaults[1]));
+        }
+
         return Optional.empty();
     }
 

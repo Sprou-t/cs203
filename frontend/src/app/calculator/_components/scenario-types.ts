@@ -39,6 +39,12 @@ export type ScenarioState = ScenarioFormValue & {
 	status: ScenarioStatus;
 	error?: string;
 	result?: ScenarioComputationResult;
+	autoMeta?: {
+		heuristicScore?: number;
+		distanceKm?: number;
+		source?: "auto" | "manual";
+		isBest?: boolean;
+	};
 };
 
 export type ScenarioMetrics = {
