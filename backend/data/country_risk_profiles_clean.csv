@@ -1,0 +1,192 @@
+iso3,country_name,assessment_year,risk_class,lack_coping_capacity,hazard_exposure,vulnerability_index,risk_index,notes
+AFG,Afghanistan,2025,VERY_HIGH,74,75,82,77,rank=5; missing_indicators=8%; data_recency_years=0.33
+ALB,Albania,2025,LOW,34,35,22,30,rank=112; missing_indicators=10%; data_recency_years=0.38
+DZA,Algeria,2025,MEDIUM,43,30,30,34,rank=93; missing_indicators=0%; data_recency_years=0.33
+AGO,Angola,2025,HIGH,69,42,52,53,rank=32; missing_indicators=0%; data_recency_years=0.46
+ATG,Antigua and Barbuda,2025,VERY_LOW,35,20,14,21,rank=164; missing_indicators=35%; data_recency_years=0.27
+ARG,Argentina,2025,LOW,41,26,27,31,rank=108; missing_indicators=12%; data_recency_years=0.52
+ARM,Armenia,2025,LOW,27,26,37,30,rank=112; missing_indicators=6%; data_recency_years=0.43
+AUS,Australia,2025,LOW,24,29,21,24,rank=153; missing_indicators=18%; data_recency_years=0.29
+AUT,Austria,2025,LOW,30,14,32,24,rank=153; missing_indicators=25%; data_recency_years=0.06
+AZE,Azerbaijan,2025,MEDIUM,48,29,48,41,rank=73; missing_indicators=18%; data_recency_years=0.15
+BHS,Bahamas,2025,LOW,32,19,19,23,rank=156; missing_indicators=31%; data_recency_years=0.31
+BHR,Bahrain,2025,VERY_LOW,34,18,8,17,rank=182; missing_indicators=31%; data_recency_years=0.17
+BGD,Bangladesh,2025,HIGH,46,79,61,61,rank=23; missing_indicators=6%; data_recency_years=0.21
+BRB,Barbados,2025,VERY_LOW,25,24,13,20,rank=169; missing_indicators=22%; data_recency_years=0.28
+BLR,Belarus,2025,LOW,32,21,22,25,rank=144; missing_indicators=18%; data_recency_years=0.21
+BEL,Belgium,2025,LOW,33,19,27,26,rank=138; missing_indicators=18%; data_recency_years=0.12
+BLZ,Belize,2025,LOW,48,21,29,31,rank=108; missing_indicators=14%; data_recency_years=0.72
+BEN,Benin,2025,HIGH,70,37,52,51,rank=41; missing_indicators=2%; data_recency_years=0.26
+BTN,Bhutan,2025,LOW,43,19,25,27,rank=130; missing_indicators=14%; data_recency_years=0.16
+BOL,Bolivia,2025,MEDIUM,52,30,48,42,rank=67; missing_indicators=10%; data_recency_years=0.36
+BIH,Bosnia and Herzegovina,2025,MEDIUM,49,22,34,33,rank=95; missing_indicators=24%; data_recency_years=0.21
+BWA,Botswana,2025,LOW,51,13,38,29,rank=119; missing_indicators=6%; data_recency_years=0.29
+BRA,Brazil,2025,HIGH,49,67,40,51,rank=41; missing_indicators=14%; data_recency_years=0.28
+BRN,Brunei Darussalam,2025,LOW,26,16,29,23,rank=156; missing_indicators=33%; data_recency_years=0.24
+BGR,Bulgaria,2025,LOW,30,19,30,26,rank=138; missing_indicators=16%; data_recency_years=0.29
+BFA,Burkina Faso,2025,VERY_HIGH,70,71,73,71,rank=12; missing_indicators=2%; HVC=YES; data_recency_years=0.28
+BDI,Burundi,2025,HIGH,62,48,64,58,rank=25; missing_indicators=4%; data_recency_years=0.28
+CPV,Cabo Verde,2025,VERY_LOW,40,8,30,21,rank=164; missing_indicators=16%; data_recency_years=0.38
+KHM,Cambodia,2025,MEDIUM,56,32,48,44,rank=59; missing_indicators=8%; data_recency_years=0.26
+CMR,Cameroon,2025,HIGH,67,66,65,66,rank=18; missing_indicators=2%; data_recency_years=0.33
+CAN,Canada,2025,LOW,24,28,30,27,rank=130; missing_indicators=24%; data_recency_years=0.26
+CAF,Central African Republic,2025,VERY_HIGH,87,65,82,77,rank=5; missing_indicators=6%; data_recency_years=0.37
+TCD,Chad,2025,VERY_HIGH,86,68,80,78,rank=4; missing_indicators=4%; data_recency_years=0.20
+CHL,Chile,2025,LOW,24,35,36,31,rank=108; missing_indicators=16%; data_recency_years=0.32
+CHN,China,2025,LOW,33,57,13,29,rank=119; missing_indicators=14%; data_recency_years=0.29
+COL,Colombia,2025,HIGH,31,75,61,52,rank=36; missing_indicators=8%; data_recency_years=0.40
+COM,Comoros,2025,MEDIUM,71,10,49,33,rank=95; missing_indicators=8%; data_recency_years=0.45
+COG,Congo,2025,MEDIUM,72,26,56,47,rank=48; missing_indicators=2%; data_recency_years=0.55
+COD,Congo DR,2025,VERY_HIGH,81,77,74,77,rank=5; missing_indicators=2%; HVC=YES; data_recency_years=0.27
+CRI,Costa Rica,2025,MEDIUM,21,33,51,33,rank=95; missing_indicators=8%; data_recency_years=0.26
+CIV,Côte d'Ivoire,2025,MEDIUM,64,23,63,45,rank=55; missing_indicators=2%; data_recency_years=0.32
+HRV,Croatia,2025,LOW,29,27,20,25,rank=144; missing_indicators=20%; data_recency_years=0.26
+CUB,Cuba,2025,MEDIUM,41,34,26,33,rank=95; missing_indicators=22%; data_recency_years=0.28
+CYP,Cyprus,2025,LOW,25,21,43,28,rank=126; missing_indicators=20%; data_recency_years=0.21
+CZE,Czech Republic,2025,VERY_LOW,18,10,34,18,rank=178; missing_indicators=24%; data_recency_years=0.09
+DNK,Denmark,2025,VERY_LOW,7,14,24,13,rank=186; missing_indicators=22%; data_recency_years=0.09
+DJI,Djibouti,2025,MEDIUM,62,33,53,48,rank=44; missing_indicators=14%; data_recency_years=0.33
+DMA,Dominica,2025,LOW,36,22,27,28,rank=126; missing_indicators=35%; data_recency_years=0.51
+DOM,Dominican Republic,2025,MEDIUM,43,45,37,42,rank=67; missing_indicators=10%; data_recency_years=0.23
+ECU,Ecuador,2025,HIGH,50,68,47,54,rank=31; missing_indicators=10%; data_recency_years=0.14
+EGY,Egypt,2025,MEDIUM,40,47,41,43,rank=62; missing_indicators=2%; data_recency_years=0.43
+SLV,El Salvador,2025,MEDIUM,36,36,48,40,rank=76; missing_indicators=8%; data_recency_years=0.37
+GNQ,Equatorial Guinea,2025,MEDIUM,73,17,28,33,rank=95; missing_indicators=18%; data_recency_years=0.38
+ERI,Eritrea,2025,MEDIUM,81,26,39,43,rank=62; missing_indicators=22%; data_recency_years=0.46
+EST,Estonia,2025,VERY_LOW,15,12,34,18,rank=178; missing_indicators=18%; data_recency_years=0.31
+SWZ,Eswatini,2025,MEDIUM,49,16,42,32,rank=103; missing_indicators=0%; data_recency_years=0.46
+ETH,Ethiopia,2025,VERY_HIGH,70,73,63,69,rank=13; missing_indicators=0%; HVC=YES; data_recency_years=0.34
+FJI,Fiji,2025,LOW,33,28,30,30,rank=112; missing_indicators=12%; data_recency_years=0.42
+FIN,Finland,2025,VERY_LOW,17,17,24,19,rank=174; missing_indicators=24%; data_recency_years=0.11
+FRA,France,2025,LOW,21,28,31,26,rank=138; missing_indicators=18%; data_recency_years=0.21
+GAB,Gabon,2025,MEDIUM,61,24,33,36,rank=86; missing_indicators=10%; data_recency_years=0.27
+GMB,Gambia,2025,MEDIUM,61,20,54,40,rank=76; missing_indicators=0%; data_recency_years=0.24
+GEO,Georgia,2025,MEDIUM,23,34,47,33,rank=95; missing_indicators=8%; data_recency_years=0.25
+DEU,Germany,2025,LOW,18,24,39,26,rank=138; missing_indicators=18%; data_recency_years=0.27
+GHA,Ghana,2025,MEDIUM,51,29,40,39,rank=81; missing_indicators=0%; data_recency_years=0.33
+GRC,Greece,2025,LOW,31,30,26,29,rank=119; missing_indicators=22%; data_recency_years=0.12
+GRD,Grenada,2025,LOW,34,17,29,26,rank=138; missing_indicators=35%; data_recency_years=0.54
+GTM,Guatemala,2025,HIGH,49,45,63,52,rank=36; missing_indicators=8%; data_recency_years=0.39
+GIN,Guinea,2025,MEDIUM,73,31,45,47,rank=48; missing_indicators=4%; data_recency_years=0.28
+GNB,Guinea-Bissau,2025,MEDIUM,76,18,51,41,rank=73; missing_indicators=2%; data_recency_years=0.29
+GUY,Guyana,2025,MEDIUM,48,30,39,38,rank=83; missing_indicators=10%; data_recency_years=0.27
+HTI,Haiti,2025,VERY_HIGH,73,74,76,74,rank=10; missing_indicators=8%; data_recency_years=0.42
+HND,Honduras,2025,HIGH,59,49,58,55,rank=30; missing_indicators=12%; data_recency_years=0.28
+HUN,Hungary,2025,LOW,28,18,23,23,rank=156; missing_indicators=24%; data_recency_years=0.07
+ISL,Iceland,2025,VERY_LOW,18,13,17,16,rank=184; missing_indicators=25%; data_recency_years=0.17
+IND,India,2025,HIGH,43,80,43,53,rank=32; missing_indicators=8%; data_recency_years=0.22
+IDN,Indonesia,2025,MEDIUM,39,72,32,45,rank=55; missing_indicators=6%; data_recency_years=0.22
+IRN,Iran,2025,HIGH,56,80,47,59,rank=24; missing_indicators=16%; HVC=YES; data_recency_years=0.39
+IRQ,Iraq,2025,HIGH,50,74,51,57,rank=27; missing_indicators=6%; data_recency_years=0.34
+IRL,Ireland,2025,LOW,31,12,28,22,rank=161; missing_indicators=20%; data_recency_years=0.23
+ISR,Israel,2025,LOW,19,52,25,29,rank=119; missing_indicators=27%; data_recency_years=0.15
+ITA,Italy,2025,LOW,34,29,28,30,rank=112; missing_indicators=18%; data_recency_years=0.14
+JAM,Jamaica,2025,LOW,35,31,24,30,rank=112; missing_indicators=18%; data_recency_years=0.32
+JPN,Japan,2025,VERY_LOW,9,57,16,20,rank=169; missing_indicators=22%; data_recency_years=0.30
+JOR,Jordan,2025,MEDIUM,33,28,62,39,rank=81; missing_indicators=14%; data_recency_years=0.26
+KAZ,Kazakhstan,2025,LOW,33,27,22,27,rank=130; missing_indicators=10%; data_recency_years=0.59
+KEN,Kenya,2025,HIGH,55,56,62,58,rank=25; missing_indicators=0%; data_recency_years=0.25
+KIR,Kiribati,2025,MEDIUM,44,25,42,36,rank=86; missing_indicators=20%; data_recency_years=0.63
+PRK,Korea DPR,2025,MEDIUM,66,40,38,46,rank=53; missing_indicators=33%; data_recency_years=0.39
+KOR,Korea Republic of,2025,VERY_LOW,13,41,15,20,rank=169; missing_indicators=16%; data_recency_years=0.29
+KWT,Kuwait,2025,LOW,38,18,28,27,rank=130; missing_indicators=20%; data_recency_years=0.16
+KGZ,Kyrgyzstan,2025,MEDIUM,43,31,31,35,rank=91; missing_indicators=8%; data_recency_years=0.30
+LAO,Lao PDR,2025,MEDIUM,57,23,35,36,rank=86; missing_indicators=8%; data_recency_years=0.36
+LVA,Latvia,2025,LOW,25,16,40,25,rank=144; missing_indicators=16%; data_recency_years=0.22
+LBN,Lebanon,2025,HIGH,57,71,70,66,rank=18; missing_indicators=16%; data_recency_years=0.23
+LSO,Lesotho,2025,MEDIUM,63,19,54,40,rank=76; missing_indicators=6%; data_recency_years=0.27
+LBR,Liberia,2025,MEDIUM,71,26,57,47,rank=48; missing_indicators=0%; data_recency_years=0.41
+LBY,Libya,2025,MEDIUM,65,33,49,47,rank=48; missing_indicators=14%; data_recency_years=0.31
+LIE,Liechtenstein,2025,VERY_LOW,12,8,10,10,rank=189; missing_indicators=57%; data_recency_years=0.18
+LTU,Lithuania,2025,VERY_LOW,24,16,24,21,rank=164; missing_indicators=16%; data_recency_years=0.15
+LUX,Luxembourg,2025,VERY_LOW,11,5,20,10,rank=189; missing_indicators=22%; data_recency_years=0.16
+MDG,Madagascar,2025,HIGH,75,36,53,52,rank=36; missing_indicators=2%; data_recency_years=0.24
+MWI,Malawi,2025,MEDIUM,59,28,63,47,rank=48; missing_indicators=0%; data_recency_years=0.26
+MYS,Malaysia,2025,MEDIUM,38,26,34,32,rank=103; missing_indicators=12%; data_recency_years=0.25
+MDV,Maldives,2025,VERY_LOW,38,14,18,21,rank=164; missing_indicators=22%; data_recency_years=0.53
+MLI,Mali,2025,VERY_HIGH,69,74,65,69,rank=13; missing_indicators=2%; HVC=YES; data_recency_years=0.26
+MLT,Malta,2025,VERY_LOW,29,9,18,17,rank=182; missing_indicators=18%; data_recency_years=0.19
+MHL,Marshall Islands,2025,MEDIUM,39,26,45,36,rank=86; missing_indicators=29%; data_recency_years=0.52
+MRT,Mauritania,2025,MEDIUM,66,34,56,50,rank=43; missing_indicators=2%; data_recency_years=0.32
+MUS,Mauritius,2025,VERY_LOW,25,18,19,20,rank=169; missing_indicators=18%; data_recency_years=0.31
+MEX,Mexico,2025,MEDIUM,34,77,41,48,rank=44; missing_indicators=8%; data_recency_years=0.25
+FSM,Micronesia,2025,MEDIUM,47,17,49,34,rank=93; missing_indicators=33%; data_recency_years=0.36
+MDA,Moldova Republic of,2025,MEDIUM,38,27,41,35,rank=91; missing_indicators=14%; data_recency_years=0.23
+MNG,Mongolia,2025,LOW,37,20,26,27,rank=130; missing_indicators=8%; data_recency_years=0.26
+MNE,Montenegro,2025,LOW,26,21,30,25,rank=144; missing_indicators=10%; data_recency_years=0.34
+MAR,Morocco,2025,MEDIUM,40,37,31,36,rank=86; missing_indicators=2%; data_recency_years=0.38
+MOZ,Mozambique,2025,VERY_HIGH,68,67,72,69,rank=13; missing_indicators=2%; data_recency_years=0.28
+MMR,Myanmar,2025,VERY_HIGH,63,81,65,69,rank=13; missing_indicators=6%; data_recency_years=0.51
+NAM,Namibia,2025,MEDIUM,47,26,60,42,rank=67; missing_indicators=4%; data_recency_years=0.22
+NRU,Nauru,2025,LOW,36,8,36,22,rank=161; missing_indicators=33%; data_recency_years=0.43
+NPL,Nepal,2025,MEDIUM,58,34,44,44,rank=59; missing_indicators=6%; data_recency_years=0.23
+NLD,Netherlands,2025,LOW,18,30,28,25,rank=144; missing_indicators=24%; data_recency_years=0.29
+NZL,New Zealand,2025,VERY_LOW,15,23,10,15,rank=185; missing_indicators=22%; data_recency_years=0.14
+NIC,Nicaragua,2025,MEDIUM,65,42,32,44,rank=59; missing_indicators=18%; data_recency_years=0.51
+NER,Niger,2025,VERY_HIGH,78,71,73,74,rank=10; missing_indicators=2%; HVC=YES; data_recency_years=0.15
+NGA,Nigeria,2025,VERY_HIGH,70,75,62,69,rank=13; missing_indicators=4%; HVC=YES; data_recency_years=0.28
+MKD,North Macedonia,2025,LOW,40,19,25,27,rank=130; missing_indicators=10%; data_recency_years=0.38
+NOR,Norway,2025,VERY_LOW,14,19,26,19,rank=174; missing_indicators=22%; data_recency_years=0.14
+OMN,Oman,2025,LOW,35,31,11,23,rank=156; missing_indicators=16%; data_recency_years=0.22
+PAK,Pakistan,2025,HIGH,55,82,57,64,rank=20; missing_indicators=10%; data_recency_years=0.39
+PLW,Palau,2025,LOW,33,12,28,22,rank=161; missing_indicators=35%; data_recency_years=0.25
+PSE,Palestine,2025,HIGH,56,68,62,62,rank=22; missing_indicators=25%; HVC=YES; data_recency_years=0.31
+PAN,Panama,2025,MEDIUM,56,33,36,41,rank=73; missing_indicators=14%; data_recency_years=0.23
+PNG,Papua New Guinea,2025,HIGH,71,61,59,63,rank=21; missing_indicators=14%; data_recency_years=0.25
+PRY,Paraguay,2025,LOW,49,18,28,29,rank=119; missing_indicators=10%; data_recency_years=0.44
+PER,Peru,2025,MEDIUM,39,44,52,45,rank=55; missing_indicators=10%; data_recency_years=0.18
+PHL,Philippines,2025,HIGH,37,79,49,52,rank=36; missing_indicators=6%; data_recency_years=0.26
+POL,Poland,2025,LOW,21,20,36,25,rank=144; missing_indicators=18%; data_recency_years=0.24
+PRT,Portugal,2025,VERY_LOW,17,19,22,19,rank=174; missing_indicators=16%; data_recency_years=0.27
+QAT,Qatar,2025,VERY_LOW,13,14,10,12,rank=188; missing_indicators=20%; data_recency_years=0.39
+ROU,Romania,2025,LOW,36,23,28,29,rank=119; missing_indicators=20%; data_recency_years=0.16
+RUS,Russian Federation,2025,MEDIUM,31,85,25,40,rank=76; missing_indicators=22%; HVC=YES; data_recency_years=0.17
+RWA,Rwanda,2025,MEDIUM,49,28,57,43,rank=62; missing_indicators=2%; data_recency_years=0.35
+KNA,Saint Kitts and Nevis,2025,VERY_LOW,30,16,12,18,rank=178; missing_indicators=41%; data_recency_years=0.50
+LCA,Saint Lucia,2025,LOW,37,19,23,25,rank=144; missing_indicators=25%; data_recency_years=0.33
+VCT,Saint Vincent and the Grenadines,2025,LOW,42,18,25,27,rank=130; missing_indicators=31%; data_recency_years=0.52
+WSM,Samoa,2025,LOW,38,17,38,29,rank=119; missing_indicators=20%; data_recency_years=0.35
+STP,Sao Tome and Principe,2025,LOW,54,7,37,24,rank=153; missing_indicators=2%; data_recency_years=0.40
+SAU,Saudi Arabia,2025,LOW,25,24,20,23,rank=156; missing_indicators=16%; data_recency_years=0.17
+SEN,Senegal,2025,MEDIUM,53,30,48,42,rank=67; missing_indicators=2%; data_recency_years=0.23
+SRB,Serbia,2025,MEDIUM,42,25,34,33,rank=95; missing_indicators=10%; data_recency_years=0.30
+SYC,Seychelles,2025,VERY_LOW,23,12,8,13,rank=186; missing_indicators=18%; data_recency_years=0.30
+SLE,Sierra Leone,2025,MEDIUM,70,26,50,45,rank=55; missing_indicators=2%; data_recency_years=0.29
+SGP,Singapore,2025,VERY_LOW,8,6,5,6,rank=191; missing_indicators=25%; data_recency_years=0.16
+SVK,Slovakia,2025,LOW,41,18,30,28,rank=126; missing_indicators=20%; data_recency_years=0.09
+SVN,Slovenia,2025,LOW,26,21,28,25,rank=144; missing_indicators=22%; data_recency_years=0.20
+SLB,Solomon Islands,2025,MEDIUM,59,31,45,43,rank=62; missing_indicators=16%; data_recency_years=0.42
+SOM,Somalia,2025,VERY_HIGH,73,80,94,82,rank=2; missing_indicators=14%; HVC=YES; data_recency_years=0.23
+ZAF,South Africa,2025,MEDIUM,49,34,43,42,rank=67; missing_indicators=0%; data_recency_years=0.49
+SSD,South Sudan,2025,VERY_HIGH,92,70,90,83,rank=1; missing_indicators=18%; data_recency_years=0.35
+ESP,Spain,2025,LOW,24,23,32,26,rank=138; missing_indicators=22%; data_recency_years=0.18
+LKA,Sri Lanka,2025,MEDIUM,50,28,26,33,rank=95; missing_indicators=10%; data_recency_years=0.24
+SDN,Sudan,2025,VERY_HIGH,79,79,72,77,rank=5; missing_indicators=0%; HVC=YES; data_recency_years=0.73
+SUR,Suriname,2025,LOW,51,19,30,31,rank=108; missing_indicators=12%; data_recency_years=0.34
+SWE,Sweden,2025,VERY_LOW,14,18,27,19,rank=174; missing_indicators=25%; data_recency_years=0.13
+CHE,Switzerland,2025,VERY_LOW,15,13,29,18,rank=178; missing_indicators=22%; data_recency_years=0.16
+SYR,Syria,2025,VERY_HIGH,70,79,77,75,rank=9; missing_indicators=16%; HVC=YES; data_recency_years=0.40
+TJK,Tajikistan,2025,MEDIUM,48,36,36,40,rank=76; missing_indicators=10%; data_recency_years=0.36
+TZA,Tanzania,2025,MEDIUM,62,33,55,48,rank=44; missing_indicators=0%; data_recency_years=0.36
+THA,Thailand,2025,MEDIUM,38,56,36,42,rank=67; missing_indicators=8%; data_recency_years=0.20
+TLS,Timor-Leste,2025,MEDIUM,57,21,42,37,rank=85; missing_indicators=8%; data_recency_years=0.55
+TGO,Togo,2025,HIGH,65,43,52,53,rank=32; missing_indicators=0%; data_recency_years=0.37
+TON,Tonga,2025,LOW,44,22,29,30,rank=112; missing_indicators=22%; data_recency_years=0.37
+TTO,Trinidad and Tobago,2025,LOW,35,24,31,30,rank=112; missing_indicators=25%; data_recency_years=0.08
+TUN,Tunisia,2025,MEDIUM,45,31,23,32,rank=103; missing_indicators=6%; data_recency_years=0.33
+TUR,Türkiye,2025,HIGH,45,69,46,52,rank=36; missing_indicators=29%; HVC=YES; data_recency_years=0.25
+TKM,Turkmenistan,2025,LOW,52,28,15,28,rank=126; missing_indicators=16%; data_recency_years=0.43
+TUV,Tuvalu,2025,LOW,46,13,33,27,rank=130; missing_indicators=27%; data_recency_years=0.33
+UGA,Uganda,2025,HIGH,66,33,68,53,rank=32; missing_indicators=0%; data_recency_years=0.27
+UKR,Ukraine,2025,HIGH,36,81,59,56,rank=29; missing_indicators=20%; HVC=YES; data_recency_years=0.30
+ARE,United Arab Emirates,2025,VERY_LOW,30,28,10,20,rank=169; missing_indicators=20%; data_recency_years=0.19
+GBR,United Kingdom,2025,VERY_LOW,16,20,30,21,rank=164; missing_indicators=22%; data_recency_years=0.18
+USA,United States of America,2025,MEDIUM,20,50,33,32,rank=103; missing_indicators=18%; data_recency_years=0.32
+URY,Uruguay,2025,LOW,32,15,31,25,rank=144; missing_indicators=18%; data_recency_years=0.19
+UZB,Uzbekistan,2025,MEDIUM,35,34,27,32,rank=103; missing_indicators=12%; data_recency_years=0.16
+VUT,Vanuatu,2025,MEDIUM,60,29,47,43,rank=62; missing_indicators=14%; data_recency_years=0.24
+VEN,Venezuela,2025,HIGH,70,52,50,57,rank=27; missing_indicators=25%; data_recency_years=0.30
+VNM,Viet Nam,2025,MEDIUM,44,48,25,38,rank=83; missing_indicators=10%; data_recency_years=0.26
+YEM,Yemen,2025,VERY_HIGH,83,75,83,80,rank=3; missing_indicators=14%; HVC=YES; data_recency_years=0.52
+ZMB,Zambia,2025,MEDIUM,65,22,66,46,rank=53; missing_indicators=0%; data_recency_years=0.30
+ZWE,Zimbabwe,2025,MEDIUM,60,31,60,48,rank=44; missing_indicators=0%; data_recency_years=0.20
