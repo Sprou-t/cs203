@@ -1,458 +1,522 @@
-'use client'
+"use client";
 
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { ShippingInfoForm, shippingInfoSchema } from '../schema/calculator-schema'
-import { Globe, Truck, Plane, Ship, MapPin } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  ShippingInfoForm,
+  shippingInfoSchema,
+} from "../schema/calculator-schema";
+import { Globe, Truck, Plane, Ship } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
+import { set } from "zod";
 
 interface ShippingInfoFormProps {
-  onSubmit: (data: ShippingInfoForm) => void
-  onBack: () => void
-  initialData?: Partial<ShippingInfoForm>
+  onSubmit: (data: ShippingInfoForm) => void;
+  onBack: () => void;
+  initialData?: Partial<ShippingInfoForm>;
 }
 
-export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: ShippingInfoFormProps) {
-  const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
+export function ShippingInfoFormComponent({
+  onSubmit,
+  onBack,
+  initialData,
+}: ShippingInfoFormProps) {
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true)
-  }, [])
+    setMounted(true);
+  }, []);
 
-  const isDark = mounted ? resolvedTheme === 'dark' : true
+  const isDark = mounted ? resolvedTheme === "dark" : true;
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-    watch
+    setValue,
+    watch,
   } = useForm<ShippingInfoForm>({
     resolver: zodResolver(shippingInfoSchema),
-    defaultValues: initialData || { shippingMethod: 'sea' }
-  })
-
-  const countries = [
-    { value: 'US', label: 'United States' },
-    { value: 'CN', label: 'China' },
-    { value: 'DE', label: 'Germany' },
-    { value: 'JP', label: 'Japan' },
-    { value: 'GB', label: 'United Kingdom' },
-    { value: 'CA', label: 'Canada' },
-    { value: 'FR', label: 'France' },
-    { value: 'IT', label: 'Italy' },
-    { value: 'KR', label: 'South Korea' },
-    { value: 'AU', label: 'Australia' },
-    { value: 'SG', label: 'Singapore' },
-    { value: 'IN', label: 'India' },
-  ]
+    defaultValues: initialData || { shippingMethod: "sea" },
+  });
 
   const shippingMethods = [
-    { value: 'sea', label: 'Sea Freight', icon: Ship, description: 'Economical for large shipments' },
-    { value: 'air', label: 'Air Freight', icon: Plane, description: 'Fast delivery option' },
-    { value: 'land', label: 'Land Transport', icon: Truck, description: 'For neighboring countries' },
-    { value: 'express', label: 'Express Courier', icon: Plane, description: 'Door-to-door service' },
-  ]
+    {
+      value: "sea",
+      label: "Sea Freight",
+      icon: Ship,
+      description: "Economical for large shipments",
+    },
+    {
+      value: "air",
+      label: "Air Freight",
+      icon: Plane,
+      description: "Fast delivery option",
+    },
+    {
+      value: "land",
+      label: "Land Transport",
+      icon: Truck,
+      description: "For neighboring countries",
+    },
+    // { value: 'express', label: 'Express Courier', icon: Plane, description: 'Door-to-door service' },
+  ];
 
   const incoterms = [
-    { value: 'EXW', label: 'Ex Works (EXW)', description: 'Buyer picks up at seller premises' },
-    { value: 'FCA', label: 'Free Carrier (FCA)', description: 'Seller delivers to carrier' },
-    { value: 'CPT', label: 'Carriage Paid To (CPT)', description: 'Seller pays transport to destination' },
-    { value: 'CIP', label: 'Carriage and Insurance Paid (CIP)', description: 'Seller pays transport + insurance' },
-    { value: 'DAP', label: 'Delivered at Place (DAP)', description: 'Seller delivers to destination' },
-    { value: 'DPU', label: 'Delivered at Place Unloaded (DPU)', description: 'Seller delivers and unloads' },
-    { value: 'DDP', label: 'Delivered Duty Paid (DDP)', description: 'Seller pays all costs including duties' },
-    { value: 'FAS', label: 'Free Alongside Ship (FAS)', description: 'Seller delivers alongside ship' },
-    { value: 'FOB', label: 'Free on Board (FOB)', description: 'Seller loads goods on ship' },
-    { value: 'CFR', label: 'Cost and Freight (CFR)', description: 'Seller pays cost and freight' },
-    { value: 'CIF', label: 'Cost, Insurance and Freight (CIF)', description: 'Seller pays cost, insurance, freight' },
-  ]
+    {
+      value: "EXW",
+      label: "Ex Works (EXW)",
+      description: "Buyer picks up at seller premises",
+    },
+    {
+      value: "FCA",
+      label: "Free Carrier (FCA)",
+      description: "Seller delivers to carrier",
+    },
+    {
+      value: "CPT",
+      label: "Carriage Paid To (CPT)",
+      description: "Seller pays transport to destination",
+    },
+    {
+      value: "CIP",
+      label: "Carriage and Insurance Paid (CIP)",
+      description: "Seller pays transport + insurance",
+    },
+    {
+      value: "DAP",
+      label: "Delivered at Place (DAP)",
+      description: "Seller delivers to destination",
+    },
+    {
+      value: "DPU",
+      label: "Delivered at Place Unloaded (DPU)",
+      description: "Seller delivers and unloads",
+    },
+    {
+      value: "DDP",
+      label: "Delivered Duty Paid (DDP)",
+      description: "Seller pays all costs including duties",
+    },
+    {
+      value: "FAS",
+      label: "Free Alongside Ship (FAS)",
+      description: "Seller delivers alongside ship",
+    },
+    {
+      value: "FOB",
+      label: "Free on Board (FOB)",
+      description: "Seller loads goods on ship",
+    },
+    {
+      value: "CFR",
+      label: "Cost and Freight (CFR)",
+      description: "Seller pays cost and freight",
+    },
+    {
+      value: "CIF",
+      label: "Cost, Insurance and Freight (CIF)",
+      description: "Seller pays cost, insurance, freight",
+    },
+  ];
 
-  const inputStyle = {
-    width: '100%',
-    padding: '0.75rem',
-    borderRadius: '0.5rem',
-    border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
-    backgroundColor: isDark ? '#1f2937' : '#ffffff',
-    color: isDark ? '#ffffff' : '#1f2937',
-    fontSize: '0.875rem',
-    transition: 'all 0.3s ease',
-    outline: 'none',
-    boxSizing: 'border-box'
-  }
+  // Common Tailwind classes
+  const selectClasses = `w-full px-3 py-3 pr-10 text-sm rounded-lg border transition-all duration-300 outline-none appearance-none focus:border-cyan-500 ${
+    isDark
+      ? "bg-gray-800 border-gray-600 text-white"
+      : "bg-white border-gray-300 text-gray-900"
+  }`;
 
-  const selectStyle = {
-    width: '100%',
-    padding: '0.75rem',
-    paddingRight: '2.5rem',
-    borderRadius: '0.5rem',
-    border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
-    backgroundColor: isDark ? '#1f2937' : '#ffffff',
-    color: isDark ? '#ffffff' : '#1f2937',
-    fontSize: '0.875rem',
-    transition: 'all 0.3s ease',
-    outline: 'none',
-    boxSizing: 'border-box',
-    appearance: 'none',
-    backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${isDark ? '%23ffffff' : '%23374151'}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e")`,
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: 'right 0.75rem center',
-    backgroundSize: '1rem'
-  }
+  const labelClasses = `block text-sm font-medium mb-2 ${
+    isDark ? "text-gray-200" : "text-gray-700"
+  }`;
 
-  const errorStyle = {
-    color: '#ef4444',
-    fontSize: '0.75rem',
-    marginTop: '0.25rem'
-  }
+  const errorClasses = "text-red-500 text-xs mt-1";
 
-  const labelStyle = {
-    color: isDark ? '#e5e7eb' : '#374151',
-    fontSize: '0.875rem',
-    fontWeight: '500',
-    marginBottom: '0.5rem',
-    display: 'block'
-  }
+  const selectedShippingMethod = watch("shippingMethod");
 
-  const selectedShippingMethod = watch('shippingMethod')
+  const fillShippingTestData = () => {
+    setValue("shippingMethod", "sea");
+    // setValue('incoterms', 'CIF')
+    setValue("weightKg", "120");
+    setValue("volumeCubicMeters", "2.5");
+    setValue("isHazardous", "no");
+    setValue("isRefrigerated", "no");
+    setValue("isFragile", "no");
+  };
+
+  const getErrorBorder = (hasError: boolean) =>
+    hasError ? "border-red-500" : "";
 
   return (
-    <div 
-      style={{
-        backgroundColor: isDark ? '#1f2937' : '#ffffff',
-        borderRadius: '0.5rem',
-        border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-        padding: '1.5rem',
-        maxWidth: '100%',
-        boxSizing: 'border-box'
-      }}
+    <div
+      className={`rounded-lg border p-6 max-w-full ${
+        isDark ? "bg-gray-800 border-gray-600" : "bg-white border-gray-200"
+      }`}
     >
-      <div style={{ 
-        display: 'flex', 
-        alignItems: 'center', 
-        gap: '0.75rem', 
-        marginBottom: '1.5rem',
-        flexWrap: 'wrap'
-      }}>
-        <div 
-          style={{
-            width: '2.5rem',
-            height: '2.5rem',
-            backgroundColor: '#06b6d4',
-            borderRadius: '0.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0
-          }}
-        >
-          <Globe style={{ width: '1.25rem', height: '1.25rem', color: '#ffffff' }} />
-        </div>
-        <div>
-          <h2 
-            style={{ 
-              fontSize: '1.25rem', 
-              fontWeight: '600', 
-              color: isDark ? '#ffffff' : '#1f2937',
-              margin: 0
-            }}
-          >
-            Shipping Information
-          </h2>
-          <p style={{ 
-            color: isDark ? '#9ca3af' : '#6b7280', 
-            fontSize: '0.875rem',
-            margin: 0
-          }}>
-            Select origin, destination, and shipping method
-          </p>
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit(onSubmit)}>
-        {/* Countries Row */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ 
-            display: 'flex',
-            gap: '1rem',
-            alignItems: 'flex-start'
-          }}>
-            <div style={{ flex: '1' }}>
-              <label style={labelStyle}>Origin Country *</label>
-              <div style={{ position: 'relative' }}>
-                <MapPin 
-                  style={{ 
-                    position: 'absolute', 
-                    left: '0.75rem', 
-                    top: '50%', 
-                    transform: 'translateY(-50%)', 
-                    width: '1rem', 
-                    height: '1rem', 
-                    color: isDark ? '#9ca3af' : '#6b7280',
-                    pointerEvents: 'none'
-                  }} 
-                />
-                <select
-                  {...register('originCountry')}
-                  style={{
-                    ...selectStyle,
-                    paddingLeft: '2.5rem',
-                    borderColor: errors.originCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                  }}
-                  onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-                  onBlur={(e) => e.target.style.borderColor = errors.originCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
-                >
-                  <option 
-                    value=""
-                    style={{
-                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                      color: isDark ? '#ffffff' : '#1f2937'
-                    }}
-                  >
-                    Select origin
-                  </option>
-                  {countries.map((country) => (
-                    <option 
-                      key={country.value} 
-                      value={country.value}
-                      style={{
-                        backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                        color: isDark ? '#ffffff' : '#1f2937'
-                      }}
-                    >
-                      {country.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {errors.originCountry && <p style={errorStyle}>{errors.originCountry.message}</p>}
-            </div>
-
-            <div style={{ flex: '1' }}>
-              <label style={labelStyle}>Destination Country *</label>
-              <div style={{ position: 'relative' }}>
-                <MapPin 
-                  style={{ 
-                    position: 'absolute', 
-                    left: '0.75rem', 
-                    top: '50%', 
-                    transform: 'translateY(-50%)', 
-                    width: '1rem', 
-                    height: '1rem', 
-                    color: isDark ? '#9ca3af' : '#6b7280',
-                    pointerEvents: 'none'
-                  }} 
-                />
-                <select
-                  {...register('destinationCountry')}
-                  style={{
-                    ...selectStyle,
-                    paddingLeft: '2.5rem',
-                    borderColor: errors.destinationCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-                  }}
-                  onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-                  onBlur={(e) => e.target.style.borderColor = errors.destinationCountry ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
-                >
-                  <option 
-                    value=""
-                    style={{
-                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                      color: isDark ? '#ffffff' : '#1f2937'
-                    }}
-                  >
-                    Select destination
-                  </option>
-                  {countries.map((country) => (
-                    <option 
-                      key={country.value} 
-                      value={country.value}
-                      style={{
-                        backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                        color: isDark ? '#ffffff' : '#1f2937'
-                      }}
-                    >
-                      {country.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {errors.destinationCountry && <p style={errorStyle}>{errors.destinationCountry.message}</p>}
-            </div>
+      <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-cyan-500 rounded-lg flex items-center justify-center flex-shrink-0">
+            <Globe className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h2
+              className={`text-xl font-semibold m-0 ${
+                isDark ? "text-white" : "text-gray-900"
+              }`}
+            >
+              Shipping Information
+            </h2>
+            <p
+              className={`text-sm m-0 ${
+                isDark ? "text-gray-400" : "text-gray-500"
+              }`}
+            >
+              Select shipping method and terms
+            </p>
           </div>
         </div>
 
+        <button
+          type="button"
+          onClick={fillShippingTestData}
+          className={`px-4 py-3 text-sm font-medium rounded-lg border transition-all duration-300 flex-shrink-0 hover:opacity-80 ${
+            isDark
+              ? "bg-gray-600 text-gray-200 border-gray-500"
+              : "bg-gray-100 text-gray-700 border-gray-300"
+          }`}
+        >
+          Fill Test Data
+        </button>
+      </div>
+
+      <form
+        onSubmit={handleSubmit((data) => {
+          console.log("📝 Shipping form submitted with data:", data);
+          onSubmit(data);
+        })}
+      >
         {/* Shipping Method */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={labelStyle}>Shipping Method *</label>
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', 
-            gap: '0.75rem'
-          }}>
+        <div className="mb-6">
+          <label className={labelClasses}>Shipping Method *</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {shippingMethods.map((method) => {
-              const IconComponent = method.icon
-              const isSelected = selectedShippingMethod === method.value
-              
+              const IconComponent = method.icon;
+              const isSelected = selectedShippingMethod === method.value;
+
               return (
                 <label
                   key={method.value}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '0.75rem',
-                    padding: '1rem',
-                    borderRadius: '0.5rem',
-                    border: `1px solid ${isSelected ? '#06b6d4' : (isDark ? '#374151' : '#e5e7eb')}`,
-                    backgroundColor: isSelected ? 'rgba(6, 182, 212, 0.1)' : 'transparent',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease',
-                    boxSizing: 'border-box'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isSelected) {
-                      e.currentTarget.style.borderColor = '#06b6d4'
-                      e.currentTarget.style.backgroundColor = 'rgba(6, 182, 212, 0.05)'
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isSelected) {
-                      e.currentTarget.style.borderColor = isDark ? '#374151' : '#e5e7eb'
-                      e.currentTarget.style.backgroundColor = 'transparent'
-                    }
-                  }}
+                  className={`flex items-start gap-3 p-4 rounded-lg border cursor-pointer transition-all duration-300 hover:border-cyan-500 ${
+                    isSelected
+                      ? "border-cyan-500 bg-cyan-500/10"
+                      : isDark
+                      ? "border-gray-600 hover:bg-cyan-500/5"
+                      : "border-gray-200 hover:bg-cyan-500/5"
+                  }`}
                 >
                   <input
-                    {...register('shippingMethod')}
+                    {...register("shippingMethod")}
                     type="radio"
                     value={method.value}
-                    style={{ display: 'none' }}
+                    className="hidden"
                   />
-                  <div 
-                    style={{
-                      width: '2rem',
-                      height: '2rem',
-                      borderRadius: '0.375rem',
-                      backgroundColor: isSelected ? '#06b6d4' : (isDark ? '#374151' : '#f3f4f6'),
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}
+                  <div
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                      isSelected
+                        ? "bg-cyan-500"
+                        : isDark
+                        ? "bg-gray-600"
+                        : "bg-gray-100"
+                    }`}
                   >
-                    <IconComponent 
-                      style={{ 
-                        width: '1rem', 
-                        height: '1rem', 
-                        color: isSelected ? '#ffffff' : (isDark ? '#9ca3af' : '#6b7280')
-                      }} 
+                    <IconComponent
+                      className={`w-4 h-4 ${
+                        isSelected
+                          ? "text-white"
+                          : isDark
+                          ? "text-gray-400"
+                          : "text-gray-500"
+                      }`}
                     />
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <p 
-                      style={{ 
-                        fontSize: '0.875rem', 
-                        fontWeight: '500', 
-                        color: isDark ? '#ffffff' : '#1f2937',
-                        margin: '0 0 0.125rem 0'
-                      }}
+                  <div className="flex-1">
+                    <p
+                      className={`text-sm font-medium mb-0.5 ${
+                        isDark ? "text-white" : "text-gray-900"
+                      }`}
                     >
                       {method.label}
                     </p>
-                    <p 
-                      style={{ 
-                        fontSize: '0.75rem', 
-                        color: isDark ? '#9ca3af' : '#6b7280',
-                        margin: 0
-                      }}
+                    <p
+                      className={`text-xs m-0 ${
+                        isDark ? "text-gray-400" : "text-gray-500"
+                      }`}
                     >
                       {method.description}
                     </p>
                   </div>
                 </label>
-              )
+              );
             })}
           </div>
-          {errors.shippingMethod && <p style={errorStyle}>{errors.shippingMethod.message}</p>}
+          {errors.shippingMethod && (
+            <p className={errorClasses}>{errors.shippingMethod.message}</p>
+          )}
         </div>
 
-        {/* Incoterms */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={labelStyle}>Incoterms *</label>
+        {/* Weight and Volume */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          {/* Weight */}
+          <div>
+            <label className={labelClasses}>Weight (kg) *</label>
+            <div className={`relative ${getErrorBorder(!!errors.weightKg)}`}>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                {...register("weightKg")}
+                placeholder="Enter weight in kg"
+                className={`${selectClasses}`}
+              />
+              <div
+                className={`absolute right-3 top-1/2 transform -translate-y-1/2 text-xs font-semibold px-2 py-1 rounded ${
+                  isDark
+                    ? "text-gray-400 bg-gray-600"
+                    : "text-gray-500 bg-gray-100"
+                }`}
+              >
+                kg
+              </div>
+            </div>
+            {errors.weightKg && (
+              <p className={errorClasses}>{errors.weightKg.message}</p>
+            )}
+          </div>
+
+          {/* Volume */}
+          <div>
+            <label className={labelClasses}>Volume (cubic meters) *</label>
+            <div
+              className={`relative ${getErrorBorder(
+                !!errors.volumeCubicMeters
+              )}`}
+            >
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                {...register("volumeCubicMeters")}
+                placeholder="Enter volume in m³"
+                className={`${selectClasses}`}
+              />
+              <div
+                className={`absolute right-3 top-1/2 transform -translate-y-1/2 text-xs font-semibold px-2 py-1 rounded ${
+                  isDark
+                    ? "text-gray-400 bg-gray-600"
+                    : "text-gray-500 bg-gray-100"
+                }`}
+              >
+                m³
+              </div>
+            </div>
+            {errors.volumeCubicMeters && (
+              <p className={errorClasses}>{errors.volumeCubicMeters.message}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Special handling requirements */}
+        <div
+          className={`p-5 rounded-lg mb-6 ${
+            isDark ? "bg-gray-700" : "bg-gray-50"
+          }`}
+        >
+          <h3
+            className={`text-base font-medium mb-3 ${
+              isDark ? "text-white" : "text-gray-900"
+            }`}
+          >
+            Special Handling Requirements
+          </h3>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Hazardous */}
+            <div>
+              <label
+                className={`block text-sm mb-2 ${
+                  isDark ? "text-gray-300" : "text-gray-700"
+                }`}
+              >
+                Is the shipment hazardous?
+              </label>
+              <div className="flex gap-4">
+                <label
+                  className={`flex items-center gap-2 cursor-pointer ${
+                    isDark ? "text-gray-300" : "text-gray-700"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    value="yes"
+                    {...register("isHazardous")}
+                    className={`w-4 h-4 ${
+                      isDark ? "text-cyan-500" : "text-cyan-600"
+                    }`}
+                  />
+                  <span>Yes</span>
+                </label>
+                <label
+                  className={`flex items-center gap-2 cursor-pointer ${
+                    isDark ? "text-gray-300" : "text-gray-700"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    value="no"
+                    {...register("isHazardous")}
+                    className={`w-4 h-4 ${
+                      isDark ? "text-cyan-500" : "text-cyan-600"
+                    }`}
+                  />
+                  <span>No</span>
+                </label>
+              </div>
+              {errors.isHazardous && (
+                <p className={errorClasses}>{errors.isHazardous.message}</p>
+              )}
+            </div>
+
+            {/* Refrigerated */}
+            <div>
+              <label
+                className={`block text-sm mb-2 ${
+                  isDark ? "text-gray-300" : "text-gray-700"
+                }`}
+              >
+                Requires refrigeration?
+              </label>
+              <div className="flex gap-4">
+                <label
+                  className={`flex items-center gap-2 cursor-pointer ${
+                    isDark ? "text-gray-300" : "text-gray-700"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    value="yes"
+                    {...register("isRefrigerated")}
+                    className={`w-4 h-4 ${
+                      isDark ? "text-cyan-500" : "text-cyan-600"
+                    }`}
+                  />
+                  <span>Yes</span>
+                </label>
+                <label
+                  className={`flex items-center gap-2 cursor-pointer ${
+                    isDark ? "text-gray-300" : "text-gray-700"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    value="no"
+                    {...register("isRefrigerated")}
+                    className={`w-4 h-4 ${
+                      isDark ? "text-cyan-500" : "text-cyan-600"
+                    }`}
+                  />
+                  <span>No</span>
+                </label>
+              </div>
+              {errors.isRefrigerated && (
+                <p className={errorClasses}>{errors.isRefrigerated.message}</p>
+              )}
+            </div>
+
+            {/* Fragile */}
+            <div>
+              <label
+                className={`block text-sm mb-2 ${
+                  isDark ? "text-gray-300" : "text-gray-700"
+                }`}
+              >
+                Is the shipment fragile?
+              </label>
+              <div className="flex gap-4">
+                <label
+                  className={`flex items-center gap-2 cursor-pointer ${
+                    isDark ? "text-gray-300" : "text-gray-700"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    value="yes"
+                    {...register("isFragile")}
+                    className={`w-4 h-4 ${
+                      isDark ? "text-cyan-500" : "text-cyan-600"
+                    }`}
+                  />
+                  <span>Yes</span>
+                </label>
+                <label
+                  className={`flex items-center gap-2 cursor-pointer ${
+                    isDark ? "text-gray-300" : "text-gray-700"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    value="no"
+                    {...register("isFragile")}
+                    className={`w-4 h-4 ${
+                      isDark ? "text-cyan-500" : "text-cyan-600"
+                    }`}
+                  />
+                  <span>No</span>
+                </label>
+              </div>
+              {errors.isFragile && (
+                <p className={errorClasses}>{errors.isFragile.message}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Incoterms
+        <div className="mb-6">
+          <label className={labelClasses}>Incoterms *</label>
           <select
             {...register('incoterms')}
-            style={{
-              ...selectStyle,
-              borderColor: errors.incoterms ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')
-            }}
-            onFocus={(e) => e.target.style.borderColor = '#06b6d4'}
-            onBlur={(e) => e.target.style.borderColor = errors.incoterms ? '#ef4444' : (isDark ? '#374151' : '#d1d5db')}
+            className={`${selectClasses} ${getErrorBorder(!!errors.incoterms)}`}
           >
-            <option 
-              value=""
-              style={{
-                backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                color: isDark ? '#ffffff' : '#1f2937'
-              }}
-            >
-              Select Incoterms
-            </option>
+            <option value="">Select Incoterms</option>
             {incoterms.map((term) => (
-              <option 
-                key={term.value} 
-                value={term.value}
-                style={{
-                  backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                  color: isDark ? '#ffffff' : '#1f2937'
-                }}
-              >
+              <option key={term.value} value={term.value}>
                 {term.label}
               </option>
             ))}
           </select>
-          {errors.incoterms && <p style={errorStyle}>{errors.incoterms.message}</p>}
-          <p style={{ 
-            color: isDark ? '#9ca3af' : '#6b7280', 
-            fontSize: '0.75rem', 
-            marginTop: '0.25rem',
-            margin: '0.25rem 0 0 0'
-          }}>
+          {errors.incoterms && <p className={errorClasses}>{errors.incoterms.message}</p>}
+          <p
+            className={`text-xs mt-1 m-0 ${
+              isDark ? 'text-gray-400' : 'text-gray-500'
+            }`}
+          >
             {incoterms.find(term => term.value === watch('incoterms'))?.description || 'Select an Incoterm to see description'}
           </p>
-        </div>
+        </div> */}
 
         {/* Action Buttons */}
-        <div style={{ 
-          display: 'flex', 
-          gap: '1rem', 
-          justifyContent: 'space-between', 
-          marginTop: '2rem',
-          flexWrap: 'wrap'
-        }}>
+        <div className="flex gap-4 justify-between mt-8 flex-wrap">
           <button
             type="button"
             onClick={onBack}
-            style={{
-              backgroundColor: 'transparent',
-              color: isDark ? '#9ca3af' : '#6b7280',
-              padding: '0.75rem 1.5rem',
-              borderRadius: '0.5rem',
-              border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
-              fontSize: '0.875rem',
-              fontWeight: '500',
-              cursor: 'pointer',
-              transition: 'all 0.3s ease',
-              minWidth: '140px',
-              boxSizing: 'border-box'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = '#06b6d4'
-              e.currentTarget.style.color = '#06b6d4'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = isDark ? '#374151' : '#d1d5db'
-              e.currentTarget.style.color = isDark ? '#9ca3af' : '#6b7280'
-            }}
+            className={`px-6 py-3 text-sm font-medium rounded-lg border transition-all duration-300 min-w-[140px] hover:border-cyan-500 hover:text-cyan-500 ${
+              isDark
+                ? "bg-transparent text-gray-400 border-gray-600"
+                : "bg-transparent text-gray-500 border-gray-300"
+            }`}
           >
             Back to Product Info
           </button>
@@ -460,34 +524,16 @@ export function ShippingInfoFormComponent({ onSubmit, onBack, initialData }: Shi
           <button
             type="submit"
             disabled={isSubmitting}
-            style={{
-              backgroundColor: isSubmitting ? '#6b7280' : '#06b6d4',
-              color: '#ffffff',
-              padding: '0.75rem 1.5rem',
-              borderRadius: '0.5rem',
-              border: 'none',
-              fontSize: '0.875rem',
-              fontWeight: '500',
-              cursor: isSubmitting ? 'not-allowed' : 'pointer',
-              transition: 'all 0.3s ease',
-              minWidth: '140px',
-              boxSizing: 'border-box'
-            }}
-            onMouseEnter={(e) => {
-              if (!isSubmitting) {
-                e.currentTarget.style.backgroundColor = '#0891b2'
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isSubmitting) {
-                e.currentTarget.style.backgroundColor = '#06b6d4'
-              }
-            }}
+            className={`px-6 py-3 text-sm font-medium rounded-lg border-none transition-all duration-300 min-w-[140px] text-white ${
+              isSubmitting
+                ? "bg-gray-500 cursor-not-allowed"
+                : "bg-cyan-500 hover:bg-cyan-600 cursor-pointer"
+            }`}
           >
-            {isSubmitting ? 'Calculating...' : 'Calculate Tariffs'}
+            {isSubmitting ? "Calculating..." : "Calculate Tariffs"}
           </button>
         </div>
       </form>
     </div>
-  )
+  );
 }

@@ -1,0 +1,11 @@
+{
+	"USA": ["MEX", "CAN", "CHN", "JPN", "DEU"],
+	"CAN": ["USA", "CHN", "MEX", "DEU", "JPN"],
+	"MEX": ["USA", "CHN", "DEU", "JPN", "KOR"],
+	"CHN": ["TWN", "USA", "KOR", "JPN", "AUS"],
+	"SGP": ["CHN", "MYS", "USA", "HKG", "IDN"],
+	"DEU": ["CHN", "NLD", "USA", "POL", "ITA"],
+	"GBR": ["USA", "DEU", "CHN", "NLD", "FRA"],
+	"JPN": ["CHN", "USA", "AUS", "KOR", "VNM"],
+	"AUS": ["CHN", "JPN", "USA", "KOR", "SGP"]
+}

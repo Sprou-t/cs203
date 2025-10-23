@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { ClerkProvider } from '@clerk/nextjs'
-import { ThemeProvider } from '@/lib/theme-provider'
+import { AppProviders } from '@/components/app-providers'
 import { Header } from '@/components/combined/header'
 import { Footer } from '@/components/combined/footer'
 
@@ -28,19 +28,15 @@ export default function RootLayout({
     >
       <html lang="en" suppressHydrationWarning>
         <body className={inter.className}>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="dark"
-            enableSystem={false}
-          >
-            <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+          <AppProviders>
+            <div className="min-h-screen flex flex-col">
               <Header />
-              <main style={{ flex: 1 }}>
+              <main className="flex-1">
                 {children}
               </main>
               <Footer />
             </div>
-          </ThemeProvider>
+          </AppProviders>
         </body>
       </html>
     </ClerkProvider>

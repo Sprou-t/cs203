@@ -5,6 +5,7 @@ import { Calculator, Zap, Shield, Check, ArrowRight, BarChart3 } from 'lucide-re
 import { useTheme } from 'next-themes'
 import { useUser } from '@clerk/nextjs'
 import { useEffect, useState } from 'react'
+import { LineShadowText } from "@/components/ui/line-shadow-text"
 
 export default function HomePage() {
   const { resolvedTheme } = useTheme()
@@ -41,46 +42,32 @@ export default function HomePage() {
     'Multi-currency support with live exchange rates',
     'Save and manage calculation history',
     'Export results in multiple formats',
-    'Mobile-friendly responsive design'
   ]
 
   return (
-    <div 
-      className="min-h-screen transition-all"
-      style={{
-        backgroundColor: isDark ? '#111827' : '#ffffff',
-        color: isDark ? '#ffffff' : '#1f2937',
-        transition: 'all 0.3s ease'
-      }}
+    <div
+      className={`min-h-screen transition-all duration-300 ${
+        isDark ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'
+      }`}
     >
-      <div 
-        className="container mx-auto px-4 py-20"
-        style={{ maxWidth: '1200px', margin: '0 auto', padding: '5rem 1rem', display: 'flex', flexDirection: 'column', gap: '4rem' }}
-      >
+      <div className="container mx-auto px-4 py-20 max-w-6xl flex flex-col gap-16">
         
         {/* Hero Section */}
-        <div className="text-center" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <h1 
-              className="font-bold"
-              style={{ 
-                fontSize: 'clamp(2.5rem, 8vw, 4rem)', 
-                fontWeight: 'bold',
-                color: isDark ? '#f9fafb' : '#111827',
-                lineHeight: '1.1'
-              }}
+        <div className="text-center flex flex-col gap-8">
+          <div className="flex flex-col gap-4">
+            <h1
+              className={`font-bold text-4xl md:text-6xl lg:text-7xl leading-tight ${
+                isDark ? 'text-gray-50' : 'text-gray-900'
+              }`}
             >
-              <span style={{ color: '#06b6d4' }}>TariffEase</span>
+              <span className="text-cyan-500">
+                Tariff<LineShadowText className="italic" shadowColor={isDark ? "#0891b2" : "#06b6d4"}>Ease</LineShadowText>
+              </span>
             </h1>
-            <p 
-              className="leading-relaxed"
-              style={{ 
-                fontSize: 'clamp(1.125rem, 4vw, 1.5rem)', 
-                maxWidth: '48rem', 
-                margin: '0 auto',
-                color: isDark ? '#d1d5db' : '#6b7280',
-                lineHeight: '1.75'
-              }}
+            <p
+              className={`text-lg md:text-xl lg:text-2xl leading-relaxed max-w-4xl mx-auto ${
+                isDark ? 'text-gray-300' : 'text-gray-500'
+              }`}
             >
               Calculate import duties, taxes, and shipping costs with precision. 
               Make informed decisions for your international trade operations.
@@ -89,80 +76,30 @@ export default function HomePage() {
           
           {/* Show different buttons based on auth state */}
           {mounted && isLoaded && (
-            <div 
-              className="flex flex-col sm:flex-row gap-4 justify-center"
-              style={{ display: 'flex', flexDirection: 'column', gap: '1rem', justifyContent: 'center' }}
-            >
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
               {isSignedIn ? (
-                <Link 
+                <Link
                   href="/calculator"
-                  className="inline-flex items-center gap-2 justify-center font-semibold transition-colors"
-                  style={{
-                    backgroundColor: '#06b6d4',
-                    color: '#ffffff',
-                    padding: '1rem 2rem',
-                    borderRadius: '0.5rem',
-                    fontWeight: '600',
-                    textDecoration: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    justifyContent: 'center',
-                    fontSize: '1.125rem',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0891b2'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#06b6d4'}
+                  className="inline-flex items-center gap-2 justify-center font-semibold text-lg bg-cyan-500 text-white px-8 py-4 rounded-lg transition-all duration-300 hover:bg-cyan-600"
                 >
                   Start Calculating
-                  <ArrowRight style={{ width: '1.25rem', height: '1.25rem' }} />
+                  <ArrowRight className="w-5 h-5" />
                 </Link>
               ) : (
                 <>
-                  <Link 
+                  <Link
                     href="/sign-up"
-                    className="inline-flex items-center gap-2 justify-center font-semibold transition-colors"
-                    style={{
-                      backgroundColor: '#06b6d4',
-                      color: '#ffffff',
-                      padding: '1rem 2rem',
-                      borderRadius: '0.5rem',
-                      fontWeight: '600',
-                      textDecoration: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      justifyContent: 'center',
-                      fontSize: '1.125rem',
-                      transition: 'all 0.3s ease'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0891b2'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#06b6d4'}
+                    className="inline-flex items-center gap-2 justify-center font-semibold text-lg bg-cyan-500 text-white px-8 py-4 rounded-lg transition-all duration-300 hover:bg-cyan-600"
                   >
                     Get Started Free
                   </Link>
-                  <Link 
+                  <Link
                     href="/sign-in"
-                    className="font-semibold transition-colors"
-                    style={{
-                      border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
-                      color: isDark ? '#d1d5db' : '#6b7280',
-                      backgroundColor: 'transparent',
-                      padding: '1rem 2rem',
-                      borderRadius: '0.5rem',
-                      fontWeight: '600',
-                      textDecoration: 'none',
-                      fontSize: '1.125rem',
-                      transition: 'all 0.3s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = '#06b6d4'
-                      e.currentTarget.style.color = '#06b6d4'
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = isDark ? '#374151' : '#d1d5db'
-                      e.currentTarget.style.color = isDark ? '#d1d5db' : '#6b7280'
-                    }}
+                    className={`font-semibold text-lg bg-transparent px-8 py-4 rounded-lg border transition-all duration-300 hover:border-cyan-500 hover:text-cyan-500 ${
+                      isDark
+                        ? 'border-gray-600 text-gray-300'
+                        : 'border-gray-300 text-gray-500'
+                    }`}
                   >
                     Sign In
                   </Link>
@@ -172,25 +109,18 @@ export default function HomePage() {
           )}
 
           {/* Trust Indicators */}
-          <div 
-            className="flex flex-wrap justify-center items-center gap-8 text-sm"
-            style={{ 
-              display: 'flex', 
-              flexWrap: 'wrap', 
-              justifyContent: 'center', 
-              alignItems: 'center', 
-              gap: '2rem', 
-              fontSize: '0.875rem',
-              color: isDark ? '#9ca3af' : '#6b7280'
-            }}
+          <div
+            className={`flex flex-wrap justify-center items-center gap-8 text-sm ${
+              isDark ? 'text-gray-400' : 'text-gray-500'
+            }`}
           >
             {[
               { text: 'Free to use' },
               { text: 'No credit card required' },
               { text: 'Instant results' }
             ].map((item, index) => (
-              <div key={index} className="flex items-center gap-2" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Check style={{ width: '1.25rem', height: '1.25rem', color: '#10b981' }} />
+              <div key={index} className="flex items-center gap-2">
+                <Check className="w-5 h-5 text-emerald-500" />
                 <span>{item.text}</span>
               </div>
             ))}
@@ -198,53 +128,32 @@ export default function HomePage() {
         </div>
 
         {/* Features Section */}
-        <div 
-          className="grid grid-cols-1 md:grid-cols-3 gap-8"
-          style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', 
-            gap: '2rem'
-          }}
-        >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {features.map((feature, index) => {
             const IconComponent = feature.icon
             return (
-              <div 
-                key={index} 
-                className="text-center transition-all"
-                style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '1rem' }}
+              <div
+                key={index}
+                className="text-center flex flex-col gap-4"
               >
-                <div 
-                  className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto"
-                  style={{ 
-                    width: '4rem', 
-                    height: '4rem', 
-                    backgroundColor: isDark ? 'rgba(6, 182, 212, 0.1)' : 'rgba(6, 182, 212, 0.05)',
-                    borderRadius: '1rem', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    margin: '0 auto'
-                  }}
+                <div
+                  className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto ${
+                    isDark ? 'bg-cyan-500/10' : 'bg-cyan-500/5'
+                  }`}
                 >
-                  <IconComponent style={{ width: '2rem', height: '2rem', color: '#06b6d4' }} />
+                  <IconComponent className="w-8 h-8 text-cyan-500" />
                 </div>
-                <h3 
-                  className="text-xl font-semibold"
-                  style={{ 
-                    fontSize: '1.25rem', 
-                    fontWeight: '600',
-                    color: isDark ? '#ffffff' : '#1f2937'
-                  }}
+                <h3
+                  className={`text-xl font-semibold ${
+                    isDark ? 'text-white' : 'text-gray-900'
+                  }`}
                 >
                   {feature.title}
                 </h3>
-                <p 
-                  className="leading-relaxed"
-                  style={{ 
-                    lineHeight: '1.75',
-                    color: isDark ? '#d1d5db' : '#6b7280'
-                  }}
+                <p
+                  className={`leading-relaxed ${
+                    isDark ? 'text-gray-300' : 'text-gray-500'
+                  }`}
                 >
                   {feature.description}
                 </p>
@@ -254,119 +163,68 @@ export default function HomePage() {
         </div>
 
         {/* Benefits Section */}
-        <div 
-          className="rounded-2xl border p-8 lg:p-12"
-          style={{
-            backgroundColor: isDark ? '#1f2937' : '#ffffff',
-            borderRadius: '1rem',
-            border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-            padding: '3rem'
-          }}
+        <div
+          className={`rounded-2xl border p-8 lg:p-12 ${
+            isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'
+          }`}
         >
-          <div 
-            className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center"
-            style={{ 
-              display: 'grid', 
-              gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', 
-              gap: '2rem', 
-              alignItems: 'center'
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <h2 
-                className="text-3xl font-bold"
-                style={{ 
-                  fontSize: '1.875rem', 
-                  fontWeight: 'bold',
-                  color: isDark ? '#ffffff' : '#1f2937'
-                }}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+            <div className="flex flex-col gap-6">
+              <h2
+                className={`text-3xl font-bold ${
+                  isDark ? 'text-white' : 'text-gray-900'
+                }`}
               >
                 Everything you need for tariff calculations
               </h2>
-              <p 
-                className="text-lg"
-                style={{ 
-                  fontSize: '1.125rem',
-                  color: isDark ? '#d1d5db' : '#6b7280'
-                }}
+              <p
+                className={`text-lg ${
+                  isDark ? 'text-gray-300' : 'text-gray-500'
+                }`}
               >
                 Our comprehensive platform provides all the tools and data you need 
                 to make accurate trade cost calculations.
               </p>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <ul className="space-y-3">
                 {benefits.map((benefit, index) => (
-                  <li key={index} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                    <Check style={{ width: '1.25rem', height: '1.25rem', color: '#06b6d4', marginTop: '2px', flexShrink: 0 }} />
-                    <span style={{ color: isDark ? '#e5e7eb' : '#374151' }}>{benefit}</span>
+                  <li key={index} className="flex items-start gap-3">
+                    <Check className="w-5 h-5 text-cyan-500 mt-0.5 flex-shrink-0" />
+                    <span className={isDark ? 'text-gray-200' : 'text-gray-700'}>{benefit}</span>
                   </li>
                 ))}
               </ul>
             </div>
             
             {/* Ready to Get Started Box */}
-            <div 
-              className="rounded-xl p-8 text-center"
-              style={{
-                background: isDark 
-                  ? 'linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(59, 130, 246, 0.1))' 
-                  : 'linear-gradient(135deg, rgba(6, 182, 212, 0.05), rgba(59, 130, 246, 0.05))',
-                borderRadius: '0.75rem',
-                padding: '2rem',
-                textAlign: 'center'
-              }}
+            <div
+              className={`rounded-xl p-8 text-center ${
+                isDark
+                  ? 'bg-gradient-to-br from-cyan-500/10 to-blue-500/10'
+                  : 'bg-gradient-to-br from-cyan-500/5 to-blue-500/5'
+              }`}
             >
-              <div 
-                className="mb-4"
-                style={{ 
-                  width: '4rem', 
-                  height: '4rem', 
-                  backgroundColor: '#06b6d4',
-                  borderRadius: '1rem', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  margin: '0 auto 1.5rem auto'
-                }}
-              >
-                <BarChart3 style={{ width: '2rem', height: '2rem', color: '#ffffff' }} />
+              <div className="w-16 h-16 bg-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                <BarChart3 className="w-8 h-8 text-white" />
               </div>
               
-              <h3 
-                className="text-xl font-semibold mb-2"
-                style={{ 
-                  fontSize: '1.25rem', 
-                  fontWeight: '600',
-                  color: isDark ? '#ffffff' : '#1f2937',
-                  marginBottom: '0.5rem'
-                }}
+              <h3
+                className={`text-xl font-semibold mb-2 ${
+                  isDark ? 'text-white' : 'text-gray-900'
+                }`}
               >
                 Ready to get started?
               </h3>
-              <p 
-                className="mb-6"
-                style={{ 
-                  color: isDark ? '#d1d5db' : '#6b7280',
-                  marginBottom: '1.5rem'
-                }}
+              <p
+                className={`mb-6 ${
+                  isDark ? 'text-gray-300' : 'text-gray-500'
+                }`}
               >
                 Join thousands of traders who trust TariffEase for their calculations.
               </p>
               {mounted && isLoaded && !isSignedIn && (
-                <Link 
+                <Link
                   href="/sign-up"
-                  className="font-medium transition-colors"
-                  style={{
-                    backgroundColor: '#06b6d4',
-                    color: '#ffffff',
-                    padding: '0.75rem 1.5rem',
-                    borderRadius: '0.5rem',
-                    fontWeight: '500',
-                    textDecoration: 'none',
-                    transition: 'all 0.3s ease',
-                    display: 'inline-block'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0891b2'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#06b6d4'}
+                  className="font-medium bg-cyan-500 text-white px-6 py-3 rounded-lg transition-all duration-300 hover:bg-cyan-600 inline-block"
                 >
                   Create Free Account
                 </Link>
@@ -376,61 +234,20 @@ export default function HomePage() {
         </div>
 
         {/* CTA Section */}
-        <div 
-          className="text-center rounded-2xl p-8 lg:p-12 text-white"
-          style={{
-            background: 'linear-gradient(135deg, #06b6d4, #0891b2)',
-            borderRadius: '1rem',
-            padding: '3rem',
-            textAlign: 'center',
-            color: '#ffffff'
-          }}
-        >
-          <h2 
-            className="text-3xl font-bold mb-4"
-            style={{ fontSize: '1.875rem', fontWeight: 'bold', marginBottom: '1rem' }}
-          >
+        <div className="text-center rounded-2xl p-8 lg:p-12 text-white bg-gradient-to-br from-cyan-500 to-cyan-600">
+          <h2 className="text-3xl font-bold mb-4">
             Start calculating tariffs today
           </h2>
-          <p 
-            className="text-xl mb-8 max-w-2xl mx-auto"
-            style={{ 
-              fontSize: '1.25rem', 
-              color: 'rgba(255, 255, 255, 0.9)',
-              marginBottom: '2rem', 
-              maxWidth: '42rem', 
-              margin: '0 auto 2rem auto'
-            }}
-          >
+          <p className="text-xl mb-8 max-w-2xl mx-auto text-white/90">
             Get accurate, real-time calculations for your international trade operations. 
             No setup fees, no hidden costs.
           </p>
-          <Link 
+          <Link
             href="/calculator"
-            className="inline-flex items-center space-x-2 font-medium transition-colors"
-            style={{
-              backgroundColor: '#ffffff',
-              color: '#06b6d4',
-              padding: '0.75rem 2rem',
-              borderRadius: '0.5rem',
-              fontWeight: '500',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              transition: 'all 0.3s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.9)'
-              e.currentTarget.style.transform = 'translateY(-2px)'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#ffffff'
-              e.currentTarget.style.transform = 'translateY(0)'
-            }}
+            className="inline-flex items-center gap-2 font-medium bg-white text-cyan-500 px-8 py-3 rounded-lg transition-all duration-300 hover:bg-white/90 hover:-translate-y-0.5"
           >
             <span>Open Calculator</span>
-            <ArrowRight style={{ width: '1.25rem', height: '1.25rem' }} />
+            <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
       </div>

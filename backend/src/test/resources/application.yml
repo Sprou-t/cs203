@@ -22,8 +22,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${CLERK_ISSUER_URI}
-          jwk-set-uri: ${CLERK_JWKS_URI}
+          issuer-uri: ${CLERK_ISSUER_URI:https://test-issuer-uri.dev}
+          jwk-set-uri: ${CLERK_JWKS_URI:https://test-jwks-uri.dev}
 jwt:
   secret: testSecretKey123456789012345678901234567890
   expiration: 86400000
@@ -37,3 +37,15 @@ logging:
     org.springframework.security.oauth2: WARN
     org.hibernate.SQL: DEBUG
     root: WARN
+
+google:
+  maps:
+    api:
+      key: test-api-key-for-unit-tests
+
+# Explicitly disable seeding for tests
+seed:
+  tariffs:
+    enabled: false
+  coordinates:
+    enabled: false

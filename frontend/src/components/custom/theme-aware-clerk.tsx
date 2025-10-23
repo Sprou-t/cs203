@@ -82,7 +82,7 @@ export function ThemeAwareUserButton() {
   }, [])
 
   if (!mounted) {
-    return <div style={{ width: '2rem', height: '2rem', borderRadius: '50%', backgroundColor: '#374151' }} />
+    return <div className="w-8 h-8 rounded-full bg-gray-600" />
   }
 
   const isDark = resolvedTheme === 'dark'

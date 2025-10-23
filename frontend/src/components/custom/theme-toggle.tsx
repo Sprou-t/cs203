@@ -15,19 +15,7 @@ export function ThemeToggle() {
   // Don't render anything until mounted to avoid hydration mismatch
   if (!mounted) {
     return (
-      <div 
-        className="w-10 h-10 rounded-md border bg-gray-800"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: '2.5rem',
-          height: '2.5rem',
-          borderRadius: '0.375rem',
-          border: '1px solid #374151',
-          backgroundColor: '#1f2937'
-        }}
-      />
+      <div className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-gray-600 bg-gray-800" />
     )
   }
 
@@ -36,25 +24,16 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="inline-flex items-center justify-center rounded-md border transition-colors"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: '2.5rem',
-        height: '2.5rem',
-        borderRadius: '0.375rem',
-        border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
-        backgroundColor: isDark ? '#1f2937' : '#f9fafb',
-        transition: 'all 0.3s ease'
-      }}
-      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDark ? '#374151' : '#f3f4f6'}
-      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isDark ? '#1f2937' : '#f9fafb'}
+      className={`inline-flex items-center justify-center w-10 h-10 rounded-md border transition-all duration-300 ${
+        isDark
+          ? 'border-gray-600 bg-gray-800 hover:bg-gray-600'
+          : 'border-gray-300 bg-gray-50 hover:bg-gray-100'
+      }`}
     >
       {isDark ? (
-        <Sun className="h-4 w-4" style={{ width: '1rem', height: '1rem', color: '#d1d5db' }} />
+        <Sun className="h-4 w-4 text-gray-300" />
       ) : (
-        <Moon className="h-4 w-4" style={{ width: '1rem', height: '1rem', color: '#374151' }} />
+        <Moon className="h-4 w-4 text-gray-600" />
       )}
     </button>
   )

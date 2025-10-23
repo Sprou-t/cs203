@@ -1,4 +1,4 @@
-<!-- filepath: c:\Users\lauwe\side_projects\cs203\backend\src\main\resources\application.yml -->
+# Application Configuration
 spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?user=${DB_USERNAME}&password=${DB_PASSWORD}&sslmode=require
@@ -20,10 +20,13 @@ spring:
     # For teams adopting an existing DB, temporarily allow missing historical scripts.
     # Remove or set to false once everyone is on the same baseline.
     ignore-missing-migrations: true
+    validate-on-migrate: false
+    baseline-on-migrate: true
+    baseline-version: 4
 
   docker:
     compose:
-      enabled: false # Disable Docker Compose for local development
+      enabled: false
 
   security:
     oauth2:
@@ -33,7 +36,6 @@ spring:
           jwk-set-uri: ${CLERK_JWKS_URI:https://flexible-piglet-38.clerk.accounts.dev/.well-known/jwks.json}
 
 jwt:
-  #uses JWT_SECRET env value if defined, else value after colon is used
   secret: ${JWT_SECRET:mySecretKey123456789012345678901234567890}
   expiration: 86400000 # 86400000ms (24 hours)
 
@@ -58,6 +60,13 @@ logging:
     org.springframework.security.oauth2: DEBUG
     org.hibernate.SQL: INFO
 
+google:
+  maps:
+    api:
+      key: ${GOOGLE_MAPS_API_KEY}
+
 seed:
   tariffs:
+    enabled: false
+  coordinates:
     enabled: false
