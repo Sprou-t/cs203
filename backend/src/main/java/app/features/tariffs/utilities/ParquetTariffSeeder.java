@@ -36,11 +36,12 @@ public class ParquetTariffSeeder implements CommandLineRunner {
     private final HsCodeRepository hsCodeRepository;
     private final HtsCodeRepository htsCodeRepository;
     private final AgreementRepository agreementRepository;
+    private final AgreementTypeRepository agreementTypeRepository;
     private final TariffMeasureRepository tariffMeasureRepository;
 
     private final Map<Long, Country> sourceCountryIdToCountry = new HashMap<>();
     private final Map<Long, HtsCode> sourceHtsIdToHts = new HashMap<>();
-    private final Map<Long, Agreement> sourceAgreementIdToAgreement = new HashMap<>();
+    private final Map<Long, AgreementType> sourceAgreementIdToAgreement = new HashMap<>();
 
     @Value("${seed.tariffs.enabled:false}")
     private boolean seedEnabled;
@@ -52,11 +53,13 @@ public class ParquetTariffSeeder implements CommandLineRunner {
             HsCodeRepository hsCodeRepository,
             HtsCodeRepository htsCodeRepository,
             AgreementRepository agreementRepository,
+            AgreementTypeRepository agreementTypeRepository,
             TariffMeasureRepository tariffMeasureRepository) {
         this.countryRepository = countryRepository;
         this.hsCodeRepository = hsCodeRepository;
         this.htsCodeRepository = htsCodeRepository;
         this.agreementRepository = agreementRepository;
+        this.agreementTypeRepository = agreementTypeRepository;
         this.tariffMeasureRepository = tariffMeasureRepository;
     }
 
@@ -192,12 +195,9 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                             importCountryId, exportCountryId);
                     continue;
                 }
-                Agreement saved = agreementRepository
-                        .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(agreementName.trim(),
-                                importCountry.getIso3(), exportCountry.getIso3())
-                        .orElse(null);
+                AgreementType saved = agreementTypeRepository.findByAgreementType(agreementName.trim()).orElse(null);
                 if (saved == null) {
-                    saved = findOrCreateAgreement(agreementName.trim(), importCountry, exportCountry);
+                    saved = findOrCreateAgreementType(agreementName.trim());
                     inserted++;
                 }
                 if (sourceAgreementId != null) {
@@ -274,7 +274,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                     continue;
                 }
 
-                Agreement agreement = sourceAgreementIdToAgreement.get(sourceAgreementId);
+                AgreementType agreementType = sourceAgreementIdToAgreement.get(sourceAgreementId);
                 HtsCode htsCode = sourceHtsIdToHts.get(sourceHtsId);
 
                 if (htsCode == null) {
@@ -282,7 +282,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                     skipped++;
                     continue;
                 }
-                if (agreement == null) {
+                if (agreementType == null) {
                     notFoundAgreement++;
                     skipped++;
                     continue;
@@ -290,7 +290,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
 
                 TariffMeasure measure = new TariffMeasure();
                 measure.setHtsCode(htsCode);
-                measure.setAgreement(agreement);
+                measure.setAgreementType(agreementType);
                 measure.setRateTypeCode(rateType != null ? rateType.trim() : "");
                 measure.setAdValRate(adVal);
                 measure.setSpecificRate(specific);
@@ -338,20 +338,17 @@ public class ParquetTariffSeeder implements CommandLineRunner {
             return existing.get();
         Country created = new Country();
         created.setIso3(iso3);
-        created.setName(name != null ? name : iso3);
+        created.setCountry(name != null ? name : iso3);
         return countryRepository.save(created);
     }
 
-    private Agreement findOrCreateAgreement(String agreementName, Country importCountry, Country exportCountry) {
-        return agreementRepository
-                .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(
-                        agreementName, importCountry.getIso3(), exportCountry.getIso3())
+    private AgreementType findOrCreateAgreementType(String agreementName) {
+        return agreementTypeRepository.findByAgreementType(agreementName)
                 .orElseGet(() -> {
-                    Agreement a = new Agreement();
-                    a.setAgreement(agreementName);
-                    a.setImportCountry(importCountry);
-                    a.setExportCountry(exportCountry);
-                    return agreementRepository.save(a);
+                    AgreementType at = new AgreementType();
+                    at.setAgreementType(agreementName);
+                    at.setDescription("Auto-generated from parquet data");
+                    return agreementTypeRepository.save(at);
                 });
     }
 

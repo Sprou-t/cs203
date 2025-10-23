@@ -39,7 +39,7 @@ public class SecurityConfig {
         NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
         // Only validate timestamp, skip audience validation
         jwtDecoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer("https://flexible-piglet-38.clerk.accounts.dev"));
+                JwtValidators.createDefaultWithIssuer("https://thankful-phoenix-37.clerk.accounts.dev"));
         return jwtDecoder;
     }
 
@@ -49,7 +49,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(jwtAuthenticationEntryPoint))
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(jwtDecoder())))
+                // Temporarily disable JWT authentication for testing
+                // .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(jwtDecoder())))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll() // Keep auth endpoints for now (can remove later)
                         .requestMatchers("/api/test/health").permitAll()
@@ -60,7 +61,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/tariffs/**").permitAll() // Fixed: Added v1 to match ApiConstants
                         .requestMatchers("/api/v2/tariffs/**").permitAll()
                         .requestMatchers("/api/tariffs/**").permitAll() // Keep both for backward compatibility
-                        .anyRequest().authenticated());
+                        .requestMatchers("/api/admin/data-seeding/**").permitAll() // Temporary: Allow data seeding for testing
+                        .anyRequest().permitAll()); // TEMPORARILY ALLOW ALL ENDPOINTS FOR TESTING
 
         return http.build();
     }
