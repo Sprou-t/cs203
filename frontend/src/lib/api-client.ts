@@ -46,6 +46,7 @@ export interface ShippingInfoRequest {
     isHazardous?: boolean;
     isRefrigerated?: boolean;
     isFragile?: boolean;
+    riskClass: "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
 }
 
 export interface ShippingInfoResponse {

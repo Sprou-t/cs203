@@ -1,13 +1,6 @@
 package app.features.customs.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.Description;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,7 +23,7 @@ public class CustomsController {
     public CustomsController(CustomsCalculationService customsCalculationService) {
         this.customsCalculationService = customsCalculationService;
     }
-    
+
     /**
      * Calculate customs duties and taxes based on the provided request.
      *
@@ -38,8 +31,9 @@ public class CustomsController {
      * @return ResponseEntity with the calculation result
      */
     @PostMapping("/calculate")
-    @Description("Calculate customs duties and taxes based on the provided request")
-    public ResponseEntity<CustomsCalculationResponse> calculateCustoms(@Valid @RequestBody CustomsCalculationRequest request) {
+    @Operation(description = "Calculate customs duties and taxes based on the provided request")
+    public ResponseEntity<CustomsCalculationResponse> calculateCustoms(
+            @Valid @RequestBody CustomsCalculationRequest request) {
         CustomsCalculationResponse response = customsCalculationService.calculateCustoms(request);
         return ResponseEntity.ok(response);
     }

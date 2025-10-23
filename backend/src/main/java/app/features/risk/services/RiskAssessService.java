@@ -42,19 +42,18 @@ public class RiskAssessService {
         // Look up HTS code information if available
         Optional<HtsCode> htsCodeOpt = htsCodeRepository.findByHtsCodeAndCountryCode(
                 request.getHtsCode(), request.getImportIso3());
-        HtsCode htsCode = null;    
+        HtsCode htsCode = null;
 
         // If not found for import country, try any available version
         if (htsCodeOpt.isEmpty()) {
             htsCodeOpt = htsCodeRepository.findByHtsCode(request.getHtsCode()).stream().findFirst();
-            if (htsCodeOpt.isPresent()) {
-                htsCode = htsCodeOpt.get();
-            }
         }
         if (htsCodeOpt.isEmpty()) {
             System.out.println("HTS code not found in database: " + request.getHtsCode());
             throw new IllegalArgumentException("Invalid HTS code provided");
         }
+
+        htsCode = htsCodeOpt.get();
 
         // Execute the full risk assessment process
         RiskAssessment assessment = performRiskAssessment(request, htsCode);
@@ -83,7 +82,8 @@ public class RiskAssessService {
         riskClassificationService.assessProductRisk(assessment, request, htsCode);
 
         // Step 2: Assess country profile risks
-        riskClassificationService.accessCountryProfileRisks(assessment, request.getImportIso3(), request.getExportIso3());
+        riskClassificationService.accessCountryProfileRisks(assessment, request.getImportIso3(),
+                request.getExportIso3());
 
         // Step 3: Assess transport mode risks
         riskClassificationService.assessTransportModeRisk(assessment, request);
@@ -96,7 +96,6 @@ public class RiskAssessService {
 
         return assessment;
     }
-
 
     /**
      * Calculate the final risk score based on all assessed factors.
