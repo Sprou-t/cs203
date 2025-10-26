@@ -25,7 +25,7 @@ public class TariffMeasure {
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "agreement_type_id", nullable = false)
-    private AgreementType agreementType;
+    private Agreement agreementType;
 
     @Column(name = "rate_type_code", nullable = false, length = 10)
     private String rateTypeCode;
