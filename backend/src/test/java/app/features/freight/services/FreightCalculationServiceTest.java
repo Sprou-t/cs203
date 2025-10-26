@@ -46,13 +46,13 @@ public class FreightCalculationServiceTest {
         importCountry = Country.builder()
                 .id(1L)
                 .iso3("USA")
-                .name("United States")
+                .country("United States")
                 .build();
 
         exportCountry = Country.builder()
                 .id(2L)
                 .iso3("CHN")
-                .name("China")
+                .country("China")
                 .build();
 
         // Mock coordinates (New York to Beijing, ~11,000 km)
@@ -180,22 +180,29 @@ public class FreightCalculationServiceTest {
     @DisplayName("Risk class affects freight calculation")
     void testRiskClassAffectsCalculation() {
         // Create a set of requests with different risk classes
+        // Add some special handling requirements to ensure there's a base surcharge
         FreightCalculationRequest noRiskRequest = createBaseRequest();
+        noRiskRequest.setIsHazardous(true); // Add base surcharge
         // Keep risk class as null (default)
 
         FreightCalculationRequest veryLowRiskRequest = createBaseRequest();
+        veryLowRiskRequest.setIsHazardous(true); // Add base surcharge
         veryLowRiskRequest.setRiskClass("Very Low Risk");
 
         FreightCalculationRequest lowRiskRequest = createBaseRequest();
+        lowRiskRequest.setIsHazardous(true); // Add base surcharge
         lowRiskRequest.setRiskClass("Low Risk");
 
         FreightCalculationRequest mediumRiskRequest = createBaseRequest();
+        mediumRiskRequest.setIsHazardous(true); // Add base surcharge
         mediumRiskRequest.setRiskClass("Medium Risk");
 
         FreightCalculationRequest highRiskRequest = createBaseRequest();
+        highRiskRequest.setIsHazardous(true); // Add base surcharge
         highRiskRequest.setRiskClass("High Risk");
 
         FreightCalculationRequest veryHighRiskRequest = createBaseRequest();
+        veryHighRiskRequest.setIsHazardous(true); // Add base surcharge
         veryHighRiskRequest.setRiskClass("Very High Risk");
 
         // Calculate responses
@@ -314,8 +321,8 @@ public class FreightCalculationServiceTest {
     @DisplayName("Minimum charge applied for short distances")
     void testMinimumCharge() {
         // Set up very close coordinates (short distance)
-        Country usaCountry = Country.builder().id(1L).iso3("USA").name("United States").build();
-        Country canadaCountry = Country.builder().id(3L).iso3("CAN").name("Canada").build();
+        Country usaCountry = Country.builder().id(1L).iso3("USA").country("United States").build();
+        Country canadaCountry = Country.builder().id(3L).iso3("CAN").country("Canada").build();
 
         // Create very close coordinates for testing minimum charge
         app.features.coordinate.CoordinateDTO usaCloseDTO = new app.features.coordinate.CoordinateDTO();

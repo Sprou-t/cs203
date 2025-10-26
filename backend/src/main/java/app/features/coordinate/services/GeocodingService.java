@@ -221,7 +221,7 @@ public class GeocodingService {
         }
 
         try {
-            String countryName = country.getName();
+            String countryName = country.getCountry();
             // Encode country name to handle spaces and special characters
             String encodedCountryName = countryName.replace(" ", "+");
 

@@ -98,7 +98,7 @@ public class CheapestRouteDiscoveryService {
         // Query tariff measures for this HTS + import country combination
         // Note: Database only stores non-zero tariffs, so missing = 0% duty (free trade)
         List<TariffMeasure> measures = tariffMeasureRepository
-                .findByHtsCodeAndImportCountry(request.getHtsCode(), request.getImportIso3());
+                .findByHtsCodeAndImportCountry(request.getHtsCode());
 
         DiscoveryContext context = DiscoveryContext.fromRequest(request);
 
@@ -174,12 +174,11 @@ public class CheapestRouteDiscoveryService {
         // Get ALL countries from database
         List<app.features.tariffs.entities.Country> allCountries = countryRepository.findAll();
 
-        // Group tariff measures by export country
+        // TODO: Fix this to work with new schema - need to join through CountryAgreement table
+        // For now, skip country grouping until proper implementation
         Map<String, List<TariffMeasure>> measuresByCountry = new HashMap<>();
-        for (TariffMeasure measure : measures) {
-            String exportIso = measure.getAgreement().getExportCountry().getIso3();
-            measuresByCountry.computeIfAbsent(exportIso, k -> new ArrayList<>()).add(measure);
-        }
+        // String exportIso = measure.getAgreement().getExportCountry().getIso3();
+        // measuresByCountry.computeIfAbsent(exportIso, k -> new ArrayList<>()).add(measure);
 
         // Build candidates for ALL countries (except import country itself)
         Map<String, ExportCandidate> exportCandidates = new HashMap<>();

@@ -36,11 +36,9 @@ public class HtsDetailsService {
 
         HtsCode htsCode = htsCodeOpt.get();
 
-        // 2. Find all current active tariff measures for this HTS code and country combination
+        // 2. Find all current active tariff measures for this HTS code
         List<TariffMeasure> tariffMeasures = tariffMeasureRepository.findCurrentActiveMeasuresByHtsCodeId(
-            htsCode.getId(),
-            request.getImportCountryCode(),
-            request.getExportCountryCode()
+            htsCode.getId()
         );
 
         // 3. Convert to rate type info and sort by creation date (latest first)
@@ -49,7 +47,7 @@ public class HtsDetailsService {
             .map(tm -> new HtsDetailsResponse.RateTypeInfo(
                 tm.getId(),
                 tm.getRateTypeCode(),
-                tm.getAgreement().getAgreement(),
+                tm.getAgreementType().getAgreementType(),
                 determineNeedsQuantity1(tm.getRateTypeCode(), htsCode.getQuantity1Code()),
                 determineNeedsQuantity2(tm.getRateTypeCode(), htsCode.getQuantity2Code()),
                 determineNeedsCustomsValue(tm.getRateTypeCode()),

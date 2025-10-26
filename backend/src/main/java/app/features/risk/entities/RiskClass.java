@@ -88,8 +88,39 @@ public enum RiskClass {
         }
     }
 
+    /**
+     * Convert a system risk string to RiskClass enum
+     * @param riskString The risk string (e.g., "VERY_LOW_RISK", "LOW_RISK", etc.)
+     * @return The corresponding RiskClass enum
+     */
+    public static RiskClass fromRiskString(String riskString) {
+        if (riskString == null) {
+            return MEDIUM;
+        }
+        
+        switch (riskString.toUpperCase().replace(" ", "_")) {
+            case "VERY_LOW":
+            case "VERY_LOW_RISK":
+                return VERY_LOW;
+            case "LOW":
+            case "LOW_RISK":
+                return LOW;
+            case "MEDIUM":
+            case "MEDIUM_RISK":
+                return MEDIUM;
+            case "HIGH":
+            case "HIGH_RISK":
+                return HIGH;
+            case "VERY_HIGH":
+            case "VERY_HIGH_RISK":
+                return VERY_HIGH;
+            default:
+                return MEDIUM; // Default to MEDIUM if unknown
+        }
+    }
+
     public static String toRiskClassString(String riskString) {
-        switch (riskString.toUpperCase()) {
+        switch (riskString.toUpperCase().replace(" ", "_")) {
             case "VERY_LOW":
             case "VERY_LOW_RISK":
                 return InsuranceConstants.VERY_LOW;
