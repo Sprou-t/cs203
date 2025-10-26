@@ -15,16 +15,16 @@ import java.math.RoundingMode;
 public class TariffCalculatorService {
     private final CountryRepository countryRepository;
     private final HtsCodeRepository htsCodeRepository;
-    private final AgreementTypeRepository agreementTypeRepository;
+    private final AgreementRepository agreementRepository;
     private final TariffMeasureRepository tariffMeasureRepository;
 
     public TariffCalculatorService(CountryRepository countryRepository,
             HtsCodeRepository htsCodeRepository,
-            AgreementTypeRepository agreementTypeRepository,
+            AgreementRepository agreementRepository,
             TariffMeasureRepository tariffMeasureRepository) {
         this.countryRepository = countryRepository;
         this.htsCodeRepository = htsCodeRepository;
-        this.agreementTypeRepository = agreementTypeRepository;
+        this.agreementRepository = agreementRepository;
         this.tariffMeasureRepository = tariffMeasureRepository;
     }
 
@@ -43,9 +43,12 @@ public class TariffCalculatorService {
                         .orElseThrow(() -> new IllegalArgumentException("HTS not found for " + req.getHtsCode()
                                 + " in import country " + importCountry.getIso3())));
 
-        AgreementType agreementType = null;
+        Agreement agreement = null;
         if (req.getAgreementName() != null && !req.getAgreementName().isBlank()) {
-            agreementType = agreementTypeRepository.findByAgreementType(req.getAgreementName()).orElse(null);
+            agreement = agreementRepository.findCurrentActiveAgreement(
+                    req.getAgreementName().trim(),
+                    importCountry.getIso3(),
+                    exportCountry.getIso3()).orElse(null);
         }
         if (agreement == null) {
             var candidates = agreementRepository
@@ -58,7 +61,7 @@ public class TariffCalculatorService {
         }
 
         var measures = tariffMeasureRepository
-                .findByHtsCode_HtsCodeAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
+                .findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
                         req.getHtsCode(), importCountry.getIso3(), exportCountry.getIso3());
         if (measures.isEmpty()) {
             return new CalculateTariffResponse(
@@ -135,7 +138,9 @@ public class TariffCalculatorService {
         BigDecimal total = adValPortion.add(specificPortion).add(otherPortion).setScale(2, RoundingMode.HALF_UP);
 
         return new CalculateTariffResponse(
-                hts.getHtsCode(), agreementType.getAgreementType(), measure.getRateTypeCode(),
+                hts.getHtsCode(),
+                agreement.getAgreement(),
+                measure.getRateTypeCode(),
                 req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, total);
     }
 
