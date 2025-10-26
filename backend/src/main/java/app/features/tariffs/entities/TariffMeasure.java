@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "tariff_measures", indexes = {
         @Index(name = "idx_tm_hts", columnList = "hts_code_id"),
-        @Index(name = "idx_tm_agreement", columnList = "agreement_id")
+        @Index(name = "idx_tm_agreement_type", columnList = "agreement_type_id")
 })
 @Getter
 @Setter
@@ -30,8 +30,8 @@ public class TariffMeasure {
     private HtsCode htsCode;
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "agreement_id", nullable = false)
-    private Agreement agreement;
+    @JoinColumn(name = "agreement_type_id", nullable = false)
+    private Agreement agreementType;
 
     @Column(name = "rate_type_code", nullable = false, length = 10)
     private String rateTypeCode;
