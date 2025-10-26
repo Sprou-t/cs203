@@ -18,6 +18,9 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     // Find current active tariff measures (simplified for new schema)
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
+           "JOIN tm.agreementType a " +
+           "JOIN a.importCountry ic " +
+           "JOIN a.exportCountry ec " +
            "WHERE hc.htsCode = :htsCode " +
            "AND tm.effectiveTo IS NULL")
     List<TariffMeasure> findCurrentActiveMeasures(@Param("htsCode") String htsCode);
@@ -25,6 +28,9 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     // Find tariff measures valid at specific date (simplified for new schema)
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
+           "JOIN tm.agreementType a " +
+           "JOIN a.importCountry ic " +
+           "JOIN a.exportCountry ec " +
            "WHERE hc.htsCode = :htsCode " +
            "AND tm.effectiveFrom <= :date " +
            "AND (tm.effectiveTo IS NULL OR tm.effectiveTo > :date)")
@@ -33,31 +39,52 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
 
     // Find current active tariff measure by HTS code ID (simplified for new schema)
     @Query("SELECT tm FROM TariffMeasure tm " +
+           "JOIN tm.agreementType a " +
            "WHERE tm.htsCode.id = :htsCodeId " +
-           "AND tm.effectiveTo IS NULL")
-    List<TariffMeasure> findCurrentActiveMeasuresByHtsCodeId(@Param("htsCodeId") Long htsCodeId);
+           "AND a.importCountry.iso3 = :importIso3 " +
+           "AND a.exportCountry.iso3 = :exportIso3 " +
+           "AND a.status = 'active' " +
+           "AND tm.effectiveTo IS NULL " +
+           "AND a.effectiveTo IS NULL")
+    List<TariffMeasure> findCurrentActiveMeasuresByHtsCodeId(@Param("htsCodeId") Long htsCodeId,
+                                                           @Param("importIso3") String importIso3,
+                                                           @Param("exportIso3") String exportIso3);
 
-    // Simplified methods for new schema
+    // Legacy methods for backward compatibility
+    List<TariffMeasure> findByHtsCode_HtsCodeAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
+            String htsCode, String importIso3, String exportIso3);
+
     List<TariffMeasure> findByHtsCode_HtsCode(String htsCode);
 
     @Query("SELECT tm FROM TariffMeasure tm " +
-           "JOIN tm.htsCode hc " +
-           "WHERE hc.htsCode = :htsCode")
+           "JOIN tm.agreementType a " +
+           "JOIN a.importCountry ic " +
+           "WHERE tm.htsCode.htsCode = :htsCode " +
+           "AND ic.iso3 = :importIso3")
     List<TariffMeasure> findByHtsCodeAndImportCountry(
             @Param("htsCode") String htsCode);
 
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
-           "WHERE hc.id = :htsCodeId")
-    List<TariffMeasure> findByHtsCode_IdAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
-            @Param("htsCodeId") Long htsCodeId);
+           "JOIN tm.agreementType a " +
+           "JOIN a.importCountry ic " +
+           "JOIN a.exportCountry ec " +
+           "WHERE hc.id = :htsCodeId " +
+           "AND ic.iso3 = :importIso3 " +
+           "AND ec.iso3 = :exportIso3")
+    List<TariffMeasure> findByHtsCode_IdAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
+            @Param("htsCodeId") Long htsCodeId,
+            @Param("importIso3") String importIso3,
+            @Param("exportIso3") String exportIso3);
     @Query("SELECT DISTINCT tm.rateTypeCode FROM TariffMeasure tm WHERE tm.rateTypeCode IS NOT NULL ORDER BY tm.rateTypeCode")
     List<String> findDistinctRateTypeCodes();
 
     // Complex filtering query with optional parameters - simplified for new schema
     @Query("SELECT tm FROM TariffMeasure tm " +
            "LEFT JOIN tm.htsCode hc " +
-           "LEFT JOIN tm.agreementType at " +
+           "LEFT JOIN tm.agreementType a " +
+           "LEFT JOIN a.importCountry ic " +
+           "LEFT JOIN a.exportCountry ec " +
            "WHERE (:search IS NULL OR :search = '' OR " +
            "     LOWER(hc.htsCode) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "     LOWER(hc.briefDescription) LIKE LOWER(CONCAT('%', :search, '%')) OR " +

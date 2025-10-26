@@ -47,31 +47,41 @@ public class TariffCalculatorService {
         if (req.getAgreementName() != null && !req.getAgreementName().isBlank()) {
             agreementType = agreementTypeRepository.findByAgreementType(req.getAgreementName()).orElse(null);
         }
-        if (agreementType == null) {
-            // Default to MFN if no specific agreement type requested
-            agreementType = agreementTypeRepository.findByAgreementType("MFN")
-                    .orElseThrow(() -> new IllegalArgumentException("No MFN agreement type found"));
+        if (agreement == null) {
+            var candidates = agreementRepository
+                    .findByImportCountry_Iso3AndExportCountry_Iso3(importCountry.getIso3(), exportCountry.getIso3());
+            if (candidates.isEmpty()) {
+                throw new IllegalArgumentException("No agreement found between " + req.getExportIso3() + " and "
+                        + req.getImportIso3());
+            }
+            agreement = candidates.get(0);
         }
 
-        // TODO: Update queries to work with new schema - for now use simplified approach
-        var measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode());
+        var measures = tariffMeasureRepository
+                .findByHtsCode_HtsCodeAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
+                        req.getHtsCode(), importCountry.getIso3(), exportCountry.getIso3());
         if (measures.isEmpty()) {
-            return new CalculateTariffResponse(
-                    hts.getHtsCode(),
-                    "No applicable tariff",
-                    null,
-                    req.getCustomsValue(),
-                    req.getQuantity(),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            // Try fallback: any measure with this HTS code
+            measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode());
+            
+            if (measures.isEmpty()) {
+                return new CalculateTariffResponse(
+                        hts.getHtsCode(),
+                        "No applicable tariff",
+                        null,
+                        req.getCustomsValue(),
+                        req.getQuantity(),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            }
         }
 
         TariffMeasure measure = measures.stream()
                 .filter(m -> req.getRateTypeCode() == null || req.getRateTypeCode().equals(m.getRateTypeCode()))
                 .findFirst()
-                .orElse(measures.getFirst());
+                .orElse(measures.get(0));
 
         BigDecimal adValPortion = BigDecimal.ZERO.setScale(2);
         BigDecimal specificPortion = BigDecimal.ZERO.setScale(2);

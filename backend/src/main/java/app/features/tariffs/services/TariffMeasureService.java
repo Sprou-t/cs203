@@ -44,7 +44,7 @@ public class TariffMeasureService {
 
         TariffMeasure tariffMeasure = TariffMeasure.builder()
                 .htsCode(htsCode)
-                .agreementType(agreementType)
+                .agreementType(agreement)
                 .rateTypeCode(request.getRateTypeCode())
                 .adValRate(request.getAdValRate())
                 .specificRate(request.getSpecificRate())
@@ -112,16 +112,16 @@ public class TariffMeasureService {
                     .orElseThrow(() -> new ResourceNotFoundException("HTS Code not found with id: " + request.getHtsCodeId()));
         }
 
-        AgreementType nextAgreementType = currentMeasure.getAgreementType();
+        Agreement nextAgreement = currentMeasure.getAgreementType();
         if (request.getAgreementId() != null && !request.getAgreementId().equals(currentMeasure.getAgreementType().getId())) {
-            nextAgreementType = agreementTypeRepository.findById(request.getAgreementId())
-                    .orElseThrow(() -> new ResourceNotFoundException("AgreementType not found with id: " + request.getAgreementId()));
+            nextAgreement = agreementRepository.findById(request.getAgreementId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Agreement not found with id: " + request.getAgreementId()));
         }
 
         // Create new version
         TariffMeasure newVersion = TariffMeasure.builder()
                 .htsCode(nextHtsCode)
-                .agreementType(nextAgreementType)
+                .agreementType(nextAgreement)
                 .rateTypeCode(request.getRateTypeCode() != null ?
                     request.getRateTypeCode() : currentMeasure.getRateTypeCode())
                 .adValRate(request.getAdValRate() != null ?
@@ -152,6 +152,7 @@ public class TariffMeasureService {
         // Create new version with updated rate
         TariffMeasure newVersion = TariffMeasure.builder()
                 .htsCode(currentMeasure.getHtsCode())
+                .agreementType(currentMeasure.getAgreementType())
                 .agreementType(currentMeasure.getAgreementType())
                 .rateTypeCode(currentMeasure.getRateTypeCode())
                 .adValRate(rateType.equals("adval") ? newRate : currentMeasure.getAdValRate())
