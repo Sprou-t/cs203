@@ -21,7 +21,7 @@ import { CountrySelect } from "@/components/ui/country-select";
 import { useHtsDetailsQuery } from "@/lib/api-hooks";
 import { HtsDetailsRequest, RateTypeDetails } from "@/lib/api-client";
 import { z } from "zod";
-import { InteractiveGlobe } from "./interactive-globe";
+import InteractiveGlobe from "./interactive-globe-wrapper";
 import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
 
 // Enhanced schema for dynamic form

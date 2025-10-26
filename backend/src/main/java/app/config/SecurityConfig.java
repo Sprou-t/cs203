@@ -59,6 +59,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/swagger-ui.html").permitAll()
                         .requestMatchers("/api/v1/tariffs/**").permitAll() // Fixed: Added v1 to match ApiConstants
+                        .requestMatchers("/api/news/**").permitAll() // Allow all news endpoints (public access)
                         .requestMatchers("/api/v2/tariffs/**").permitAll()
                         .requestMatchers("/api/tariffs/**").permitAll() // Keep both for backward compatibility
                         .requestMatchers("/api/admin/data-seeding/**").permitAll() // Temporary: Allow data seeding for testing

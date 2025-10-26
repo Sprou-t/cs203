@@ -47,7 +47,7 @@ public class HtsDetailsService {
             .map(tm -> new HtsDetailsResponse.RateTypeInfo(
                 tm.getId(),
                 tm.getRateTypeCode(),
-                tm.getAgreementType().getAgreementType(),
+                tm.getAgreementType().getAgreement(),
                 determineNeedsQuantity1(tm.getRateTypeCode(), htsCode.getQuantity1Code()),
                 determineNeedsQuantity2(tm.getRateTypeCode(), htsCode.getQuantity2Code()),
                 determineNeedsCustomsValue(tm.getRateTypeCode()),

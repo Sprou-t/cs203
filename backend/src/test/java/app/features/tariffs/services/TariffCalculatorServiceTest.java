@@ -86,7 +86,7 @@ public class TariffCalculatorServiceTest {
         return TariffMeasure.builder()
                 .id(200L)
                 .htsCode(htsCode)
-                .agreementType(defaultAgreementType)
+                .agreementType(defaultAgreement)
                 .rateTypeCode(rateTypeCode)
                 .adValRate(adVal != null ? new BigDecimal(adVal) : null)
                 .specificRate(specific != null ? new BigDecimal(specific) : null)
@@ -95,8 +95,9 @@ public class TariffCalculatorServiceTest {
     }
 
     private void stubMeasures(List<TariffMeasure> measures) {
-        // Simplified for new schema - just mock findByHtsCode_HtsCode
-        when(tariffMeasureRepository.findByHtsCode_HtsCode("1013000"))
+        when(tariffMeasureRepository
+                .findByHtsCode_HtsCodeAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
+                        eq("1013000"), eq("USA"), eq("AFG")))
                 .thenReturn(measures);
     }
 
@@ -265,7 +266,10 @@ public class TariffCalculatorServiceTest {
     @Test
     @DisplayName("Measures fallback: use any measure for HTS if pair-specific missing")
     void measureFallback_whenPairSpecificMissing() {
-        // Simplified for new schema - just mock the simplified method
+        when(tariffMeasureRepository
+                .findByHtsCode_HtsCodeAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
+                        "1013000", "USA", "AFG"))
+                .thenReturn(List.of());
         when(tariffMeasureRepository.findByHtsCode_HtsCode("1013000"))
                 .thenReturn(List.of(measure("7", "0.020", null, null)));
 

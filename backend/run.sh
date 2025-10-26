@@ -1,3 +1,3 @@
 #!/bin/bash
 echo "Starting Spring Boot application..."
-./mvnw spring-boot:run
+./mvnw clean spring-boot:run

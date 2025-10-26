@@ -28,11 +28,13 @@ public class TariffMeasureResponse {
         this.htsCode = tariffMeasure.getHtsCode() != null ?
             tariffMeasure.getHtsCode().getHtsCode() : null;
         this.agreementName = tariffMeasure.getAgreementType() != null ?
-            tariffMeasure.getAgreementType().getAgreementType() : null;
-        // Note: Import/export countries are now accessed through CountryAgreement table
-        // This would require a separate query or join to get the country information
-        this.importCountryIso3 = null; // TODO: Implement proper country lookup
-        this.exportCountryIso3 = null; // TODO: Implement proper country lookup
+            tariffMeasure.getAgreementType().getAgreement() : null;
+        this.importCountryIso3 = tariffMeasure.getAgreementType() != null &&
+            tariffMeasure.getAgreementType().getImportCountry() != null ?
+            tariffMeasure.getAgreementType().getImportCountry().getIso3() : null;
+        this.exportCountryIso3 = tariffMeasure.getAgreementType() != null &&
+            tariffMeasure.getAgreementType().getExportCountry() != null ?
+            tariffMeasure.getAgreementType().getExportCountry().getIso3() : null;
         this.rateTypeCode = tariffMeasure.getRateTypeCode();
         this.adValRate = tariffMeasure.getAdValRate();
         this.specificRate = tariffMeasure.getSpecificRate();
