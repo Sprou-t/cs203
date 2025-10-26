@@ -56,7 +56,7 @@ public class CoordinateServiceTest {
         String iso3 = "USA";
         Country country = new Country();
         country.setIso3(iso3);
-        country.setName("United States");
+        country.setCountry("United States");
 
         Coordinate coordinate = new Coordinate(country, 37.0902, -95.7129);
 
@@ -90,7 +90,7 @@ public class CoordinateServiceTest {
         Long countryId = 1L;
         Country country = new Country();
         country.setId(countryId);
-        country.setName("United States");
+        country.setCountry("United States");
 
         Coordinate coordinate = new Coordinate(country, 37.0902, -95.7129);
 
@@ -124,7 +124,7 @@ public class CoordinateServiceTest {
         String iso3 = "USA";
         Country country = new Country();
         country.setIso3(iso3);
-        country.setName("United States");
+        country.setCountry("United States");
 
         when(countryRepository.findByIso3(iso3)).thenReturn(Optional.of(country));
         when(coordinateRepository.findByCountry(country)).thenReturn(Optional.empty());
@@ -143,7 +143,7 @@ public class CoordinateServiceTest {
         String iso3 = "USA";
         Country country = new Country();
         country.setIso3(iso3);
-        country.setName("United States");
+        country.setCountry("United States");
         
         Coordinate existingCoordinate = new Coordinate(country, 37.0, -95.0);
 
