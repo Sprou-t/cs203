@@ -44,7 +44,7 @@ public class TariffMeasureService {
 
         TariffMeasure tariffMeasure = TariffMeasure.builder()
                 .htsCode(htsCode)
-                .agreement(agreement)
+                .agreementType(agreement)
                 .rateTypeCode(request.getRateTypeCode())
                 .adValRate(request.getAdValRate())
                 .specificRate(request.getSpecificRate())
@@ -112,8 +112,8 @@ public class TariffMeasureService {
                     .orElseThrow(() -> new ResourceNotFoundException("HTS Code not found with id: " + request.getHtsCodeId()));
         }
 
-        Agreement nextAgreement = currentMeasure.getAgreement();
-        if (request.getAgreementId() != null && !request.getAgreementId().equals(currentMeasure.getAgreement().getId())) {
+        Agreement nextAgreement = currentMeasure.getAgreementType();
+        if (request.getAgreementId() != null && !request.getAgreementId().equals(currentMeasure.getAgreementType().getId())) {
             nextAgreement = agreementRepository.findById(request.getAgreementId())
                     .orElseThrow(() -> new ResourceNotFoundException("Agreement not found with id: " + request.getAgreementId()));
         }
@@ -121,7 +121,7 @@ public class TariffMeasureService {
         // Create new version
         TariffMeasure newVersion = TariffMeasure.builder()
                 .htsCode(nextHtsCode)
-                .agreement(nextAgreement)
+                .agreementType(nextAgreement)
                 .rateTypeCode(request.getRateTypeCode() != null ?
                     request.getRateTypeCode() : currentMeasure.getRateTypeCode())
                 .adValRate(request.getAdValRate() != null ?
@@ -152,7 +152,7 @@ public class TariffMeasureService {
         // Create new version with updated rate
         TariffMeasure newVersion = TariffMeasure.builder()
                 .htsCode(currentMeasure.getHtsCode())
-                .agreement(currentMeasure.getAgreement())
+                .agreementType(currentMeasure.getAgreementType())
                 .rateTypeCode(currentMeasure.getRateTypeCode())
                 .adValRate(rateType.equals("adval") ? newRate : currentMeasure.getAdValRate())
                 .specificRate(rateType.equals("specific") ? newRate : currentMeasure.getSpecificRate())

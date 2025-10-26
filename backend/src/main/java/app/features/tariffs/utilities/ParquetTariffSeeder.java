@@ -290,7 +290,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
 
                 TariffMeasure measure = new TariffMeasure();
                 measure.setHtsCode(htsCode);
-                measure.setAgreement(agreement);
+                measure.setAgreementType(agreement);
                 measure.setRateTypeCode(rateType != null ? rateType.trim() : "");
                 measure.setAdValRate(adVal);
                 measure.setSpecificRate(specific);

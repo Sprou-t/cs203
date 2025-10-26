@@ -65,6 +65,12 @@ google:
     api:
       key: ${GOOGLE_MAPS_API_KEY}
 
+perplexity:
+  api:
+    key: ${PERPLEXITY_API_KEY}
+    url: ${PERPLEXITY_API_URL:https://api.perplexity.ai/chat/completions}
+    model: ${PERPLEXITY_MODEL:sonar}
+
 seed:
   tariffs:
     enabled: false

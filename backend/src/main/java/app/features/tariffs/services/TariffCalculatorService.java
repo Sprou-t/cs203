@@ -57,11 +57,11 @@ public class TariffCalculatorService {
                 throw new IllegalArgumentException("No agreement found between " + req.getExportIso3() + " and "
                         + req.getImportIso3());
             }
-            agreement = candidates.getFirst();
+            agreement = candidates.get(0);
         }
 
         var measures = tariffMeasureRepository
-                .findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+                .findByHtsCode_HtsCodeAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
                         req.getHtsCode(), importCountry.getIso3(), exportCountry.getIso3());
         if (measures.isEmpty()) {
             // Try fallback: any measure with this HTS code
@@ -84,7 +84,7 @@ public class TariffCalculatorService {
         TariffMeasure measure = measures.stream()
                 .filter(m -> req.getRateTypeCode() == null || req.getRateTypeCode().equals(m.getRateTypeCode()))
                 .findFirst()
-                .orElse(measures.getFirst());
+                .orElse(measures.get(0));
 
         BigDecimal adValPortion = BigDecimal.ZERO.setScale(2);
         BigDecimal specificPortion = BigDecimal.ZERO.setScale(2);

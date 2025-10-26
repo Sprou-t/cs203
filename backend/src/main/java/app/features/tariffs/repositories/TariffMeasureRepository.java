@@ -18,7 +18,7 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     // Find current active tariff measures
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
-           "JOIN tm.agreement a " +
+           "JOIN tm.agreementType a " +
            "JOIN a.importCountry ic " +
            "JOIN a.exportCountry ec " +
            "WHERE hc.htsCode = :htsCode " +
@@ -34,7 +34,7 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     // Find tariff measures valid at specific date
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
-           "JOIN tm.agreement a " +
+           "JOIN tm.agreementType a " +
            "JOIN a.importCountry ic " +
            "JOIN a.exportCountry ec " +
            "WHERE hc.htsCode = :htsCode " +
@@ -52,7 +52,7 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
 
     // Find current active tariff measure by HTS code ID
     @Query("SELECT tm FROM TariffMeasure tm " +
-           "JOIN tm.agreement a " +
+           "JOIN tm.agreementType a " +
            "WHERE tm.htsCode.id = :htsCodeId " +
            "AND a.importCountry.iso3 = :importIso3 " +
            "AND a.exportCountry.iso3 = :exportIso3 " +
@@ -64,13 +64,13 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
                                                            @Param("exportIso3") String exportIso3);
 
     // Legacy methods for backward compatibility
-    List<TariffMeasure> findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+    List<TariffMeasure> findByHtsCode_HtsCodeAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
             String htsCode, String importIso3, String exportIso3);
 
     List<TariffMeasure> findByHtsCode_HtsCode(String htsCode);
 
     @Query("SELECT tm FROM TariffMeasure tm " +
-           "JOIN tm.agreement a " +
+           "JOIN tm.agreementType a " +
            "JOIN a.importCountry ic " +
            "WHERE tm.htsCode.htsCode = :htsCode " +
            "AND ic.iso3 = :importIso3")
@@ -80,13 +80,13 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
 
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
-           "JOIN tm.agreement a " +
+           "JOIN tm.agreementType a " +
            "JOIN a.importCountry ic " +
            "JOIN a.exportCountry ec " +
            "WHERE hc.id = :htsCodeId " +
            "AND ic.iso3 = :importIso3 " +
            "AND ec.iso3 = :exportIso3")
-    List<TariffMeasure> findByHtsCode_IdAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+    List<TariffMeasure> findByHtsCode_IdAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
             @Param("htsCodeId") Long htsCodeId,
             @Param("importIso3") String importIso3,
             @Param("exportIso3") String exportIso3);
@@ -96,7 +96,7 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     // Complex filtering query with optional parameters - shows all records (active and deactivated)
     @Query("SELECT tm FROM TariffMeasure tm " +
            "LEFT JOIN tm.htsCode hc " +
-           "LEFT JOIN tm.agreement a " +
+           "LEFT JOIN tm.agreementType a " +
            "LEFT JOIN a.importCountry ic " +
            "LEFT JOIN a.exportCountry ec " +
            "WHERE (:search IS NULL OR :search = '' OR " +
