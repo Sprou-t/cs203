@@ -53,9 +53,9 @@ public class NewsProcessingService {
      * - Month: * (every month)
      * - Day of week: * (every day of week)
      */
-    // @Scheduled(cron = "0 0 9,21 * * *")
+    @Scheduled(cron = "0 0 9,21 * * *")
     // 2 minutes
-    @Scheduled(cron = "0 0/2 * * * *")
+    // @Scheduled(cron = "0 0/2 * * * *")
     
     @Transactional
     public void processTradeNews() {
