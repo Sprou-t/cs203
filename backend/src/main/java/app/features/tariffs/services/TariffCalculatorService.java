@@ -15,16 +15,16 @@ import java.math.RoundingMode;
 public class TariffCalculatorService {
     private final CountryRepository countryRepository;
     private final HtsCodeRepository htsCodeRepository;
-    private final AgreementRepository agreementRepository;
+    private final AgreementTypeRepository agreementTypeRepository;
     private final TariffMeasureRepository tariffMeasureRepository;
 
     public TariffCalculatorService(CountryRepository countryRepository,
             HtsCodeRepository htsCodeRepository,
-            AgreementRepository agreementRepository,
+            AgreementTypeRepository agreementTypeRepository,
             TariffMeasureRepository tariffMeasureRepository) {
         this.countryRepository = countryRepository;
         this.htsCodeRepository = htsCodeRepository;
-        this.agreementRepository = agreementRepository;
+        this.agreementTypeRepository = agreementTypeRepository;
         this.tariffMeasureRepository = tariffMeasureRepository;
     }
 
@@ -43,12 +43,9 @@ public class TariffCalculatorService {
                         .orElseThrow(() -> new IllegalArgumentException("HTS not found for " + req.getHtsCode()
                                 + " in import country " + importCountry.getIso3())));
 
-        Agreement agreement = null;
+        AgreementType agreementType = null;
         if (req.getAgreementName() != null && !req.getAgreementName().isBlank()) {
-            agreement = agreementRepository
-                    .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(req.getAgreementName(),
-                            importCountry.getIso3(), exportCountry.getIso3())
-                    .orElse(null);
+            agreementType = agreementTypeRepository.findByAgreementType(req.getAgreementName()).orElse(null);
         }
         if (agreement == null) {
             var candidates = agreementRepository
@@ -64,21 +61,16 @@ public class TariffCalculatorService {
                 .findByHtsCode_HtsCodeAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
                         req.getHtsCode(), importCountry.getIso3(), exportCountry.getIso3());
         if (measures.isEmpty()) {
-            // Try fallback: any measure with this HTS code
-            measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode());
-            
-            if (measures.isEmpty()) {
-                return new CalculateTariffResponse(
-                        hts.getHtsCode(),
-                        "No applicable tariff",
-                        null,
-                        req.getCustomsValue(),
-                        req.getQuantity(),
-                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-            }
+            return new CalculateTariffResponse(
+                    hts.getHtsCode(),
+                    "No applicable tariff",
+                    null,
+                    req.getCustomsValue(),
+                    req.getQuantity(),
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         }
 
         TariffMeasure measure = measures.stream()
@@ -143,7 +135,7 @@ public class TariffCalculatorService {
         BigDecimal total = adValPortion.add(specificPortion).add(otherPortion).setScale(2, RoundingMode.HALF_UP);
 
         return new CalculateTariffResponse(
-                hts.getHtsCode(), agreement.getAgreement(), measure.getRateTypeCode(),
+                hts.getHtsCode(), agreementType.getAgreementType(), measure.getRateTypeCode(),
                 req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, total);
     }
 
