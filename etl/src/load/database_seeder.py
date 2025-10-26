@@ -1,0 +1,472 @@
+# -*- coding: utf-8 -*-
+"""
+Database Seeder Module for Tariff Data ETL
+
+This module handles loading processed DataFrames into the database.
+It's the bridge between the ETL pipeline and the database.
+"""
+
+import pandas as pd
+from pathlib import Path
+from typing import Dict, List, Optional
+import logging
+import time
+import io
+import numpy as np # Added for numpy type handling
+import psycopg2.extensions # Added for type adapters
+from tqdm import tqdm
+from database.db_manager import PostgreSQLManager
+
+# Register numpy type adapters to handle numpy types in psycopg2
+psycopg2.extensions.register_adapter(np.int64, lambda val: int(val))
+psycopg2.extensions.register_adapter(np.int32, lambda val: int(val))
+psycopg2.extensions.register_adapter(np.float64, lambda val: float(val))
+psycopg2.extensions.register_adapter(np.float32, lambda val: float(val))
+
+logger = logging.getLogger(__name__)
+
+
+class DatabaseSeeder:
+    """Handles loading processed DataFrames into the database."""
+    
+    def __init__(self, connection_config: Optional[Dict[str, str]] = None):
+        """
+        Initialize database seeder.
+        
+        Args:
+            connection_config (Dict): Database connection configuration
+        """
+        # Ensure we use 127.0.0.1 instead of localhost to avoid IPv6 issues
+        if connection_config and connection_config.get('host') == 'localhost':
+            connection_config['host'] = '127.0.0.1'
+        
+        self.db_manager = PostgreSQLManager(connection_config)
+        self.dataframes_dir = Path("data/dataframes")
+    
+    def load_countries(self, force_reload: bool = False) -> bool:
+        """
+        Load countries DataFrame into database.
+        
+        Args:
+            force_reload (bool): If True, clear all countries and reload. If False, only load if empty.
+        
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        try:
+            countries_file = self.dataframes_dir / "shared" / "countries.csv"
+            if not countries_file.exists():
+                logger.error(f"Countries file not found: {countries_file}")
+                return False
+            
+            countries_df = pd.read_csv(countries_file)
+            logger.info(f"Loading {len(countries_df)} countries into database")
+            
+            # Connect to database
+            self.db_manager.connect()
+            cursor = self.db_manager.get_connection().cursor()
+            
+            # Check if countries table is empty or if force reload is requested
+            cursor.execute("SELECT COUNT(*) FROM countries")
+            existing_count = cursor.fetchone()[0]
+            
+            if existing_count == 0 or force_reload:
+                if force_reload:
+                    cursor.execute("TRUNCATE TABLE countries CASCADE")
+                    logger.info("Cleared existing countries data (force reload)")
+                else:
+                    logger.info("Countries table is empty, loading all countries")
+                
+                # Insert countries using bulk batch insert
+                countries_data = []
+                for _, row in countries_df.iterrows():
+                    countries_data.append((row['country_id'], row['iso3'], row['country']))
+                
+                # Use executemany for bulk insert
+                cursor.executemany("""
+                    INSERT INTO countries (country_id, iso3, country)
+                    VALUES (%s, %s, %s)
+                """, countries_data)
+                
+                self.db_manager.get_connection().commit()
+                cursor.close()
+                logger.info("Countries loaded successfully")
+            else:
+                logger.info(f"Countries table already has {existing_count} records, skipping reload")
+                cursor.close()
+            
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error loading countries: {e}")
+            if self.db_manager.get_connection():
+                self.db_manager.get_connection().rollback()
+            return False
+    
+    def load_agreement_types(self, country_code: str) -> bool:
+        """
+        Load agreement types DataFrame for a specific country.
+        
+        Args:
+            country_code (str): Country code (e.g., 'usa', 'chn', 'fra', 'gbr')
+            
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        try:
+            agreement_types_file = self.dataframes_dir / "countries" / country_code.lower() / "agreement_types.csv"
+            if not agreement_types_file.exists():
+                logger.error(f"Agreement types file not found: {agreement_types_file}")
+                return False
+            
+            agreement_types_df = pd.read_csv(agreement_types_file)
+            logger.info(f"Loading {len(agreement_types_df)} agreement types for {country_code.upper()}")
+            
+            # Connect to database
+            self.db_manager.connect()
+            cursor = self.db_manager.get_connection().cursor()
+            
+            # Insert agreement types using bulk batch insert
+            agreement_types_data = []
+            for _, row in agreement_types_df.iterrows():
+                agreement_types_data.append((row['agreement_type_id'], row['agreement_type'], row['description']))
+            
+            # Use executemany for bulk insert
+            cursor.executemany("""
+                INSERT INTO agreement_types (agreement_type_id, agreement_type, description, created_at, updated_at)
+                VALUES (%s, %s, %s, NOW(), NOW())
+                ON CONFLICT (agreement_type_id) DO NOTHING
+            """, agreement_types_data)
+            
+            self.db_manager.get_connection().commit()
+            cursor.close()
+            logger.info(f"Agreement types for {country_code.upper()} loaded successfully")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error loading agreement types for {country_code}: {e}")
+            if self.db_manager.get_connection():
+                self.db_manager.get_connection().rollback()
+            return False
+    
+    def load_country_agreement_pairs(self, country_code: str) -> bool:
+        """
+        Load country agreement pairs DataFrame for a specific country.
+        
+        Args:
+            country_code (str): Country code (e.g., 'usa', 'chn', 'fra', 'gbr')
+            
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        try:
+            pairs_file = self.dataframes_dir / "countries" / country_code.lower() / "country_agreement_pairs.csv"
+            if not pairs_file.exists():
+                logger.error(f"Country agreement pairs file not found: {pairs_file}")
+                return False
+            
+            pairs_df = pd.read_csv(pairs_file)
+            logger.info(f"Loading {len(pairs_df)} country agreement pairs for {country_code.upper()}")
+            
+            # Connect to database
+            self.db_manager.connect()
+            cursor = self.db_manager.get_connection().cursor()
+            
+            # Insert country agreement pairs using bulk batch insert
+            pairs_data = []
+            for _, row in pairs_df.iterrows():
+                pairs_data.append((row['country_agreement_id'], row['import_country_id'], row['export_country_id'], row['agreement_type_id']))
+            
+            # Use executemany for bulk insert
+            cursor.executemany("""
+                INSERT INTO country_agreements (country_agreement_id, import_country_id, export_country_id, agreement_type_id, created_at, updated_at)
+                VALUES (%s, %s, %s, %s, NOW(), NOW())
+                ON CONFLICT (country_agreement_id) DO NOTHING
+            """, pairs_data)
+            
+            self.db_manager.get_connection().commit()
+            cursor.close()
+            logger.info(f"Country agreement pairs for {country_code.upper()} loaded successfully")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error loading country agreement pairs for {country_code}: {e}")
+            if self.db_manager.get_connection():
+                self.db_manager.get_connection().rollback()
+            return False
+    
+    def load_hts_codes(self, country_code: str, force_reload: bool = False) -> bool:
+        """
+        Load HTS codes DataFrame for a specific country.
+        
+        Args:
+            country_code (str): Country code (e.g., 'usa', 'chn', 'fra', 'gbr')
+            force_reload (bool): If True, clear all HTS codes and reload. If False, only load if empty.
+            
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        try:
+            hts_codes_file = self.dataframes_dir / "shared" / "hts_codes.csv"
+            if not hts_codes_file.exists():
+                logger.error(f"HTS codes file not found: {hts_codes_file}")
+                return False
+            
+            hts_codes_df = pd.read_csv(hts_codes_file)
+            logger.info(f"Loading {len(hts_codes_df)} HTS codes for {country_code.upper()}")
+            
+            # Connect to database
+            self.db_manager.connect()
+            cursor = self.db_manager.get_connection().cursor()
+            
+            # Check if HTS codes table is empty or if force reload is requested
+            cursor.execute("SELECT COUNT(*) FROM hts_codes")
+            existing_count = cursor.fetchone()[0]
+            
+            if existing_count == 0 or force_reload:
+                if force_reload:
+                    cursor.execute("TRUNCATE TABLE hts_codes CASCADE")
+                    logger.info("Cleared ALL existing HTS codes (force reload)")
+                else:
+                    logger.info("HTS codes table is empty, loading HTS codes")
+                
+                # Remove duplicates from HTS codes data (check both hts_code_id and hts8)
+                original_count = len(hts_codes_df)
+                hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts_code_id'], keep='first')
+                hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts8'], keep='first')
+                if len(hts_codes_df) < original_count:
+                    logger.info(f"Removed {original_count - len(hts_codes_df)} duplicate HTS codes")
+                
+                # Check for any remaining duplicates in hts8 column
+                duplicate_hts8 = hts_codes_df['hts8'].duplicated().sum()
+                if duplicate_hts8 > 0:
+                    logger.warning(f"Found {duplicate_hts8} duplicate hts8 values, removing them")
+                    hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts8'], keep='first')
+                
+                # Insert HTS codes using PostgreSQL COPY command (FASTEST METHOD)
+                logger.info(f"Using PostgreSQL COPY command for {len(hts_codes_df)} HTS codes")
+                
+                with tqdm(total=1, desc=f"COPY HTS codes for {country_code.upper()}", 
+                         unit="operation", ncols=80) as pbar:
+                    
+                    # Prepare data for COPY command
+                    copy_data = []
+                    for _, row in hts_codes_df.iterrows():
+                        # Format: hts_code_id, hts_code, brief_description, country_code, hts8, import_country_id, 
+                        #         quantity_1_code, quantity_2_code, created_at, updated_at, created_by, updated_by, 
+                        #         effective_from, effective_to
+                        copy_data.append([
+                            str(row['hts_code_id']),
+                            str(row['hts8']),
+                            str(row['brief_description']).replace('\n', ' ').replace('\r', ' '),
+                            country_code.upper(),
+                            str(row['hts8']),
+                            str(row['import_country_id']),
+                            str(row['quantity_1_code']) if pd.notna(row['quantity_1_code']) else '',
+                            str(row['quantity_2_code']) if pd.notna(row['quantity_2_code']) else '',
+                            'NOW()',
+                            'NOW()',
+                            'ETL_PIPELINE',
+                            'ETL_PIPELINE',
+                            'NOW()',
+                            'NULL'
+                        ])
+                    
+                    # Create CSV-like string for COPY command
+                    csv_buffer = io.StringIO()
+                    for row in copy_data:
+                        csv_buffer.write('\t'.join(row) + '\n')
+                    csv_buffer.seek(0)
+                    
+                    # Use PostgreSQL COPY command (FASTEST)
+                    cursor.copy_from(
+                        csv_buffer,
+                        'hts_codes',
+                        columns=['hts_code_id', 'hts_code', 'brief_description', 'country_code', 'hts8', 
+                               'import_country_id', 'quantity_1_code', 'quantity_2_code', 'created_at', 
+                               'updated_at', 'created_by', 'updated_by', 'effective_from', 'effective_to'],
+                        null='NULL'
+                    )
+                    
+                    pbar.update(1)
+                    pbar.set_postfix({'records': f"{len(hts_codes_df)}"})
+                
+                self.db_manager.get_connection().commit()
+                cursor.close()
+                logger.info(f"HTS codes for {country_code.upper()} loaded successfully")
+            else:
+                logger.info(f"HTS codes table already has {existing_count} records, skipping reload")
+                cursor.close()
+            
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error loading HTS codes for {country_code}: {e}")
+            if self.db_manager.get_connection():
+                self.db_manager.get_connection().rollback()
+            return False
+    
+    def load_tariff_measures(self, country_code: str) -> bool:
+        """
+        Load tariff measures DataFrame for a specific country.
+        
+        Args:
+            country_code (str): Country code (e.g., 'usa', 'chn', 'fra', 'gbr')
+            
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        try:
+            tariff_measures_file = self.dataframes_dir / "countries" / country_code.lower() / "tariff_measures.csv"
+            if not tariff_measures_file.exists():
+                logger.error(f"Tariff measures file not found: {tariff_measures_file}")
+                return False
+            
+            tariff_measures_df = pd.read_csv(tariff_measures_file)
+            logger.info(f"Loading {len(tariff_measures_df)} tariff measures for {country_code.upper()}")
+            
+            # Connect to database
+            self.db_manager.connect()
+            cursor = self.db_manager.get_connection().cursor()
+            
+            # Clear existing tariff measures for this country to avoid conflicts
+            # Don't clear all tariff measures, just clear for this specific country
+            import_country_id = int(tariff_measures_df.iloc[0]['import_country_id'])
+            cursor.execute("DELETE FROM tariff_measures WHERE import_country_id = %s", (import_country_id,))
+            logger.info(f"Cleared existing tariff measures for country {import_country_id}")
+            
+            # Type adapters are now registered globally, so numpy types should work fine
+            
+            # Insert tariff measures using PostgreSQL COPY command (FASTEST METHOD)
+            logger.info(f"Using PostgreSQL COPY command for {len(tariff_measures_df)} tariff measures")
+            
+            with tqdm(total=1, desc=f"COPY tariff measures for {country_code.upper()}", 
+                     unit="operation", ncols=80) as pbar:
+                
+                # Prepare data for COPY command - ensure all values are strings
+                copy_data = []
+                # Get the maximum existing measure_id to avoid conflicts
+                cursor.execute("SELECT COALESCE(MAX(measure_id), 0) FROM tariff_measures;")
+                max_existing_id = cursor.fetchone()[0]
+                
+                for idx, (_, row) in enumerate(tariff_measures_df.iterrows()):
+                    # Create unique measure_id by offsetting with max existing ID
+                    unique_measure_id = max_existing_id + idx + 1
+                    
+                    # Format: measure_id, hts_code_id, agreement_type_id, import_country_id, year, 
+                    #         rate_type_code, ad_val_rate, specific_rate, other_rate, created_at, 
+                    #         updated_at, created_by, updated_by, effective_from, effective_to
+                    copy_data.append([
+                        str(unique_measure_id),
+                        str(int(row['hts_code_id'])),
+                        str(int(row['agreement_type_id'])),
+                        str(int(row['import_country_id'])),
+                        str(int(row['year'])),
+                        str(row['rate_type_code']) if pd.notna(row['rate_type_code']) else '',
+                        str(float(row['ad_val_rate'])) if pd.notna(row['ad_val_rate']) else '0',
+                        str(float(row['specific_rate'])) if pd.notna(row['specific_rate']) else '0',
+                        str(float(row['other_rate'])) if pd.notna(row['other_rate']) else '0',
+                        'NOW()',
+                        'NOW()',
+                        'ETL_PIPELINE',
+                        'ETL_PIPELINE',
+                        'NOW()',
+                        'NULL'
+                    ])
+                
+                # Create CSV-like string for COPY command
+                csv_buffer = io.StringIO()
+                for row in copy_data:
+                    csv_buffer.write('\t'.join(row) + '\n')
+                csv_buffer.seek(0)
+                
+                # Use PostgreSQL COPY command (FASTEST)
+                cursor.copy_from(
+                    csv_buffer,
+                    'tariff_measures',
+                    columns=['measure_id', 'hts_code_id', 'agreement_type_id', 'import_country_id', 'year',
+                           'rate_type_code', 'ad_val_rate', 'specific_rate', 'other_rate', 
+                           'created_at', 'updated_at', 'created_by', 'updated_by', 'effective_from', 'effective_to'],
+                    null='NULL'
+                )
+                
+                pbar.update(1)
+                pbar.set_postfix({'records': f"{len(tariff_measures_df)}"})
+            
+            # Commit the transaction
+            self.db_manager.get_connection().commit()
+            cursor.close()
+            logger.info(f"Tariff measures for {country_code.upper()} loaded successfully")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error loading tariff measures for {country_code}: {e}")
+            if self.db_manager.get_connection():
+                self.db_manager.get_connection().rollback()
+            return False
+    
+    def load_all_data(self, countries: List[str], force_reload: bool = False) -> bool:
+        """
+        Load all data for specified countries.
+        
+        Args:
+            countries (List[str]): List of country codes (e.g., ['usa', 'chn', 'fra', 'gbr'])
+            force_reload (bool): If True, clear and reload all data. If False, only load if empty.
+            
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        try:
+            logger.info(f"Loading all data for countries: {', '.join(countries).upper()}")
+            
+            # Load countries (shared across all) - only if empty or force reload
+            if not self.load_countries(force_reload=force_reload):
+                return False
+            
+            # Load HTS codes only once (shared across all countries) - only if empty or force reload
+            if not self.load_hts_codes(countries[0], force_reload=force_reload):  # Use first country's HTS codes
+                return False
+            
+            # Load data for each country (always load country-specific data)
+            for country in countries:
+                if not self.load_agreement_types(country):
+                    return False
+                if not self.load_country_agreement_pairs(country):
+                    return False
+                if not self.load_tariff_measures(country):
+                    return False
+            
+            logger.info("All data loaded successfully")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error loading all data: {e}")
+            return False
+    
+    def connect(self):
+        """Connect to database."""
+        return self.db_manager.connect()
+    
+    def disconnect(self):
+        """Disconnect from database."""
+        return self.db_manager.disconnect()
+
+
+def seed_database_from_etl(countries: List[str]) -> bool:
+    """
+    Seed database with ETL pipeline data.
+    
+    Args:
+        countries (List[str]): List of country codes to seed
+        
+    Returns:
+        bool: True if successful, False otherwise
+    """
+    seeder = DatabaseSeeder()
+    
+    try:
+        seeder.connect()
+        success = seeder.load_all_data(countries)
+        return success
+    finally:
+        seeder.disconnect()
