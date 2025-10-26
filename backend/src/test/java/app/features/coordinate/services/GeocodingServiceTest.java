@@ -82,7 +82,7 @@ public class GeocodingServiceTest {
         String iso3 = "USA";
         Country country = new Country();
         country.setIso3(iso3);
-        country.setName("United States");
+        country.setCountry("United States");
         
         CoordinateDTO coordinateDTO = new CoordinateDTO();
         coordinateDTO.setLatitude(37.0902);

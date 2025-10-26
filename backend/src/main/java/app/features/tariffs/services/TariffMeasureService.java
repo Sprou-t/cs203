@@ -3,10 +3,10 @@ package app.features.tariffs.services;
 import app.exceptions.ResourceNotFoundException;
 import app.features.tariffs.dto.TariffMeasureCreateRequest;
 import app.features.tariffs.dto.TariffMeasureUpdateRequest;
-import app.features.tariffs.entities.Agreement;
+import app.features.tariffs.entities.AgreementType;
 import app.features.tariffs.entities.HtsCode;
 import app.features.tariffs.entities.TariffMeasure;
-import app.features.tariffs.repositories.AgreementRepository;
+import app.features.tariffs.repositories.AgreementTypeRepository;
 import app.features.tariffs.repositories.HtsCodeRepository;
 import app.features.tariffs.repositories.TariffMeasureRepository;
 
@@ -24,14 +24,14 @@ public class TariffMeasureService {
 
     private final TariffMeasureRepository tariffMeasureRepository;
     private final HtsCodeRepository htsCodeRepository;
-    private final AgreementRepository agreementRepository;
+    private final AgreementTypeRepository agreementTypeRepository;
 
     public TariffMeasureService(TariffMeasureRepository tariffMeasureRepository,
                                 HtsCodeRepository htsCodeRepository,
-                                AgreementRepository agreementRepository) {
+                                AgreementTypeRepository agreementTypeRepository) {
         this.tariffMeasureRepository = tariffMeasureRepository;
         this.htsCodeRepository = htsCodeRepository;
-        this.agreementRepository = agreementRepository;
+        this.agreementTypeRepository = agreementTypeRepository;
     }
 
     // CREATE - Create a new tariff measure
@@ -39,8 +39,8 @@ public class TariffMeasureService {
         HtsCode htsCode = htsCodeRepository.findById(request.getHtsCodeId())
                 .orElseThrow(() -> new ResourceNotFoundException("HTS Code not found with id: " + request.getHtsCodeId()));
 
-        Agreement agreement = agreementRepository.findById(request.getAgreementId())
-                .orElseThrow(() -> new ResourceNotFoundException("Agreement not found with id: " + request.getAgreementId()));
+        AgreementType agreementType = agreementTypeRepository.findById(request.getAgreementId())
+                .orElseThrow(() -> new ResourceNotFoundException("AgreementType not found with id: " + request.getAgreementId()));
 
         TariffMeasure tariffMeasure = TariffMeasure.builder()
                 .htsCode(htsCode)
@@ -63,7 +63,7 @@ public class TariffMeasureService {
     public Page<TariffMeasure> findTariffMeasuresWithFilters(Pageable pageable, String search, 
             String agreement, String countryCode, String rateType) {
         return tariffMeasureRepository.findTariffMeasuresWithFilters(
-                pageable, search, agreement, countryCode, rateType);
+                pageable, search, agreement, rateType);
     }
 
     // READ - Find all tariff measures with pagination (original method)
@@ -81,20 +81,20 @@ public class TariffMeasureService {
 
     // READ - Find current active measures
     @Transactional(readOnly = true)
-    public List<TariffMeasure> findCurrentActiveMeasures(String htsCode, String importIso3, String exportIso3) {
-        return tariffMeasureRepository.findCurrentActiveMeasures(htsCode, importIso3, exportIso3);
+    public List<TariffMeasure> findCurrentActiveMeasures(String htsCode) {
+        return tariffMeasureRepository.findCurrentActiveMeasures(htsCode);
     }
 
     // READ - Find measures valid at specific date
     @Transactional(readOnly = true)
-    public List<TariffMeasure> findMeasuresValidAtDate(String htsCode, String importIso3, String exportIso3, LocalDateTime date) {
-        return tariffMeasureRepository.findMeasuresValidAtDate(htsCode, importIso3, exportIso3, date);
+    public List<TariffMeasure> findMeasuresValidAtDate(String htsCode, LocalDateTime date) {
+        return tariffMeasureRepository.findMeasuresValidAtDate(htsCode, date);
     }
 
     // READ - Find current active measures by HTS code ID
     @Transactional(readOnly = true)
-    public List<TariffMeasure> findCurrentActiveMeasuresByHtsCodeId(Long htsCodeId, String importIso3, String exportIso3) {
-        return tariffMeasureRepository.findCurrentActiveMeasuresByHtsCodeId(htsCodeId, importIso3, exportIso3);
+    public List<TariffMeasure> findCurrentActiveMeasuresByHtsCodeId(Long htsCodeId) {
+        return tariffMeasureRepository.findCurrentActiveMeasuresByHtsCodeId(htsCodeId);
     }
 
     // UPDATE - Update tariff measure (creates new temporal version)

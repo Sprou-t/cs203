@@ -15,42 +15,29 @@ import java.util.List;
 @Repository
 public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Long> {
 
-    // Find current active tariff measures
+    // Find current active tariff measures (simplified for new schema)
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
            "JOIN tm.agreementType a " +
            "JOIN a.importCountry ic " +
            "JOIN a.exportCountry ec " +
            "WHERE hc.htsCode = :htsCode " +
-           "AND ic.iso3 = :importIso3 " +
-           "AND ec.iso3 = :exportIso3 " +
-           "AND a.status = 'active' " +
-           "AND tm.effectiveTo IS NULL " +
-           "AND a.effectiveTo IS NULL")
-    List<TariffMeasure> findCurrentActiveMeasures(@Param("htsCode") String htsCode,
-                                                @Param("importIso3") String importIso3,
-                                                @Param("exportIso3") String exportIso3);
+           "AND tm.effectiveTo IS NULL")
+    List<TariffMeasure> findCurrentActiveMeasures(@Param("htsCode") String htsCode);
 
-    // Find tariff measures valid at specific date
+    // Find tariff measures valid at specific date (simplified for new schema)
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
            "JOIN tm.agreementType a " +
            "JOIN a.importCountry ic " +
            "JOIN a.exportCountry ec " +
            "WHERE hc.htsCode = :htsCode " +
-           "AND ic.iso3 = :importIso3 " +
-           "AND ec.iso3 = :exportIso3 " +
-           "AND a.status = 'active' " +
            "AND tm.effectiveFrom <= :date " +
-           "AND (tm.effectiveTo IS NULL OR tm.effectiveTo > :date) " +
-           "AND a.effectiveFrom <= :date " +
-           "AND (a.effectiveTo IS NULL OR a.effectiveTo > :date)")
+           "AND (tm.effectiveTo IS NULL OR tm.effectiveTo > :date)")
     List<TariffMeasure> findMeasuresValidAtDate(@Param("htsCode") String htsCode,
-                                              @Param("importIso3") String importIso3,
-                                              @Param("exportIso3") String exportIso3,
                                               @Param("date") LocalDateTime date);
 
-    // Find current active tariff measure by HTS code ID
+    // Find current active tariff measure by HTS code ID (simplified for new schema)
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.agreementType a " +
            "WHERE tm.htsCode.id = :htsCodeId " +
@@ -67,6 +54,7 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     List<TariffMeasure> findByHtsCode_HtsCodeAndAgreementType_ImportCountry_Iso3AndAgreementType_ExportCountry_Iso3(
             String htsCode, String importIso3, String exportIso3);
 
+    // Simplified methods for new schema
     List<TariffMeasure> findByHtsCode_HtsCode(String htsCode);
 
     @Query("SELECT tm FROM TariffMeasure tm " +
@@ -75,8 +63,7 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
            "WHERE tm.htsCode.htsCode = :htsCode " +
            "AND ic.iso3 = :importIso3")
     List<TariffMeasure> findByHtsCodeAndImportCountry(
-            @Param("htsCode") String htsCode,
-            @Param("importIso3") String importIso3);
+            @Param("htsCode") String htsCode);
 
     @Query("SELECT tm FROM TariffMeasure tm " +
            "JOIN tm.htsCode hc " +
@@ -93,7 +80,7 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     @Query("SELECT DISTINCT tm.rateTypeCode FROM TariffMeasure tm WHERE tm.rateTypeCode IS NOT NULL ORDER BY tm.rateTypeCode")
     List<String> findDistinctRateTypeCodes();
 
-    // Complex filtering query with optional parameters - shows all records (active and deactivated)
+    // Complex filtering query with optional parameters - simplified for new schema
     @Query("SELECT tm FROM TariffMeasure tm " +
            "LEFT JOIN tm.htsCode hc " +
            "LEFT JOIN tm.agreementType a " +
@@ -102,10 +89,8 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
            "WHERE (:search IS NULL OR :search = '' OR " +
            "     LOWER(hc.htsCode) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "     LOWER(hc.briefDescription) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           "     LOWER(a.agreement) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-           "AND (:agreement IS NULL OR :agreement = '' OR a.agreement = :agreement) " +
-           "AND (:countryCode IS NULL OR :countryCode = '' OR " +
-           "     ic.iso3 = :countryCode OR ec.iso3 = :countryCode) " +
+           "     LOWER(at.agreementType) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:agreement IS NULL OR :agreement = '' OR at.agreementType = :agreement) " +
            "AND (:rateType IS NULL OR :rateType = '' OR " +
            "     tm.rateTypeCode = :rateType OR " +
            "     tm.rateTypeCode = CONCAT(:rateType, '.0') OR " +
@@ -115,7 +100,6 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
             Pageable pageable,
             @Param("search") String search,
             @Param("agreement") String agreement, 
-            @Param("countryCode") String countryCode,
             @Param("rateType") String rateType);
 
 }

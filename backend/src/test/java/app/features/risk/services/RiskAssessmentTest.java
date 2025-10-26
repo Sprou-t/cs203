@@ -252,14 +252,14 @@ public class RiskAssessmentTest {
         assertEquals("VERY_HIGH_RISK", RiskClass.VERY_HIGH.toSystemValue());
 
         // Test conversion from system value
-        assertEquals(RiskClass.VERY_LOW, RiskClass.toRiskClassString("VERY_LOW_RISK"));
-        assertEquals(RiskClass.LOW, RiskClass.toRiskClassString("LOW_RISK"));
-        assertEquals(RiskClass.MEDIUM, RiskClass.toRiskClassString("MEDIUM_RISK"));
-        assertEquals(RiskClass.HIGH, RiskClass.toRiskClassString("HIGH_RISK"));
-        assertEquals(RiskClass.VERY_HIGH, RiskClass.toRiskClassString("VERY_HIGH_RISK"));
+        assertEquals(RiskClass.VERY_LOW, RiskClass.fromRiskString("VERY_LOW_RISK"));
+        assertEquals(RiskClass.LOW, RiskClass.fromRiskString("LOW_RISK"));
+        assertEquals(RiskClass.MEDIUM, RiskClass.fromRiskString("MEDIUM_RISK"));
+        assertEquals(RiskClass.HIGH, RiskClass.fromRiskString("HIGH_RISK"));
+        assertEquals(RiskClass.VERY_HIGH, RiskClass.fromRiskString("VERY_HIGH_RISK"));
 
         // Test with null and invalid value (should default to MEDIUM)
-        assertEquals(RiskClass.MEDIUM, RiskClass.toRiskClassString(null));
-        assertEquals(RiskClass.MEDIUM, RiskClass.toRiskClassString("INVALID_VALUE"));
+        assertEquals(RiskClass.MEDIUM, RiskClass.fromRiskString(null));
+        assertEquals(RiskClass.MEDIUM, RiskClass.fromRiskString("INVALID_VALUE"));
     }
 }

@@ -190,6 +190,16 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.flywaydb</groupId>
+                <artifactId>flyway-maven-plugin</artifactId>
+                <version>9.22.3</version>
+                <configuration>
+                    <url>jdbc:postgresql://127.0.0.1:5432/cs203db_dev</url>
+                    <user>postgres</user>
+                    <password>${env.DB_PASSWORD}</password>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
