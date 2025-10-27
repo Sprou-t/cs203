@@ -230,7 +230,7 @@
                 <configuration>
                     <url>jdbc:postgresql://127.0.0.1:5432/cs203db_dev</url>
                     <user>postgres</user>
-                    <password>${env.DB_PASSWORD}</password>
+                    <password>${env.POSTGRES_PASSWORD}</password>
                 </configuration>
             </plugin>
             <plugin>

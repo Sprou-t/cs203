@@ -1,16 +1,17 @@
 package app.features.tariffs.services;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
 import app.features.tariffs.dto.HtsDetailsRequest;
 import app.features.tariffs.dto.HtsDetailsResponse;
 import app.features.tariffs.entities.HtsCode;
 import app.features.tariffs.entities.TariffMeasure;
 import app.features.tariffs.repositories.HtsCodeRepository;
 import app.features.tariffs.repositories.TariffMeasureRepository;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class HtsDetailsService {
@@ -47,7 +48,7 @@ public class HtsDetailsService {
             .map(tm -> new HtsDetailsResponse.RateTypeInfo(
                 tm.getId(),
                 tm.getRateTypeCode(),
-                tm.getAgreementType().getAgreementType(),
+                tm.getAgreement() != null ? tm.getAgreement().getAgreement() : null,
                 determineNeedsQuantity1(tm.getRateTypeCode(), htsCode.getQuantity1Code()),
                 determineNeedsQuantity2(tm.getRateTypeCode(), htsCode.getQuantity2Code()),
                 determineNeedsCustomsValue(tm.getRateTypeCode()),

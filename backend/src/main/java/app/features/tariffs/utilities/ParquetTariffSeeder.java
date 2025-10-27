@@ -41,7 +41,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
 
     private final Map<Long, Country> sourceCountryIdToCountry = new HashMap<>();
     private final Map<Long, HtsCode> sourceHtsIdToHts = new HashMap<>();
-    private final Map<Long, AgreementType> sourceAgreementIdToAgreement = new HashMap<>();
+    private final Map<Long, Agreement> sourceAgreementIdToAgreement = new HashMap<>();
 
     @Value("${seed.tariffs.enabled:false}")
     private boolean seedEnabled;
@@ -291,7 +291,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                     continue;
                 }
 
-                AgreementType agreementType = sourceAgreementIdToAgreement.get(sourceAgreementId);
+                Agreement agreement = sourceAgreementIdToAgreement.get(sourceAgreementId);
                 HtsCode htsCode = sourceHtsIdToHts.get(sourceHtsId);
 
                 if (htsCode == null) {
@@ -299,7 +299,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                     skipped++;
                     continue;
                 }
-                if (agreementType == null) {
+                if (agreement == null) {
                     notFoundAgreement++;
                     skipped++;
                     continue;
@@ -307,7 +307,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
 
                 TariffMeasure measure = new TariffMeasure();
                 measure.setHtsCode(htsCode);
-                measure.setAgreementType(agreementType);
+                measure.setAgreement(agreement);
                 measure.setRateTypeCode(rateType != null ? rateType.trim() : "");
                 measure.setAdValRate(adVal);
                 measure.setSpecificRate(specific);
