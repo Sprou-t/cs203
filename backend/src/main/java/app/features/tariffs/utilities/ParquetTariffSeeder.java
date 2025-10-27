@@ -195,13 +195,30 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                             importCountryId, exportCountryId);
                     continue;
                 }
-                AgreementType saved = agreementTypeRepository.findByAgreementType(agreementName.trim()).orElse(null);
-                if (saved == null) {
-                    saved = findOrCreateAgreementType(agreementName.trim());
+                AgreementType savedType = agreementTypeRepository.findByAgreementType(agreementName.trim()).orElse(null);
+                if (savedType == null) {
+                    savedType = findOrCreateAgreementType(agreementName.trim());
                     inserted++;
                 }
+                Agreement savedAgreement = agreementRepository
+                        .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(
+                                agreementName.trim(),
+                                importCountry.getIso3(),
+                                exportCountry.getIso3())
+                        .orElseGet(() -> {
+                            Agreement agreement = new Agreement();
+                            agreement.setAgreement(agreementName.trim());
+                            agreement.setImportCountry(importCountry);
+                            agreement.setExportCountry(exportCountry);
+                            agreement.setStatus(Agreement.Status.active);
+                            agreement.setEffectiveFrom(java.time.LocalDateTime.now());
+                            agreement.setEffectiveTo(null);
+                            agreement.setCreatedBy("PARQUET_SEEDER");
+                            agreement.setUpdatedBy("PARQUET_SEEDER");
+                            return agreementRepository.save(agreement);
+                        });
                 if (sourceAgreementId != null) {
-                    sourceAgreementIdToAgreement.put(sourceAgreementId, saved);
+                    sourceAgreementIdToAgreement.put(sourceAgreementId, savedAgreement);
                 }
             }
         }

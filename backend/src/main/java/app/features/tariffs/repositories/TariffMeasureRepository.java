@@ -33,9 +33,15 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
 
     // Find current active tariff measure by HTS code ID (simplified for new schema)
     @Query("SELECT tm FROM TariffMeasure tm " +
+           "JOIN tm.agreement a " +
            "WHERE tm.htsCode.id = :htsCodeId " +
+           "AND a.status = 'active' " +
            "AND tm.effectiveTo IS NULL")
     List<TariffMeasure> findCurrentActiveMeasuresByHtsCodeId(@Param("htsCodeId") Long htsCodeId);
+
+    // Legacy methods for backward compatibility
+    List<TariffMeasure> findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+            String htsCode, String importIso3, String exportIso3);
 
     // Simplified methods for new schema
     List<TariffMeasure> findByHtsCode_HtsCode(String htsCode);
@@ -57,12 +63,12 @@ public interface TariffMeasureRepository extends JpaRepository<TariffMeasure, Lo
     // Complex filtering query with optional parameters - simplified for new schema
     @Query("SELECT tm FROM TariffMeasure tm " +
            "LEFT JOIN tm.htsCode hc " +
-           "LEFT JOIN tm.agreementType at " +
+           "LEFT JOIN tm.agreement a " +
            "WHERE (:search IS NULL OR :search = '' OR " +
            "     LOWER(hc.htsCode) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "     LOWER(hc.briefDescription) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           "     LOWER(at.agreementType) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-           "AND (:agreement IS NULL OR :agreement = '' OR at.agreementType = :agreement) " +
+           "     LOWER(a.agreement) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:agreement IS NULL OR :agreement = '' OR a.agreement = :agreement) " +
            "AND (:rateType IS NULL OR :rateType = '' OR " +
            "     tm.rateTypeCode = :rateType OR " +
            "     tm.rateTypeCode = CONCAT(:rateType, '.0') OR " +

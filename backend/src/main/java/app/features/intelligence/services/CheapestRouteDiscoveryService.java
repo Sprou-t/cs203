@@ -148,12 +148,12 @@ public class CheapestRouteDiscoveryService {
         } else {
             // Return top 20 + worst case (last in sorted list)
             finalResults = new ArrayList<>(evaluated.subList(0, maxResults));
-            ScenarioResult worstCase = evaluated.getLast();
+            ScenarioResult worstCase = evaluated.get(evaluated.size() - 1);
             finalResults.add(worstCase); // Append worst case at the end
         }
 
         if (!finalResults.isEmpty()) {
-            finalResults.getFirst().setBestOption(true);
+            finalResults.get(0).setBestOption(true);
         }
 
         CheapestRouteDiscoveryResponse response = new CheapestRouteDiscoveryResponse();
@@ -348,7 +348,7 @@ public class CheapestRouteDiscoveryService {
         // leading to unrealistic routes (e.g., AFG, BHS) dominating over preferred partners
         // (e.g., CAN, MEX). Instead, filter while preserving the existing multi-criteria order.
 
-        BigDecimal bestScore = combinations.getFirst().heuristicScore();
+        BigDecimal bestScore = combinations.get(0).heuristicScore();
         BigDecimal threshold = bestScore.multiply(ONE_POINT_ONE); // Allow 10% tolerance
 
         List<CandidateCombination> shortlisted = new ArrayList<>();

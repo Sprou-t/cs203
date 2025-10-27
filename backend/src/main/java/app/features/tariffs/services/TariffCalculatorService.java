@@ -15,16 +15,16 @@ import java.math.RoundingMode;
 public class TariffCalculatorService {
     private final CountryRepository countryRepository;
     private final HtsCodeRepository htsCodeRepository;
-    private final AgreementTypeRepository agreementTypeRepository;
+    private final AgreementRepository agreementRepository;
     private final TariffMeasureRepository tariffMeasureRepository;
 
     public TariffCalculatorService(CountryRepository countryRepository,
             HtsCodeRepository htsCodeRepository,
-            AgreementTypeRepository agreementTypeRepository,
+            AgreementRepository agreementRepository,
             TariffMeasureRepository tariffMeasureRepository) {
         this.countryRepository = countryRepository;
         this.htsCodeRepository = htsCodeRepository;
-        this.agreementTypeRepository = agreementTypeRepository;
+        this.agreementRepository = agreementRepository;
         this.tariffMeasureRepository = tariffMeasureRepository;
     }
 
@@ -43,14 +43,21 @@ public class TariffCalculatorService {
                         .orElseThrow(() -> new IllegalArgumentException("HTS not found for " + req.getHtsCode()
                                 + " in import country " + importCountry.getIso3())));
 
-        AgreementType agreementType = null;
+        Agreement agreement = null;
         if (req.getAgreementName() != null && !req.getAgreementName().isBlank()) {
-            agreementType = agreementTypeRepository.findByAgreementType(req.getAgreementName()).orElse(null);
+            agreement = agreementRepository.findCurrentActiveAgreement(
+                    req.getAgreementName().trim(),
+                    importCountry.getIso3(),
+                    exportCountry.getIso3()).orElse(null);
         }
-        if (agreementType == null) {
-            // Default to MFN if no specific agreement type requested
-            agreementType = agreementTypeRepository.findByAgreementType("MFN")
-                    .orElseThrow(() -> new IllegalArgumentException("No MFN agreement type found"));
+        if (agreement == null) {
+            var candidates = agreementRepository
+                    .findByImportCountry_Iso3AndExportCountry_Iso3(importCountry.getIso3(), exportCountry.getIso3());
+            if (candidates.isEmpty()) {
+                throw new IllegalArgumentException("No agreement found between " + req.getExportIso3() + " and "
+                        + req.getImportIso3());
+            }
+            agreement = candidates.get(0);
         }
 
         // TODO: Update queries to work with new schema - for now use simplified approach
@@ -71,7 +78,7 @@ public class TariffCalculatorService {
         TariffMeasure measure = measures.stream()
                 .filter(m -> req.getRateTypeCode() == null || req.getRateTypeCode().equals(m.getRateTypeCode()))
                 .findFirst()
-                .orElse(measures.getFirst());
+                .orElse(measures.get(0));
 
         BigDecimal adValPortion = BigDecimal.ZERO.setScale(2);
         BigDecimal specificPortion = BigDecimal.ZERO.setScale(2);
@@ -130,7 +137,9 @@ public class TariffCalculatorService {
         BigDecimal total = adValPortion.add(specificPortion).add(otherPortion).setScale(2, RoundingMode.HALF_UP);
 
         return new CalculateTariffResponse(
-                hts.getHtsCode(), agreementType.getAgreementType(), measure.getRateTypeCode(),
+                hts.getHtsCode(),
+                agreement.getAgreement(),
+                measure.getRateTypeCode(),
                 req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, total);
     }
 
