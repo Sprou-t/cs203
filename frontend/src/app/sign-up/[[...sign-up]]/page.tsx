@@ -4,17 +4,12 @@ import { ThemeAwareAuth } from '@/components/custom/theme-aware-clerk'
 import { useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 export default function SignUpPage() {
   const { isSignedIn, isLoaded } = useUser()
   const router = useRouter()
   const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     if (isLoaded && isSignedIn) {
@@ -22,7 +17,7 @@ export default function SignUpPage() {
     }
   }, [isLoaded, isSignedIn, router])
 
-  const isDark = mounted ? resolvedTheme === 'dark' : true
+  const isDark = resolvedTheme === 'dark'
 
   if (isLoaded && isSignedIn) {
     return (

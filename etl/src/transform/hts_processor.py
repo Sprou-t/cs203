@@ -7,7 +7,7 @@ Extracted from the original tariffdatacleaning.py file.
 """
 
 import pandas as pd
-from typing import Optional
+from typing import Sequence, Optional
 import logging
 
 logger = logging.getLogger(__name__)
@@ -16,111 +16,81 @@ logger = logging.getLogger(__name__)
 class HTSProcessor:
     """Handles processing of HTS codes data."""
     
-    def __init__(self, import_country_id: int = 237):
+    def __init__(self, import_country_ids: Sequence[int], import_country_codes: Sequence[str]):
         """
-        Initialize HTS processor.
-        
+        Initialize HTS processor for multiple importers.
+
         Args:
-            import_country_id (int): Country ID for importing country (default: 237 for USA)
+            import_country_ids (Sequence[int]): Country IDs for importing countries
+            import_country_codes (Sequence[str]): ISO3 codes corresponding to importing countries
         """
-        self.import_country_id = import_country_id
+        if len(import_country_ids) != len(import_country_codes):
+            raise ValueError("import_country_ids and import_country_codes must have same length")
+
+        self.import_country_ids = [int(cid) for cid in import_country_ids]
+        self.import_country_codes = [code.upper() for code in import_country_codes]
     
     def process_hts_codes(self, raw_tariff_df: pd.DataFrame) -> pd.DataFrame:
-        """
-        Process raw tariff data to create HTS codes dimension table.
-        
-        Args:
-            raw_tariff_df (pd.DataFrame): Raw tariff data DataFrame
-            
-        Returns:
-            pd.DataFrame: Processed HTS codes DataFrame
-        """
         try:
-            # Select relevant columns for HTS codes
-            hts_df = raw_tariff_df[['hts8', 'brief_description', 'quantity_1_code', 'quantity_2_code']].copy()
-            
-            # Convert HTS codes to strings to ensure consistent data types
-            hts_df['hts8'] = hts_df['hts8'].astype(str)
-            
-            # Add import country code
-            hts_df["import_country_id"] = self.import_country_id
-            
-            # Create unique HTS code ID
-            hts_df.insert(0, 'hts_code_id', range(1, 1 + len(hts_df)))
-            
-            # Define column order
-            column_order = [
-                'hts_code_id', 'hts8', 'brief_description', 'import_country_id', 
-                'quantity_1_code', 'quantity_2_code'
-            ]
-            
-            # Reorder columns
-            hts_df = hts_df[column_order]
-            
-            logger.info(f"Processed {len(hts_df)} HTS codes")
-            return hts_df
-            
+            base_hts = raw_tariff_df[['hts8', 'brief_description', 'quantity_1_code', 'quantity_2_code']].copy()
+            base_hts['hts8'] = base_hts['hts8'].astype(str)
+            base_hts.drop_duplicates(subset=['hts8'], keep='first', inplace=True)
+            base_hts.reset_index(drop=True, inplace=True)
+
+            replicated_frames = []
+            for idx, (importer_id, iso3) in enumerate(zip(self.import_country_ids, self.import_country_codes)):
+                df = base_hts.copy()
+                df['import_country_id'] = importer_id
+                df['country_code'] = iso3
+                df['hts_code_id'] = df.index + 1 + (idx * len(base_hts))
+                replicated_frames.append(df)
+
+            combined = pd.concat(replicated_frames, ignore_index=True)
+            column_order = ['hts_code_id', 'hts8', 'brief_description', 'country_code', 'import_country_id',
+                            'quantity_1_code', 'quantity_2_code']
+            combined = combined[column_order]
+            logger.info(f"Processed {len(combined)} HTS codes across importers {self.import_country_codes}")
+            return combined
         except Exception as e:
             logger.error(f"Error processing HTS codes: {e}")
             raise
-    
+
     def create_unique_hts_dimension(self, raw_tariff_df: pd.DataFrame) -> pd.DataFrame:
-        """
-        Create unique HTS codes dimension table (removes duplicates).
-        
-        Args:
-            raw_tariff_df (pd.DataFrame): Raw tariff data DataFrame
-            
-        Returns:
-            pd.DataFrame: Unique HTS codes dimension table
-        """
         try:
-            # Create unique HTS codes (remove duplicates)
-            hts_codes_df = raw_tariff_df[['hts8', 'brief_description']].drop_duplicates().copy()
-            hts_codes_df['hts_code_id'] = range(1, len(hts_codes_df) + 1)
-            hts_codes_df = hts_codes_df[['hts_code_id', 'hts8', 'brief_description']]
-            
-            logger.info(f"Created unique HTS codes dimension with {len(hts_codes_df)} codes")
-            return hts_codes_df
-            
+            base_hts = raw_tariff_df[['hts8', 'brief_description']].copy()
+            base_hts['hts8'] = base_hts['hts8'].astype(str)
+            base_hts.drop_duplicates(subset=['hts8'], keep='first', inplace=True)
+            base_hts.reset_index(drop=True, inplace=True)
+
+            replicated_frames = []
+            for idx, (importer_id, iso3) in enumerate(zip(self.import_country_ids, self.import_country_codes)):
+                df = base_hts.copy()
+                df['import_country_id'] = importer_id
+                df['country_code'] = iso3
+                df['hts_code_id'] = df.index + 1 + (idx * len(base_hts))
+                replicated_frames.append(df)
+
+            combined = pd.concat(replicated_frames, ignore_index=True)
+            combined = combined[['hts_code_id', 'hts8', 'brief_description', 'country_code', 'import_country_id']]
+            logger.info(f"Created unique HTS codes dimension with {len(combined)} codes across importers {self.import_country_codes}")
+            return combined
         except Exception as e:
             logger.error(f"Error creating unique HTS codes dimension: {e}")
             raise
-    
+
     def validate_hts_codes(self, hts_df: pd.DataFrame) -> pd.DataFrame:
-        """
-        Validate HTS codes data.
-        
-        Args:
-            hts_df (pd.DataFrame): HTS codes DataFrame
-            
-        Returns:
-            pd.DataFrame: Validated HTS codes DataFrame
-        """
         try:
             initial_count = len(hts_df)
-            
-            # Remove rows with missing HTS codes
             hts_df = hts_df.dropna(subset=['hts8'])
-            
-            # Convert HTS codes to strings first
             hts_df['hts8'] = hts_df['hts8'].astype(str)
-            
-            # Remove rows with empty HTS codes (after converting to string)
             hts_df = hts_df[hts_df['hts8'].str.strip() != '']
-            
-            # Remove rows with 'nan' strings (from NaN conversion)
             hts_df = hts_df[hts_df['hts8'] != 'nan']
-            
             final_count = len(hts_df)
             removed_count = initial_count - final_count
-            
             if removed_count > 0:
                 logger.warning(f"Removed {removed_count} invalid HTS codes during validation")
-            
-            logger.info(f"Validated {final_count} HTS codes")
+            logger.info(f"Validated {final_count} HTS codes across importers {self.import_country_codes}")
             return hts_df
-            
         except Exception as e:
             logger.error(f"Error validating HTS codes: {e}")
             raise
@@ -155,17 +125,15 @@ class HTSProcessor:
             return None
 
 
-def process_hts_codes(raw_tariff_df: pd.DataFrame, import_country_id: int = 237) -> pd.DataFrame:
+def process_hts_codes(raw_tariff_df: pd.DataFrame,
+                      importer_ids: Sequence[int],
+                      importer_iso3: Sequence[str]) -> pd.DataFrame:
     """
-    Convenience function to process HTS codes.
-    
-    Args:
-        raw_tariff_df (pd.DataFrame): Raw tariff data DataFrame
-        import_country_id (int): Country ID for importing country (default: 237 for USA)
-        
-    Returns:
-        pd.DataFrame: Processed HTS codes DataFrame
+    Convenience function to process HTS codes for multiple importers.
     """
-    processor = HTSProcessor(import_country_id)
+    if len(importer_ids) != len(importer_iso3):
+        raise ValueError("importer_ids and importer_iso3 must have the same length")
+
+    processor = HTSProcessor(importer_ids, importer_iso3)
     hts_df = processor.process_hts_codes(raw_tariff_df)
     return processor.validate_hts_codes(hts_df)
