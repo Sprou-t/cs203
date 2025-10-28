@@ -15,6 +15,39 @@ logger = logging.getLogger(__name__)
 
 class CountryAgreementProcessor:
     """Creates country agreement pairs using real agreement data."""
+
+    # Preferred partners to guarantee coverage even if dataset lacks detail
+    PREFERRED_TRADING_PARTNERS = {
+        "USA": ["CAN", "MEX", "GBR", "DEU", "FRA", "JPN", "CHN", "SGP", "IND"],
+        "CHN": ["USA", "JPN", "KOR", "SGP", "DEU", "IND", "RUS", "AUS"],
+        "DEU": ["FRA", "GBR", "ITA", "ESP", "NLD", "POL", "USA"],
+        "SGP": ["MYS", "IDN", "PHL", "THA", "USA", "CHN", "IND"],
+        "GBR": ["DEU", "FRA", "USA", "CAN", "IND", "SGP"],
+        "FRA": ["DEU", "ITA", "ESP", "USA", "CAN", "CHN"],
+        "JPN": ["USA", "CHN", "KOR", "SGP", "AUS"],
+        "IND": ["USA", "SGP", "GBR", "DEU", "FRA", "JPN", "CHN"],
+    }
+
+    # Preferred agreement name mapping where we know the column exists in US baseline
+    PREFERRED_AGREEMENTS = {
+        "USA": {
+            "CAN": "USMCA",
+            "MEX": "USMCA",
+            "SGP": "Singapore FTA",
+            "CHL": "Chile FTA",
+            "KOR": "Korea FTA",
+            "JPN": "Japan FTA",
+            "AUS": "Australia FTA",
+            "PER": "Peru FTA",
+            "COL": "Colombia FTA",
+            "PAN": "Panama FTA",
+            "MAR": "Morocco FTA",
+            "JOR": "Jordan FTA",
+            "BHR": "Bahrain FTA",
+            "OMN": "Oman FTA",
+            "ISR": "Israel FTA",
+        }
+    }
     
     def __init__(self, importing_country_code: str):
         """
@@ -50,21 +83,41 @@ class CountryAgreementProcessor:
             country_agreement_pairs = []
             pair_id = 1
             
-            # Create pairs for each export country
+            preferred_partners = self.PREFERRED_TRADING_PARTNERS.get(self.importing_country_code, [])
+            preferred_agreements = self.PREFERRED_AGREEMENTS.get(self.importing_country_code, {})
+
+            # First pass: create MFN pairs for all exporters (except self)
             for _, export_country in countries_df.iterrows():
                 export_country_id = export_country['country_id']
                 export_iso3 = export_country['iso3']
-                
-                # Skip self-agreements
+
                 if export_country_id == import_country_id:
                     continue
-                
-                # For now, assign all countries to MFN (Most Favored Nation)
-                # This is a simplified approach - in reality, we would need to map
-                # each country to its specific agreement type based on trade data
-                agreement_type = 'MFN'
-                
+
+                agreement_type = preferred_agreements.get(export_iso3, 'MFN')
+
                 if agreement_type in agreement_type_map:
+                    country_agreement_pairs.append({
+                        'country_agreement_id': pair_id,
+                        'agreement_type_id': agreement_type_map[agreement_type],
+                        'import_country_id': import_country_id,
+                        'export_country_id': export_country_id,
+                        'agreement_type': agreement_type
+                    })
+                    pair_id += 1
+
+            # Second pass for preferred partners: add additional agreements if defined in mapping
+            for preferred_iso in preferred_partners:
+                export_row = countries_df[countries_df['iso3'] == preferred_iso]
+                if export_row.empty:
+                    continue
+                export_country_id = int(export_row.iloc[0]['country_id'])
+
+                if export_country_id == import_country_id:
+                    continue
+
+                agreement_type = preferred_agreements.get(preferred_iso)
+                if agreement_type and agreement_type in agreement_type_map:
                     country_agreement_pairs.append({
                         'country_agreement_id': pair_id,
                         'agreement_type_id': agreement_type_map[agreement_type],

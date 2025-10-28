@@ -29,6 +29,7 @@ sys.path.append(str(etl_dir))
 # Import ETL components
 from generate.dataloader import DataLoader
 from load.database_seeder import DatabaseSeeder
+from config.importer_config import PRESEED_IMPORTERS, PRESEED_IMPORTER_ID_MAP
 
 # Set up logging
 logging.basicConfig(
@@ -40,6 +41,8 @@ logger = logging.getLogger(__name__)
 
 class CompleteETLPipeline:
     """Complete ETL pipeline wrapper that handles data loading, DataFrame conversion, and database seeding."""
+    DEFAULT_PRESEED_IMPORTERS = PRESEED_IMPORTERS
+    DEFAULT_PRESEED_IMPORTER_ID_MAP = PRESEED_IMPORTER_ID_MAP
     
     def __init__(self, base_data_path: str = "data/processed/tariff_data_USA_2025_2025.csv"):
         """
@@ -219,8 +222,8 @@ Examples:
     
     parser.add_argument(
         '--countries',
-        required=True,
-        help='Comma-separated list of ISO3 country codes (e.g., USA,CHN,FRA)'
+        required=False,
+        help='Comma-separated list of ISO3 country codes (e.g., USA,CHN,FRA). Defaults to preseed importers.'
     )
     
     parser.add_argument(
@@ -256,8 +259,12 @@ Examples:
     
     args = parser.parse_args()
     
-    # Parse countries
-    country_codes = [code.strip().upper() for code in args.countries.split(',')]
+    # Parse countries: use provided list or fall back to configured preseed importers
+    if args.countries:
+        country_codes = [code.strip().upper() for code in args.countries.split(',')]
+    else:
+        logger.info("No countries specified; using configured preseed importers")
+        country_codes = PRESEED_IMPORTERS
     
     # Initialize and run pipeline
     pipeline = CompleteETLPipeline(base_data_path=args.base_data_path)

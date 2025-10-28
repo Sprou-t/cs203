@@ -24,6 +24,7 @@ src_dir = current_dir.parent / 'src'
 sys.path.append(str(src_dir))
 
 from load.database_seeder import DatabaseSeeder
+from config.importer_config import PRESEED_IMPORTERS
 
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(name)s:%(message)s')
@@ -34,13 +35,16 @@ def main():
     # Parse command line arguments
     parser = argparse.ArgumentParser(description='Seed database with ETL-generated data')
     parser.add_argument('--countries', 
-                       default='USA,CHN,FRA,GBR', 
-                       help='Comma-separated list of country codes (default: USA,CHN,FRA,GBR)')
+                       help='Comma-separated list of country codes. Defaults to preseed importers.')
     
     args = parser.parse_args()
     
-    # Parse countries
-    country_codes = [x.strip().upper() for x in args.countries.split(',')]
+    # Parse countries: use provided list or fall back to configuration
+    if args.countries:
+        country_codes = [x.strip().upper() for x in args.countries.split(',')]
+    else:
+        logger.info("No countries specified; using configured preseed importers")
+        country_codes = PRESEED_IMPORTERS
     
     # Load environment variables
     load_dotenv()
@@ -51,7 +55,7 @@ def main():
         'port': int(os.getenv('POSTGRES_PORT', 5432)),
         'database': os.getenv('POSTGRES_DB', 'cs203db_dev'),
         'user': os.getenv('POSTGRES_USER', 'postgres'),
-        'password': os.getenv('POSTGRES_PASSWORD', '')
+        'password': os.getenv('POSTGRES_PASSWORD', '.kK3047c')
     }
     
     logger.info("Starting database seeding...")
@@ -65,14 +69,14 @@ def main():
         # Connect to database
         seeder.connect()  # This method doesn't return a boolean, it raises exception on failure
         logger.info("✅ Database connection successful!")
-        
-        # Convert country codes to lowercase for file names
-        countries = [code.lower() for code in country_codes]
-        
+
+        # Normalize country codes and remove duplicates
+        countries = sorted({code.lower() for code in country_codes})
+
         # Load all data
         if seeder.load_all_data(countries):
             logger.info("✅ Database seeding completed successfully!")
-            logger.info(f"Seeded data for countries: {', '.join(country_codes)}")
+            logger.info(f"Seeded data for countries: {', '.join(code.upper() for code in countries)}")
         else:
             logger.error("❌ Database seeding failed")
             return False

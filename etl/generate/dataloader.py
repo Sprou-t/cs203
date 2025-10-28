@@ -9,15 +9,28 @@ while preserving the rate_type_code and HTS structure.
 import pandas as pd
 import numpy as np
 import os
+import sys
+from pathlib import Path
+import hashlib
 from typing import List, Dict, Optional, Tuple
 from datetime import datetime
 import logging
+
+# Ensure src directory is importable for shared configs
+current_dir = Path(__file__).parent
+src_dir = current_dir.parent / 'src'
+if str(src_dir) not in sys.path:
+    sys.path.append(str(src_dir))
+
+from config.importer_config import PRESEED_IMPORTERS, PRESEED_IMPORTER_ID_MAP
 
 logger = logging.getLogger(__name__)
 
 
 class DataLoader:
     """Loads tariff data for multiple countries and years."""
+
+    VARIATION_MAX = 0.7  # +/- 70%
     
     def __init__(self, base_data_path: str = "data/raw/tariff_database_2025.txt"):
         """
@@ -31,7 +44,7 @@ class DataLoader:
         self.countries = []
         self.years = list(range(2000, 2026))  # 2000-2025
         
-        # Rate patterns based on real-world observations
+        # Rate patterns used when no baseline exists
         self.rate_patterns = {
             'ad_valorem': {
                 'min': 0.0,
@@ -49,6 +62,37 @@ class DataLoader:
                 'common_range': (0.0, 0.05)   # 0-5% most common
             }
         }
+    
+    @staticmethod
+    def _hash_to_unit_interval(key: str) -> float:
+        """Convert a string key to a deterministic float in [0, 1]."""
+        digest = hashlib.sha256(key.encode('utf-8')).digest()
+        raw = int.from_bytes(digest[:8], 'big')
+        return raw / float(2**64 - 1)
+
+    def _deterministic_variation(self, country: str, hts_code: str, component: str) -> float:
+        """Return deterministic variation in range [-VARIATION_MAX, VARIATION_MAX]."""
+        value = self._hash_to_unit_interval(f"{country}|{hts_code}|{component}")
+        return -self.VARIATION_MAX + value * (2 * self.VARIATION_MAX)
+
+    def _scale_fallback_rate(self, component: str, country: str, hts_code: str) -> float:
+        """Generate a fallback rate when no baseline exists."""
+        pattern = self.rate_patterns[component]
+        value = self._hash_to_unit_interval(f"{country}|{hts_code}|{component}|fallback")
+        min_val, max_val = pattern['common_range']
+        generated = min_val + value * (max_val - min_val)
+        return np.clip(generated, pattern['min'], pattern['max'])
+
+    def _select_rate_type(self, country: str, hts_code: str, rate_weights: Dict[str, float]) -> str:
+        """Deterministically choose a rate type based on configured weights."""
+        value = self._hash_to_unit_interval(f"{country}|{hts_code}|rate_type")
+        cumulative = 0.0
+        for rate_type, weight in rate_weights.items():
+            cumulative += weight
+            if value <= cumulative:
+                return rate_type
+        # Fallback to the last option if cumulative precision issues occur
+        return list(rate_weights.keys())[-1]
     
     def load_base_data(self) -> pd.DataFrame:
         """Load the base tariff data."""
@@ -83,7 +127,7 @@ class DataLoader:
         self.countries = countries
         logger.info(f"Set countries: {countries}")
     
-    def set_years(self, start_year: int = 2000, end_year: int = 2025):
+    def set_years(self, start_year: int = 2000, end_year: int = 2025) -> None:
         """
         Set the range of years to load data for.
         
@@ -94,108 +138,89 @@ class DataLoader:
         self.years = list(range(start_year, end_year + 1))
         logger.info(f"Set years: {self.years}")
     
-    def generate_rate_values(self, rate_type_code: str, num_values: int, usa_rates: pd.Series = None) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def generate_rate_values(
+        self,
+        rate_type_code: str,
+        import_country_code: str,
+        hts_code: str,
+        usa_rates: Optional[pd.Series] = None
+    ) -> Tuple[float, float, float]:
         """
-        Generate realistic rate values based on rate type code and US baseline rates.
+        Generate deterministic rate values based on rate type and baseline.
         
         Args:
             rate_type_code (str): The rate type code (0, 4, 7, K, etc.)
-            num_values (int): Number of values to generate
+            import_country_code (str): ISO3 importer code
+            hts_code (str): HTS code identifier
             usa_rates (pd.Series): US baseline rates for this HTS code
             
         Returns:
-            Tuple[np.ndarray, np.ndarray, np.ndarray]: (ad_val_rates, specific_rates, other_rates)
+            Tuple[float, float, float]: (ad_val_rate, specific_rate, other_rate)
         """
-        # Initialize arrays
-        ad_val_rates = np.zeros(num_values)
-        specific_rates = np.zeros(num_values)
-        other_rates = np.zeros(num_values)
-        
-        # Special case: rate_type_code = 0 means duty-free (all rates must be 0)
         if rate_type_code == '0':
-            return ad_val_rates, specific_rates, other_rates
-        
-        # Generate rates based on rate type and US baseline
+            return 0.0, 0.0, 0.0
+
+        ad_val_rate = 0.0
+        specific_rate = 0.0
+        other_rate = 0.0
+
         if usa_rates is not None:
-            # Use US rates as baseline with ±70% variation
             usa_ad_val = usa_rates.get('mfn_ad_val_rate', 0.0) if pd.notna(usa_rates.get('mfn_ad_val_rate')) else 0.0
             usa_specific = usa_rates.get('mfn_specific_rate', 0.0) if pd.notna(usa_rates.get('mfn_specific_rate')) else 0.0
             usa_other = usa_rates.get('mfn_other_rate', 0.0) if pd.notna(usa_rates.get('mfn_other_rate')) else 0.0
             
-            # Generate rates with ±70% variation from US rates, bounded between 0% and 100%
             if usa_ad_val > 0:
-                variation = np.random.uniform(-0.7, 0.7, num_values)
-                ad_val_rates = np.clip(usa_ad_val * (1 + variation), 0.0, 1.0)
+                variation = self._deterministic_variation(import_country_code, hts_code, 'ad_val_rate')
+                ad_val_rate = np.clip(usa_ad_val * (1 + variation), 0.0, 1.0)
             
             if usa_specific > 0:
-                variation = np.random.uniform(-0.7, 0.7, num_values)
-                specific_rates = np.clip(usa_specific * (1 + variation), 0.0, 1.0)
+                variation = self._deterministic_variation(import_country_code, hts_code, 'specific_rate')
+                specific_rate = np.clip(usa_specific * (1 + variation), 0.0, 1.0)
             
             if usa_other > 0:
-                variation = np.random.uniform(-0.7, 0.7, num_values)
-                other_rates = np.clip(usa_other * (1 + variation), 0.0, 1.0)
+                variation = self._deterministic_variation(import_country_code, hts_code, 'other_rate')
+                other_rate = np.clip(usa_other * (1 + variation), 0.0, 1.0)
         else:
-            # Fallback to original random generation if no US rates available
-            if rate_type_code in ['7']:  # Ad valorem only
-                ad_val_rates = np.random.uniform(0.01, 0.5, num_values)
-                
-            elif rate_type_code == 'K':  # Specific rate only
-                specific_rates = np.random.uniform(0.01, 0.3, num_values)
-                
-            elif rate_type_code == '4':  # Compound (both ad valorem and specific)
-                ad_val_rates = np.random.uniform(0.01, 0.3, num_values)
-                specific_rates = np.random.uniform(0.01, 0.2, num_values)
-            
-            # Other rates (always can be present)
-            other_rates = np.random.uniform(0.01, 0.1, num_values)
-        
-        # Truncate all rates to 4 decimal places
-        ad_val_rates = np.round(ad_val_rates, 4)
-        specific_rates = np.round(specific_rates, 4)
-        other_rates = np.round(other_rates, 4)
-        
-        return ad_val_rates, specific_rates, other_rates
-    
-    def generate_rate_type_codes(self, num_values: int, country: str) -> List[str]:
+            # Fallback: generate deterministic synthetic rates within realistic ranges
+            ad_val_rate = self._scale_fallback_rate('ad_valorem', import_country_code, hts_code)
+            specific_rate = self._scale_fallback_rate('specific', import_country_code, hts_code)
+            other_rate = self._scale_fallback_rate('other', import_country_code, hts_code)
+
+        return (round(ad_val_rate, 4), round(specific_rate, 4), round(other_rate, 4))
+
+    def generate_rate_type_codes(self, country: str, hts_codes: pd.Series) -> List[str]:
         """
-        Generate realistic rate type codes for a country.
+        Generate deterministic rate type codes for a country/HTS combination.
         
         Args:
-            num_values (int): Number of rate type codes to generate
             country (str): Country code
+            hts_codes (pd.Series): Series of HTS codes corresponding to rows
             
         Returns:
             List[str]: List of rate type codes
         """
-        # Define realistic rate type distributions by country type
         if country == 'USA':
-            # USA: More diverse rate types
+            return hts_codes.apply(lambda _: '7').tolist()  # MFN baseline already present
+
+        if country in ['CHN', 'DEU', 'JPN', 'GBR', 'FRA', 'ITA', 'USA']:
             rate_weights = {
-                '0': 0.15,  # 15% duty-free
-                '7': 0.60,  # 60% ad valorem
-                '4': 0.20,  # 20% compound
-                'K': 0.05   # 5% specific
+                '0': 0.10,
+                '7': 0.70,
+                '4': 0.15,
+                'K': 0.05
             }
-        elif country in ['CHN', 'DEU', 'JPN', 'GBR', 'FRA', 'ITA']:  # Major economies
+        else:
             rate_weights = {
-                '0': 0.10,  # 10% duty-free
-                '7': 0.70,  # 70% ad valorem
-                '4': 0.15,  # 15% compound
-                'K': 0.05   # 5% specific
+                '0': 0.20,
+                '7': 0.65,
+                '4': 0.10,
+                'K': 0.05
             }
-        else:  # Other countries
-            rate_weights = {
-                '0': 0.20,  # 20% duty-free
-                '7': 0.65,  # 65% ad valorem
-                '4': 0.10,  # 10% compound
-                'K': 0.05   # 5% specific
-            }
-        
-        # Generate rate type codes based on weights
-        rate_types = list(rate_weights.keys())
-        weights = list(rate_weights.values())
-        
-        return np.random.choice(rate_types, size=num_values, p=weights).tolist()
+
+        rate_types = []
+        for hts_code in hts_codes.astype(str):
+            rate_types.append(self._select_rate_type(country, hts_code, rate_weights))
+        return rate_types
     
     def generate_synthetic_data(self, output_dir: str = "data/generated") -> Dict[str, str]:
         """
@@ -225,6 +250,7 @@ class DataLoader:
             logger.info(f"Loading data for {country}...")
             
             country_data = []
+            importer_id = PRESEED_IMPORTER_ID_MAP.get(country, PRESEED_IMPORTER_ID_MAP.get('USA', 237))
             
             for year in self.years:
                 logger.info(f"  Processing year {year} for {country}")
@@ -235,39 +261,32 @@ class DataLoader:
                 # Add country and year columns
                 country_year_data['import_country'] = country
                 country_year_data['year'] = year
-                
-                # Add import_country_id (using correct database mappings)
-                country_to_id = {
-                    'USA': 237, 'CHN': 46, 'DEU': 84, 'JPN': 113, 'GBR': 235,
-                    'FRA': 77, 'ITA': 111, 'CAN': 41, 'MEX': 142, 'KOR': 119
-                }
-                country_year_data['import_country_id'] = country_to_id.get(country, 237)
-                
-                # Generate synthetic rates for each row
-                num_rows = len(country_year_data)
-                
-                # Generate rate type codes (not just preserve US values)
-                rate_type_codes = self.generate_rate_type_codes(len(country_year_data), country)
-                
-                # Generate rates for each row using US rates as baseline
+                country_year_data['import_country_id'] = importer_id
+
+                # Skip mutation for USA to preserve baseline data
+                if country != 'USA':
+                    hts_values = country_year_data['hts8'].astype(str)
+                    rate_type_codes = self.generate_rate_type_codes(country, hts_values)
+
+                    rate_type_col_idx = country_year_data.columns.get_loc('mfn_rate_type_code')
+                    ad_val_col_idx = country_year_data.columns.get_loc('mfn_ad_val_rate')
+                    specific_col_idx = country_year_data.columns.get_loc('mfn_specific_rate')
+                    other_col_idx = country_year_data.columns.get_loc('mfn_other_rate')
+
                 for i, rate_type in enumerate(rate_type_codes):
-                    # Get US rates for this HTS code as baseline
-                    usa_rates = None
-                    if country != 'USA':  # Don't use US rates for USA itself
-                        usa_row = country_year_data.iloc[i]  # This row contains the original US rates
-                        usa_rates = pd.Series({
-                            'mfn_ad_val_rate': usa_row.get('mfn_ad_val_rate', 0.0),
-                            'mfn_specific_rate': usa_row.get('mfn_specific_rate', 0.0),
-                            'mfn_other_rate': usa_row.get('mfn_other_rate', 0.0)
-                        })
-                    
-                    ad_val, specific, other = self.generate_rate_values(rate_type, 1, usa_rates)
-                    
-                    # Update the rate type code and rate columns
-                    country_year_data.iloc[i, country_year_data.columns.get_loc('mfn_rate_type_code')] = rate_type
-                    country_year_data.iloc[i, country_year_data.columns.get_loc('mfn_ad_val_rate')] = ad_val[0]
-                    country_year_data.iloc[i, country_year_data.columns.get_loc('mfn_specific_rate')] = specific[0]
-                    country_year_data.iloc[i, country_year_data.columns.get_loc('mfn_other_rate')] = other[0]
+                        hts_code = hts_values.iloc[i]
+                        usa_rates = self.base_data.iloc[i]
+                        ad_val, specific, other = self.generate_rate_values(
+                            rate_type,
+                            country,
+                            hts_code,
+                            usa_rates=usa_rates if country != 'USA' else None
+                        )
+
+                        country_year_data.iat[i, rate_type_col_idx] = rate_type
+                        country_year_data.iat[i, ad_val_col_idx] = ad_val
+                        country_year_data.iat[i, specific_col_idx] = specific
+                        country_year_data.iat[i, other_col_idx] = other
                 
                 country_data.append(country_year_data)
             
@@ -289,28 +308,6 @@ class DataLoader:
         
         logger.info(f"Loaded data for {len(self.countries)} countries")
         return generated_files
-    
-    def generate_country_specific_data(self, country: str, years: List[int], 
-                                     output_path: str = None) -> pd.DataFrame:
-        """
-        Load tariff data for a specific country and years.
-        
-        Args:
-            country (str): ISO3 country code
-            years (List[int]): List of years
-            output_path (str): Path to save the data
-            
-        Returns:
-            pd.DataFrame: Generated synthetic data
-        """
-        if output_path is None:
-            output_path = f"data/processed/tariff_data_{country}_{min(years)}_{max(years)}.csv"
-        
-        # Set single country and specific years
-        self.set_countries([country])
-        self.set_years(min(years), max(years))
-        
-        return self.generate_synthetic_data(output_path)
 
 
 def generate_synthetic_tariff_data(countries: List[str], 

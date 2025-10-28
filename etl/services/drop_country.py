@@ -268,7 +268,7 @@ def main():
         'port': int(os.getenv('POSTGRES_PORT', 5432)),
         'database': os.getenv('POSTGRES_DB', 'cs203db_dev'),
         'user': os.getenv('POSTGRES_USER', 'postgres'),
-        'password': os.getenv('POSTGRES_PASSWORD', '')
+        'password': os.getenv('POSTGRES_PASSWORD', '.kK3047c')
     }
     
     logger.info("🗑️  Country Dropper")
