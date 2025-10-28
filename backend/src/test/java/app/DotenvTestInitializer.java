@@ -10,8 +10,15 @@ public class DotenvTestInitializer implements ApplicationContextInitializer<Conf
     public void initialize(ConfigurableApplicationContext applicationContext) {
         // Load .env file before Spring context starts
         Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
-        dotenv.entries().forEach(entry -> 
-            System.setProperty(entry.getKey(), entry.getValue())
-        );
+        dotenv.entries().forEach(entry -> {
+            var key = entry.getKey();
+            var value = entry.getValue();
+            System.setProperty(key, value);
+
+            // Bridge env-style uppercase variable to Spring placeholder naming
+            if ("PERPLEXITY_API_KEY".equalsIgnoreCase(key)) {
+                System.setProperty("perplexity.api.key", value);
+            }
+        });
     }
 }
