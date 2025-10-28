@@ -551,6 +551,7 @@ const extractErrorMessage = (error: unknown): string => {
 	return "Unexpected error occurred while calculating scenarios.";
 };
 
+
 const getScenarioRouteLabel = (
 	exportCountry: string,
 	importCountry?: string,
@@ -566,7 +567,7 @@ const getScenarioRouteLabel = (
 export default function IntegratedCalculatorPage() {
 	const { isLoaded } = useUser();
 	const { resolvedTheme } = useTheme();
-	const [mounted, setMounted] = useState(false);
+	const isDark = resolvedTheme === "dark";
 	const [currentStep, setCurrentStep] = useState(1);
 	const [dynamicFormData, setDynamicFormData] =
 		useState<DynamicFormData | null>(null);
@@ -591,13 +592,16 @@ export default function IntegratedCalculatorPage() {
 	const authorizedApi = useAuthorizedApi();
 
 	useEffect(() => {
-		setMounted(true);
 		if (typeof window === "undefined") return;
+
 		try {
-			const stored = sessionStorage.getItem(COST_BREAKDOWN_SESSION_KEY);
+			const stored = window.sessionStorage.getItem(
+				COST_BREAKDOWN_SESSION_KEY,
+			);
 			if (stored) {
 				const parsed = JSON.parse(stored);
 				if (parsed && typeof parsed === "object") {
+					setDynamicFormData(parsed.dynamicFormData ?? null);
 					setScenarioExpandedMap(parsed);
 				}
 			}
@@ -617,8 +621,6 @@ export default function IntegratedCalculatorPage() {
 			// Ignore storage errors
 		}
 	}, [scenarioExpandedMap]);
-
-	const isDark = mounted ? resolvedTheme === "dark" : true;
 
 	const scenarioPresentations: ScenarioPresentation[] = useMemo(() => {
 		return scenarios.map((scenario) => {

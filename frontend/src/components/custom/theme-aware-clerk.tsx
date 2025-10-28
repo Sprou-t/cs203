@@ -3,7 +3,6 @@
 import { SignIn, SignUp, UserButton } from '@clerk/nextjs'
 import { dark } from '@clerk/themes'
 import { useTheme } from 'next-themes'
-import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 interface ThemeAwareAuthProps {
@@ -12,14 +11,7 @@ interface ThemeAwareAuthProps {
 
 export function ThemeAwareAuth({ type }: ThemeAwareAuthProps) {
   const { resolvedTheme } = useTheme()
-  const router = useRouter()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const isDark = mounted ? resolvedTheme === 'dark' : true
+  const isDark = resolvedTheme === 'dark'
 
   const appearance = {
     baseTheme: isDark ? dark : undefined,
@@ -75,16 +67,6 @@ export function ThemeAwareAuth({ type }: ThemeAwareAuthProps) {
 
 export function ThemeAwareUserButton() {
   const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  if (!mounted) {
-    return <div className="w-8 h-8 rounded-full bg-gray-600" />
-  }
-
   const isDark = resolvedTheme === 'dark'
 
   return (

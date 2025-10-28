@@ -25,3 +25,7 @@ PRESEED_IMPORTER_ID_MAP = {
     "JPN": 113,
     "IND": 104,
 }
+
+PRESEED_IMPORTER_CODE_MAP = {
+    code: code for code in PRESEED_IMPORTERS
+}

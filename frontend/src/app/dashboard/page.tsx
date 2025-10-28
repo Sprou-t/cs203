@@ -2,7 +2,7 @@
 
 import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import {
 	TrendingUp,
 	Calculator,
@@ -17,13 +17,7 @@ import {
 export default function Dashboard() {
 	const { user, isLoaded } = useUser();
 	const { resolvedTheme } = useTheme();
-	const [mounted, setMounted] = useState(false);
-
-	useEffect(() => {
-		setMounted(true);
-	}, []);
-
-	const isDark = mounted ? resolvedTheme === "dark" : true;
+	const isDark = useMemo(() => resolvedTheme === "dark", [resolvedTheme]);
 
 	if (!isLoaded) {
 		return (

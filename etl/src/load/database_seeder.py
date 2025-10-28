@@ -233,6 +233,9 @@ class DatabaseSeeder:
                 return False
             
             hts_codes_df = pd.read_csv(hts_codes_file)
+            if 'import_country_id' not in hts_codes_df.columns:
+                logger.error("HTS codes dataframe missing 'import_country_id' column. Ensure ETL generates importer-specific data.")
+                return False
             logger.info(f"Loading {len(hts_codes_df)} HTS codes for {country_code.upper()}")
             
             # Connect to database
@@ -253,63 +256,60 @@ class DatabaseSeeder:
                 # Remove duplicates from HTS codes data (check both hts_code_id and hts8)
                 original_count = len(hts_codes_df)
                 hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts_code_id'], keep='first')
-                hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts8'], keep='first')
+                hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts8', 'import_country_id'], keep='first')
                 if len(hts_codes_df) < original_count:
                     logger.info(f"Removed {original_count - len(hts_codes_df)} duplicate HTS codes")
                 
                 # Check for any remaining duplicates in hts8 column
-                duplicate_hts8 = hts_codes_df['hts8'].duplicated().sum()
+                duplicate_hts8 = hts_codes_df.duplicated(subset=['hts8', 'import_country_id']).sum()
                 if duplicate_hts8 > 0:
-                    logger.warning(f"Found {duplicate_hts8} duplicate hts8 values, removing them")
-                    hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts8'], keep='first')
+                    logger.warning(f"Found {duplicate_hts8} duplicate (hts8, importer) combinations, removing them")
+                    hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts8', 'import_country_id'], keep='first')
                 
-                # Insert HTS codes using PostgreSQL COPY command (FASTEST METHOD)
-                logger.info(f"Using PostgreSQL COPY command for {len(hts_codes_df)} HTS codes")
-                
-                with tqdm(total=1, desc=f"COPY HTS codes for {country_code.upper()}", 
-                         unit="operation", ncols=80) as pbar:
-                    
-                    # Prepare data for COPY command
-                    copy_data = []
-                    for _, row in hts_codes_df.iterrows():
-                        # Format: hts_code_id, hts_code, brief_description, country_code, hts8, import_country_id, 
-                        #         quantity_1_code, quantity_2_code, created_at, updated_at, created_by, updated_by, 
-                        #         effective_from, effective_to
-                        copy_data.append([
-                            str(row['hts_code_id']),
-                            str(row['hts8']),
-                            str(row['brief_description']).replace('\n', ' ').replace('\r', ' '),
-                            country_code.upper(),
-                            str(row['hts8']),
-                            str(row['import_country_id']),
-                            str(row['quantity_1_code']) if pd.notna(row['quantity_1_code']) else '',
-                            str(row['quantity_2_code']) if pd.notna(row['quantity_2_code']) else '',
-                            'NOW()',
-                            'NOW()',
-                            'ETL_PIPELINE',
-                            'ETL_PIPELINE',
-                            'NOW()',
-                            'NULL'
-                        ])
-                    
-                    # Create CSV-like string for COPY command
-                    csv_buffer = io.StringIO()
-                    for row in copy_data:
-                        csv_buffer.write('\t'.join(row) + '\n')
-                    csv_buffer.seek(0)
-                    
-                    # Use PostgreSQL COPY command (FASTEST)
-                    cursor.copy_from(
-                        csv_buffer,
-                        'hts_codes',
-                        columns=['hts_code_id', 'hts_code', 'brief_description', 'country_code', 'hts8', 
-                               'import_country_id', 'quantity_1_code', 'quantity_2_code', 'created_at', 
-                               'updated_at', 'created_by', 'updated_by', 'effective_from', 'effective_to'],
-                        null='NULL'
-                    )
-                    
-                    pbar.update(1)
-                    pbar.set_postfix({'records': f"{len(hts_codes_df)}"})
+                importer_ids = (hts_codes_df['import_country_id']
+                                  .dropna()
+                                  .astype(int)
+                                  .unique())
+
+                logger.info(f"Using PostgreSQL COPY command for {len(hts_codes_df)} HTS codes across importers {importer_ids}")
+
+                with tqdm(total=len(importer_ids), desc="COPY HTS codes", 
+                         unit="importer", ncols=80) as pbar:
+                    for importer_id in importer_ids:
+                        importer_rows = hts_codes_df[hts_codes_df['import_country_id'] == importer_id]
+                        if importer_rows.empty:
+                            continue
+
+                        csv_buffer = io.StringIO()
+                        for _, row in importer_rows.iterrows():
+                            csv_buffer.write('\t'.join([
+                                str(row['hts_code_id']),
+                                str(row['hts8']),
+                                str(row['brief_description']).replace('\n', ' ').replace('\r', ' '),
+                                str(row.get('country_code', country_code.upper())).upper(),
+                                str(row['hts8']),
+                                str(int(importer_id)),
+                                str(row['quantity_1_code']) if pd.notna(row['quantity_1_code']) else '',
+                                str(row['quantity_2_code']) if pd.notna(row['quantity_2_code']) else '',
+                                'NOW()',
+                                'NOW()',
+                                'ETL_PIPELINE',
+                                'ETL_PIPELINE',
+                                'NOW()',
+                                'NULL'
+                            ]) + '\n')
+                        csv_buffer.seek(0)
+
+                        cursor.copy_from(
+                            csv_buffer,
+                            'hts_codes',
+                            columns=['hts_code_id', 'hts_code', 'brief_description', 'country_code', 'hts8', 
+                                   'import_country_id', 'quantity_1_code', 'quantity_2_code', 'created_at', 
+                                   'updated_at', 'created_by', 'updated_by', 'effective_from', 'effective_to'],
+                            null='NULL'
+                        )
+                        pbar.update(1)
+                        pbar.set_postfix({'importer_id': importer_id, 'records': len(importer_rows)})
                 
                 self.db_manager.get_connection().commit()
                 cursor.close()
@@ -444,7 +444,7 @@ class DatabaseSeeder:
             logger.info(f"Cleared existing tariff measures for country {import_country_id}")
             
             # Type adapters are now registered globally, so numpy types should work fine
-            
+
             # Insert tariff measures using PostgreSQL COPY command (FASTEST METHOD)
             logger.info(f"Using PostgreSQL COPY command for {len(tariff_measures_df)} tariff measures")
             
@@ -496,9 +496,9 @@ class DatabaseSeeder:
                     # Create unique measure_id by offsetting with max existing ID
                     unique_measure_id = max_existing_id + idx + 1
                     
-                    # Format: measure_id, hts_code_id, agreement_type_id, import_country_id, year, 
-                    #         rate_type_code, ad_val_rate, specific_rate, other_rate, created_at, 
-                    #         updated_at, created_by, updated_by, effective_from, effective_to
+            # Format: measure_id, hts_code_id, agreement_type_id, import_country_id, year, 
+            #         rate_type_code, ad_val_rate, specific_rate, other_rate, status, created_at, 
+            #         updated_at, created_by, updated_by, effective_from, effective_to
                     copy_data.append([
                         str(unique_measure_id),
                         str(int(row['hts_code_id'])),
@@ -509,6 +509,7 @@ class DatabaseSeeder:
                         str(float(row['ad_val_rate'])) if pd.notna(row['ad_val_rate']) else '0',
                         str(float(row['specific_rate'])) if pd.notna(row['specific_rate']) else '0',
                         str(float(row['other_rate'])) if pd.notna(row['other_rate']) else '0',
+                'active',
                         'NOW()',
                         'NOW()',
                         'ETL_PIPELINE',
@@ -527,9 +528,9 @@ class DatabaseSeeder:
                 cursor.copy_from(
                     csv_buffer,
                     'tariff_measures',
-                    columns=['measure_id', 'hts_code_id', 'agreement_id', 'import_country_id', 'year',
-                           'rate_type_code', 'ad_val_rate', 'specific_rate', 'other_rate', 
-                           'created_at', 'updated_at', 'created_by', 'updated_by', 'effective_from', 'effective_to'],
+                columns=['measure_id', 'hts_code_id', 'agreement_id', 'import_country_id', 'year',
+                       'rate_type_code', 'ad_val_rate', 'specific_rate', 'other_rate', 'status',
+                       'created_at', 'updated_at', 'created_by', 'updated_by', 'effective_from', 'effective_to'],
                     null='NULL'
                 )
                 
