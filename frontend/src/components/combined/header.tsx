@@ -6,20 +6,13 @@ import { ThemeToggle } from '@/components/custom/theme-toggle'
 import { ThemeAwareUserButton } from '@/components/custom/theme-aware-clerk'
 import { useTheme } from 'next-themes'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
 import { LineShadowText } from "@/components/ui/line-shadow-text"
 
 export function Header() {
     const { isSignedIn, isLoaded } = useUser()
     const { resolvedTheme } = useTheme()
     const pathname = usePathname()
-    const [mounted, setMounted] = useState(false)
-
-    useEffect(() => {
-        setMounted(true)
-    }, [])
-
-    const isDark = mounted ? resolvedTheme === 'dark' : true
+    const isDark = resolvedTheme === 'dark'
 
     const isActiveLink = (path: string) => pathname === path
 
@@ -85,7 +78,7 @@ export function Header() {
 
                 <div className="flex items-center space-x-4">
                     <ThemeToggle />
-                    {mounted && isLoaded ? (
+                    {isLoaded ? (
                         isSignedIn ? (
                             <ThemeAwareUserButton />
                         ) : (

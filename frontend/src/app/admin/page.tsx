@@ -2,21 +2,15 @@
 
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
+import { useState, useEffect } from "react";
 import { Database, Globe, FileText, Key } from "lucide-react";
 
 export default function AdminDashboard() {
 	const { resolvedTheme } = useTheme();
 	const { getToken } = useAuth();
-	const [mounted, setMounted] = useState(false);
 	const [copied, setCopied] = useState(false);
-
-	useEffect(() => {
-		setMounted(true);
-	}, []);
-
-	const isDark = mounted ? resolvedTheme === "dark" : true;
+	const isDark = resolvedTheme === "dark";
 
 	const handleGetToken = async () => {
 		try {

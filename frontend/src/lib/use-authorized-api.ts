@@ -46,16 +46,23 @@ function withToken<T>(token: string | null, options?: RequestOptions) {
     return merged;
 }
 
-export function useAuthorizedApi() {
+interface AuthorizedApiOptions {
+    bypassAuth?: boolean;
+}
+
+export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
     const { getToken } = useAuth();
     const { user } = useUser();
 
     const callWithToken = useCallback(
         async <T>(callback: (token: string | null) => Promise<T>) => {
+            if (options.bypassAuth) {
+                return callback(null);
+            }
             const token = await getToken();
             return callback(token);
         },
-        [getToken]
+        [getToken, options.bypassAuth]
     );
 
     const calculateTariff = useCallback(

@@ -31,7 +31,7 @@ export function useHtsDetailsQuery(
     request: HtsDetailsRequest,
     options?: UseQueryOptions<HtsDetailsResponse, Error>,
 ) {
-    const api = useAuthorizedApi();
+    const api = useAuthorizedApi({ bypassAuth: true });
 
     return useQuery<HtsDetailsResponse, Error>({
         queryKey: [
