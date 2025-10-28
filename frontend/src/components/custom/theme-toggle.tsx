@@ -2,23 +2,9 @@
 
 import { Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
-import { useEffect, useState } from "react"
 
 export function ThemeToggle() {
   const { setTheme, resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  // Don't render anything until mounted to avoid hydration mismatch
-  if (!mounted) {
-    return (
-      <div className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-gray-600 bg-gray-800" />
-    )
-  }
-
   const isDark = resolvedTheme === 'dark'
 
   return (
