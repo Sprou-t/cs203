@@ -41,7 +41,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
 
     private final Map<Long, Country> sourceCountryIdToCountry = new HashMap<>();
     private final Map<Long, HtsCode> sourceHtsIdToHts = new HashMap<>();
-    private final Map<Long, AgreementType> sourceAgreementIdToAgreement = new HashMap<>();
+    private final Map<Long, Agreement> sourceAgreementIdToAgreement = new HashMap<>();
 
     @Value("${seed.tariffs.enabled:false}")
     private boolean seedEnabled;
@@ -195,13 +195,30 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                             importCountryId, exportCountryId);
                     continue;
                 }
-                AgreementType saved = agreementTypeRepository.findByAgreementType(agreementName.trim()).orElse(null);
-                if (saved == null) {
-                    saved = findOrCreateAgreementType(agreementName.trim());
+                AgreementType savedType = agreementTypeRepository.findByAgreementType(agreementName.trim()).orElse(null);
+                if (savedType == null) {
+                    savedType = findOrCreateAgreementType(agreementName.trim());
                     inserted++;
                 }
+                Agreement savedAgreement = agreementRepository
+                        .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(
+                                agreementName.trim(),
+                                importCountry.getIso3(),
+                                exportCountry.getIso3())
+                        .orElseGet(() -> {
+                            Agreement agreement = new Agreement();
+                            agreement.setAgreement(agreementName.trim());
+                            agreement.setImportCountry(importCountry);
+                            agreement.setExportCountry(exportCountry);
+                            agreement.setStatus(Agreement.Status.active);
+                            agreement.setEffectiveFrom(java.time.LocalDateTime.now());
+                            agreement.setEffectiveTo(null);
+                            agreement.setCreatedBy("PARQUET_SEEDER");
+                            agreement.setUpdatedBy("PARQUET_SEEDER");
+                            return agreementRepository.save(agreement);
+                        });
                 if (sourceAgreementId != null) {
-                    sourceAgreementIdToAgreement.put(sourceAgreementId, saved);
+                    sourceAgreementIdToAgreement.put(sourceAgreementId, savedAgreement);
                 }
             }
         }
@@ -274,7 +291,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                     continue;
                 }
 
-                AgreementType agreementType = sourceAgreementIdToAgreement.get(sourceAgreementId);
+                Agreement agreement = sourceAgreementIdToAgreement.get(sourceAgreementId);
                 HtsCode htsCode = sourceHtsIdToHts.get(sourceHtsId);
 
                 if (htsCode == null) {
@@ -282,7 +299,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                     skipped++;
                     continue;
                 }
-                if (agreementType == null) {
+                if (agreement == null) {
                     notFoundAgreement++;
                     skipped++;
                     continue;
@@ -290,7 +307,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
 
                 TariffMeasure measure = new TariffMeasure();
                 measure.setHtsCode(htsCode);
-                measure.setAgreementType(agreementType);
+                measure.setAgreement(agreement);
                 measure.setRateTypeCode(rateType != null ? rateType.trim() : "");
                 measure.setAdValRate(adVal);
                 measure.setSpecificRate(specific);

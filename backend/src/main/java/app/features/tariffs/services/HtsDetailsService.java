@@ -1,22 +1,26 @@
 package app.features.tariffs.services;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
 import app.features.tariffs.dto.HtsDetailsRequest;
 import app.features.tariffs.dto.HtsDetailsResponse;
 import app.features.tariffs.entities.HtsCode;
 import app.features.tariffs.entities.TariffMeasure;
 import app.features.tariffs.repositories.HtsCodeRepository;
 import app.features.tariffs.repositories.TariffMeasureRepository;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class HtsDetailsService {
 
     private final HtsCodeRepository htsCodeRepository;
     private final TariffMeasureRepository tariffMeasureRepository;
+
+    private static final String USA_ISO3 = "USA";
 
     public HtsDetailsService(HtsCodeRepository htsCodeRepository, TariffMeasureRepository tariffMeasureRepository) {
         this.htsCodeRepository = htsCodeRepository;
@@ -25,16 +29,24 @@ public class HtsDetailsService {
 
     public HtsDetailsResponse getHtsDetails(HtsDetailsRequest request) {
         // 1. Find HTS code details
+        String importCountry = request.getImportCountryCode();
         Optional<HtsCode> htsCodeOpt = htsCodeRepository.findByHtsCodeAndCountryCode(
-            request.getHtsCode(), 
-            request.getImportCountryCode()
+            request.getHtsCode(),
+            importCountry
         );
+
+        boolean usedFallback = false;
+        if (htsCodeOpt.isEmpty() && !USA_ISO3.equalsIgnoreCase(importCountry)) {
+            htsCodeOpt = htsCodeRepository.findByHtsCodeAndCountryCode(request.getHtsCode(), USA_ISO3);
+            usedFallback = htsCodeOpt.isPresent();
+        }
 
         if (htsCodeOpt.isEmpty()) {
             throw new RuntimeException("HTS code not found: " + request.getHtsCode());
         }
 
         HtsCode htsCode = htsCodeOpt.get();
+        final boolean shouldApplyVariation = DeterministicRateAdjuster.shouldAdjust(importCountry, usedFallback);
 
         // 2. Find all current active tariff measures for this HTS code
         List<TariffMeasure> tariffMeasures = tariffMeasureRepository.findCurrentActiveMeasuresByHtsCodeId(
@@ -44,19 +56,26 @@ public class HtsDetailsService {
         // 3. Convert to rate type info and sort by creation date (latest first)
         List<HtsDetailsResponse.RateTypeInfo> rateTypeInfos = tariffMeasures.stream()
             .sorted((tm1, tm2) -> tm2.getCreatedAt().compareTo(tm1.getCreatedAt())) // Latest first
-            .map(tm -> new HtsDetailsResponse.RateTypeInfo(
-                tm.getId(),
-                tm.getRateTypeCode(),
-                tm.getAgreementType().getAgreementType(),
-                determineNeedsQuantity1(tm.getRateTypeCode(), htsCode.getQuantity1Code()),
-                determineNeedsQuantity2(tm.getRateTypeCode(), htsCode.getQuantity2Code()),
-                determineNeedsCustomsValue(tm.getRateTypeCode()),
-                tm.getAdValRate() != null ? tm.getAdValRate().doubleValue() : null,
-                tm.getSpecificRate() != null ? tm.getSpecificRate().doubleValue() : null,
-                tm.getOtherRate() != null ? tm.getOtherRate().doubleValue() : null,
-                tm.getCreatedAt().toString(),
-                tm.getCreatedBy()
-            ))
+            .map(tm -> {
+                var info = new HtsDetailsResponse.RateTypeInfo(
+                    tm.getId(),
+                    tm.getRateTypeCode(),
+                    tm.getAgreement() != null ? tm.getAgreement().getAgreement() : null,
+                    determineNeedsQuantity1(tm.getRateTypeCode(), htsCode.getQuantity1Code()),
+                    determineNeedsQuantity2(tm.getRateTypeCode(), htsCode.getQuantity2Code()),
+                    determineNeedsCustomsValue(tm.getRateTypeCode()),
+                    toDouble(tm.getAdValRate()),
+                    toDouble(tm.getSpecificRate()),
+                    toDouble(tm.getOtherRate()),
+                    tm.getCreatedAt().toString(),
+                    tm.getCreatedBy()
+                );
+
+                if (shouldApplyVariation) {
+                    return applyDeterministicVariation(info, importCountry, request.getExportCountryCode(), request.getHtsCode());
+                }
+                return info;
+            })
             .collect(Collectors.toList());
 
         return new HtsDetailsResponse(
@@ -93,5 +112,45 @@ public class HtsDetailsService {
         // Rate types 4, 5, 6, 7 need it for duty calculation
         // Rate types 0, 1, 2, 3 need it for MPF calculation
         return true;
+    }
+
+    private HtsDetailsResponse.RateTypeInfo applyDeterministicVariation(HtsDetailsResponse.RateTypeInfo info,
+                                                                        String importIso3,
+                                                                        String exportIso3,
+                                                                        String htsCode) {
+        double multiplier = DeterministicRateAdjuster.computeMultiplier(importIso3, exportIso3, htsCode, info.getRateTypeCode());
+
+        Double adVal = adjust(info.getAdValRate(), multiplier);
+        Double specific = adjust(info.getSpecificRate(), multiplier);
+        Double other = adjust(info.getOtherRate(), multiplier);
+
+        return new HtsDetailsResponse.RateTypeInfo(
+            info.getTariffMeasureId(),
+            info.getRateTypeCode(),
+            info.getAgreementName(),
+            info.isNeedsQuantity1(),
+            info.isNeedsQuantity2(),
+            info.isNeedsCustomsValue(),
+            adVal,
+            specific,
+            other,
+            info.getCreatedAt(),
+            info.getCreatedBy()
+        );
+    }
+
+    private Double toDouble(BigDecimal value) {
+        if (value == null) {
+            return null;
+        }
+        return value.doubleValue();
+    }
+
+    private Double adjust(Double value, double multiplier) {
+        if (value == null) {
+            return null;
+        }
+        BigDecimal result = DeterministicRateAdjuster.apply(BigDecimal.valueOf(value), multiplier);
+        return result.doubleValue();
     }
 }

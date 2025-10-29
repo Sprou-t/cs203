@@ -15,16 +15,16 @@ import java.math.RoundingMode;
 public class TariffCalculatorService {
     private final CountryRepository countryRepository;
     private final HtsCodeRepository htsCodeRepository;
-    private final AgreementTypeRepository agreementTypeRepository;
+    private final AgreementRepository agreementRepository;
     private final TariffMeasureRepository tariffMeasureRepository;
 
     public TariffCalculatorService(CountryRepository countryRepository,
             HtsCodeRepository htsCodeRepository,
-            AgreementTypeRepository agreementTypeRepository,
+            AgreementRepository agreementRepository,
             TariffMeasureRepository tariffMeasureRepository) {
         this.countryRepository = countryRepository;
         this.htsCodeRepository = htsCodeRepository;
-        this.agreementTypeRepository = agreementTypeRepository;
+        this.agreementRepository = agreementRepository;
         this.tariffMeasureRepository = tariffMeasureRepository;
     }
 
@@ -42,19 +42,21 @@ public class TariffCalculatorService {
                 .orElseGet(() -> htsCodeRepository.findByHtsCode(req.getHtsCode()).stream().findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("HTS not found for " + req.getHtsCode()
                                 + " in import country " + importCountry.getIso3())));
-
-        AgreementType agreementType = null;
-        if (req.getAgreementName() != null && !req.getAgreementName().isBlank()) {
-            agreementType = agreementTypeRepository.findByAgreementType(req.getAgreementName()).orElse(null);
-        }
-        if (agreementType == null) {
-            // Default to MFN if no specific agreement type requested
-            agreementType = agreementTypeRepository.findByAgreementType("MFN")
-                    .orElseThrow(() -> new IllegalArgumentException("No MFN agreement type found"));
+        String requestedImportIso = importCountry.getIso3();
+        String effectiveImportIso = hts.getCountryCode();
+        boolean usedFallback = !requestedImportIso.equalsIgnoreCase(effectiveImportIso);
+        if (!usedFallback && requestedImportIso.equalsIgnoreCase(exportCountry.getIso3())) {
+            throw new IllegalArgumentException("Import and export country cannot be the same");
         }
 
         // TODO: Update queries to work with new schema - for now use simplified approach
-        var measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode());
+        var measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode()).stream()
+                .filter(m -> m.getAgreement() != null
+                        && m.getAgreement().getImportCountry() != null
+                        && effectiveImportIso.equalsIgnoreCase(m.getAgreement().getImportCountry().getIso3()))
+                .filter(m -> req.getAgreementName() == null || req.getAgreementName().isBlank()
+                        || req.getAgreementName().trim().equalsIgnoreCase(m.getAgreement().getAgreement()))
+                .toList();
         if (measures.isEmpty()) {
             return new CalculateTariffResponse(
                     hts.getHtsCode(),
@@ -71,7 +73,22 @@ public class TariffCalculatorService {
         TariffMeasure measure = measures.stream()
                 .filter(m -> req.getRateTypeCode() == null || req.getRateTypeCode().equals(m.getRateTypeCode()))
                 .findFirst()
-                .orElse(measures.getFirst());
+                .orElse(measures.get(0));
+
+        Agreement agreement = measure.getAgreement();
+
+        double multiplier = 1.0;
+        if (DeterministicRateAdjuster.shouldAdjust(requestedImportIso, usedFallback)) {
+            multiplier = DeterministicRateAdjuster.computeMultiplier(
+                    requestedImportIso,
+                    exportCountry.getIso3(),
+                    req.getHtsCode(),
+                    measure.getRateTypeCode());
+        }
+
+        BigDecimal adValRate = DeterministicRateAdjuster.apply(measure.getAdValRate(), multiplier);
+        BigDecimal specificRate = DeterministicRateAdjuster.apply(measure.getSpecificRate(), multiplier);
+        BigDecimal otherRate = DeterministicRateAdjuster.apply(measure.getOtherRate(), multiplier);
 
         BigDecimal adValPortion = BigDecimal.ZERO.setScale(2);
         BigDecimal specificPortion = BigDecimal.ZERO.setScale(2);
@@ -89,48 +106,50 @@ public class TariffCalculatorService {
                 break;
             case "1":
                 // Specific * Q1
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
+                specificPortion = multiplyDefaultZero(specificRate, q1);
                 break;
             case "2":
                 // Specific * Q2
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q2);
+                specificPortion = multiplyDefaultZero(specificRate, q2);
                 break;
             case "3":
                 // (Specific * Q1) + (Other * Q2)
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
-                otherPortion = multiplyDefaultZero(measure.getOtherRate(), q2);
+                specificPortion = multiplyDefaultZero(specificRate, q1);
+                otherPortion = multiplyDefaultZero(otherRate, q2);
                 break;
             case "4":
                 // (Specific * Q1) + (Ad Valorem * Value)
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                specificPortion = multiplyDefaultZero(specificRate, q1);
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
                 break;
             case "5":
                 // (Specific * Q2) + (Ad Valorem * Value)
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q2);
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                specificPortion = multiplyDefaultZero(specificRate, q2);
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
                 break;
             case "6":
                 // (Specific * Q1) + (Other * Q2) + (Ad Valorem * Value)
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
-                otherPortion = multiplyDefaultZero(measure.getOtherRate(), q2);
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                specificPortion = multiplyDefaultZero(specificRate, q1);
+                otherPortion = multiplyDefaultZero(otherRate, q2);
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
                 break;
             case "7":
                 // Ad Valorem * Value
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
                 break;
             default:
                 // Fallback to legacy behavior: ad valorem + specific * Q1
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
+                specificPortion = multiplyDefaultZero(specificRate, q1);
                 break;
         }
 
         BigDecimal total = adValPortion.add(specificPortion).add(otherPortion).setScale(2, RoundingMode.HALF_UP);
 
         return new CalculateTariffResponse(
-                hts.getHtsCode(), agreementType.getAgreementType(), measure.getRateTypeCode(),
+                hts.getHtsCode(),
+                agreement.getAgreement(),
+                measure.getRateTypeCode(),
                 req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, total);
     }
 
@@ -140,9 +159,9 @@ public class TariffCalculatorService {
         return base.multiply(rate).setScale(2, RoundingMode.HALF_UP);
     }
 
-    private static BigDecimal multiplyDefaultZero(BigDecimal a, BigDecimal b) {
-        if (a == null || b == null)
+    private static BigDecimal multiplyDefaultZero(BigDecimal rate, BigDecimal quantity) {
+        if (rate == null || quantity == null)
             return BigDecimal.ZERO;
-        return a.multiply(b).setScale(2, RoundingMode.HALF_UP);
+        return rate.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
     }
 }

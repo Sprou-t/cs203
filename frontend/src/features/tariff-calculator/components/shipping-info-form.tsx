@@ -8,7 +8,7 @@ import {
 } from "../schema/calculator-schema";
 import { Globe, Truck, Plane, Ship } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { set } from "zod";
 
 interface ShippingInfoFormProps {
@@ -23,13 +23,13 @@ export function ShippingInfoFormComponent({
   initialData,
 }: ShippingInfoFormProps) {
   const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    setIsClient(true);
   }, []);
 
-  const isDark = mounted ? resolvedTheme === "dark" : true;
+  const isDark = isClient ? resolvedTheme === "dark" : true;
 
   const {
     register,
@@ -41,6 +41,8 @@ export function ShippingInfoFormComponent({
     resolver: zodResolver(shippingInfoSchema),
     defaultValues: initialData || { shippingMethod: "sea" },
   });
+
+  const selectedShippingMethod = useMemo(() => watch("shippingMethod"), [watch]);
 
   const shippingMethods = [
     {
@@ -134,8 +136,6 @@ export function ShippingInfoFormComponent({
   }`;
 
   const errorClasses = "text-red-500 text-xs mt-1";
-
-  const selectedShippingMethod = watch("shippingMethod");
 
   const fillShippingTestData = () => {
     setValue("shippingMethod", "sea");

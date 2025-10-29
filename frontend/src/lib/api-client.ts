@@ -245,13 +245,13 @@ export interface HtsSuggestionRequest {
 }
 
 export interface Country {
-  id: number;
-  iso3: string;
-  name: string;
-  coordinate?: {
-    latitude: number;
-    longitude: number;
-  };
+    id: number;
+    iso3: string;
+    name: string;
+    coordinate?: {
+        latitude: number;
+        longitude: number;
+    };
 }
 
 export interface HtsSuggestion {
@@ -451,7 +451,7 @@ export type RequestOptions = {
 };
 
 const getBaseUrl = () => {
-  return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+    return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 };
 
 async function http<TResponse>(
@@ -810,6 +810,105 @@ export async function lookupHtsCode(
     });
 }
 
+// ============================================================================
+// NEWSROOM API
+// ============================================================================
+
+export interface NewsArticle {
+    newsId: number;
+    headline: string;
+    summary: string;
+    adminImpact: string;
+    userImpact: string;
+    originalUrl: string;
+    tags: string;
+    perplexityId: string;
+    urgencyLevel: string;
+    htsCodes: string;
+    citations: string;
+    affectedPercentage?: number;
+    affectedDirection?: 'POSITIVE' | 'NEGATIVE';
+    effectiveDate?: string;
+    importCountry?: Country;
+    exportCountry?: Country;
+    viewCount: number;
+    likeCount: number;
+    commentCount: number;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface NewsProcessingResponse {
+    status: string;
+    message: string;
+    newArticles: number;
+    duplicates: number;
+    errors: number;
+    durationMs: number;
+}
+
+export interface PaginatedNewsResponse {
+    content: NewsArticle[];
+    totalPages: number;
+    totalElements: number;
+    size: number;
+    number: number;
+    first: boolean;
+    last: boolean;
+}
+
+// Get paginated news articles
+export async function getNewsArticles(
+    page: number = 0,
+    size: number = 20,
+    options?: RequestOptions
+): Promise<PaginatedNewsResponse> {
+    const params = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString(),
+    });
+
+    return http<PaginatedNewsResponse>(`/api/news?${params.toString()}`, {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Get single news article by ID
+export async function getNewsArticleById(
+    newsId: number,
+    options?: RequestOptions
+): Promise<NewsArticle> {
+    return http<NewsArticle>(`/api/news/${newsId}`, {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Admin: Manually trigger news processing
+export async function processNews(options?: RequestOptions): Promise<NewsProcessingResponse> {
+    return http<NewsProcessingResponse>('/api/admin/newsroom/process-news', {
+        method: 'POST',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Admin: Test Perplexity API
+export async function testPerplexity(options?: RequestOptions): Promise<{ status: string; message: string; response: string }> {
+    return http<{ status: string; message: string; response: string }>('/api/admin/newsroom/test-perplexity', {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
 export const api = {
     calculateTariff,
     suggestHtsCodes,
@@ -833,4 +932,9 @@ export const api = {
     // HTS code operations
     lookupHtsCode,
     discoverCheapestRoute,
+    // Newsroom operations
+    getNewsArticles,
+    getNewsArticleById,
+    processNews,
+    testPerplexity,
 };

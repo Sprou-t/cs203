@@ -23,7 +23,7 @@ public class TariffCalculatorServiceTest {
 
     private CountryRepository countryRepository;
     private HtsCodeRepository htsCodeRepository;
-    private AgreementTypeRepository agreementTypeRepository;
+    private AgreementRepository agreementRepository;
     private TariffMeasureRepository tariffMeasureRepository;
 
     private TariffCalculatorService service;
@@ -31,16 +31,16 @@ public class TariffCalculatorServiceTest {
     private Country importCountry;
     private Country exportCountry;
     private HtsCode htsCode;
-    private AgreementType defaultAgreementType;
+    private Agreement defaultAgreement;
 
     @BeforeEach
     void setUp() {
         countryRepository = Mockito.mock(CountryRepository.class);
         htsCodeRepository = Mockito.mock(HtsCodeRepository.class);
-        agreementTypeRepository = Mockito.mock(AgreementTypeRepository.class);
+        agreementRepository = Mockito.mock(AgreementRepository.class);
         tariffMeasureRepository = Mockito.mock(TariffMeasureRepository.class);
 
-        service = new TariffCalculatorService(countryRepository, htsCodeRepository, agreementTypeRepository,
+        service = new TariffCalculatorService(countryRepository, htsCodeRepository, agreementRepository,
                 tariffMeasureRepository);
 
         importCountry = Country.builder().id(1L).iso3("USA").country("United States").build();
@@ -59,17 +59,17 @@ public class TariffCalculatorServiceTest {
         when(htsCodeRepository.findByHtsCodeAndCountryCode("1013000", "USA")).thenReturn(Optional.of(htsCode));
         when(htsCodeRepository.findByHtsCode("1013000")).thenReturn(List.of(htsCode));
 
-        defaultAgreementType = AgreementType.builder()
+        defaultAgreement = Agreement.builder()
                 .id(100L)
-                .agreementType("MFN")
-                .description("Most Favored Nation")
+                .agreement("MFN")
+                .importCountry(importCountry)
+                .exportCountry(exportCountry)
+                .status(Agreement.Status.active)
                 .build();
-        // Mock AgreementTypeRepository to return MFN agreement type
-        when(agreementTypeRepository.findByAgreementType("MFN"))
-                .thenReturn(Optional.of(defaultAgreementType));
-        // Mock other agreement types to return empty (but don't override MFN)
-        when(agreementTypeRepository.findByAgreementType(argThat(s -> !s.equals("MFN"))))
-                .thenReturn(Optional.empty());
+        when(agreementRepository.findCurrentActiveAgreement("MFN", "USA", "AFG"))
+                .thenReturn(Optional.of(defaultAgreement));
+        when(agreementRepository.findByImportCountry_Iso3AndExportCountry_Iso3("USA", "AFG"))
+                .thenReturn(List.of(defaultAgreement));
     }
 
     private CalculateTariffRequest baseRequest() {
@@ -86,7 +86,7 @@ public class TariffCalculatorServiceTest {
         return TariffMeasure.builder()
                 .id(200L)
                 .htsCode(htsCode)
-                .agreementType(defaultAgreementType)
+                .agreement(defaultAgreement)
                 .rateTypeCode(rateTypeCode)
                 .adValRate(adVal != null ? new BigDecimal(adVal) : null)
                 .specificRate(specific != null ? new BigDecimal(specific) : null)
@@ -95,8 +95,9 @@ public class TariffCalculatorServiceTest {
     }
 
     private void stubMeasures(List<TariffMeasure> measures) {
-        // Simplified for new schema - just mock findByHtsCode_HtsCode
-        when(tariffMeasureRepository.findByHtsCode_HtsCode("1013000"))
+        when(tariffMeasureRepository
+                .findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+                        eq("1013000"), eq("USA"), eq("AFG")))
                 .thenReturn(measures);
     }
 
@@ -265,7 +266,10 @@ public class TariffCalculatorServiceTest {
     @Test
     @DisplayName("Measures fallback: use any measure for HTS if pair-specific missing")
     void measureFallback_whenPairSpecificMissing() {
-        // Simplified for new schema - just mock the simplified method
+        when(tariffMeasureRepository
+                .findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
+                        "1013000", "USA", "AFG"))
+                .thenReturn(List.of());
         when(tariffMeasureRepository.findByHtsCode_HtsCode("1013000"))
                 .thenReturn(List.of(measure("7", "0.020", null, null)));
 

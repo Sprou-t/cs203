@@ -3,10 +3,10 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ProductInfoForm, productInfoSchema } from '../schema/calculator-schema'
-import { Search, Package, DollarSign, Weight, Hash, MapPin } from 'lucide-react'
+import { Package, DollarSign, Weight, Hash, MapPin } from 'lucide-react'
 import { HtsAutocomplete } from './hts-autocomplete'
 import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 
 interface ProductInfoFormProps {
   onSubmit: (data: ProductInfoForm) => void
@@ -15,13 +15,13 @@ interface ProductInfoFormProps {
 
 export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoFormProps) {
   const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
+  const [isClient, setIsClient] = useState(false)
 
   useEffect(() => {
-    setMounted(true)
+    setIsClient(true)
   }, [])
 
-  const isDark = mounted ? resolvedTheme === 'dark' : true
+  const isDark = isClient ? resolvedTheme === 'dark' : true
 
   const {
     register,
@@ -39,7 +39,7 @@ export function ProductInfoFormComponent({ onSubmit, initialData }: ProductInfoF
     }
   })
 
-  const watchedValues = watch()
+  const watchedValues = useMemo(() => watch(), [watch])
   const productName = watchedValues.productName || ''
   const productDescription = watchedValues.productDescription || ''
   const originCountry = watchedValues.originCountry || ''
