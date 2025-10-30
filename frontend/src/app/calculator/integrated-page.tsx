@@ -458,13 +458,11 @@ const buildScenarioMetrics = (
 		const premiumRatePercent = toNumber(insuranceDetails?.insuranceRate);
 		const premiumRateDecimal =
 			premiumRatePercent > 0 ? premiumRatePercent / 100 : undefined;
-		const basePremium =
-			premiumRateDecimal != null ? goodsValue * premiumRateDecimal : undefined;
-		const bufferAmount =
-			basePremium != null ? insuranceNum - basePremium : undefined;
+		const insuranceCost = toNumber(insuranceDetails?.insuranceCost) | 0;
+		const bufferAmount = toNumber(insuranceDetails?.insuredValue) | 0;
 		const bufferPercent =
-			basePremium && basePremium !== 0
-				? bufferAmount! / basePremium
+			insuranceCost && insuranceCost !== 0
+				? bufferAmount! / toNumber(insuranceDetails?.customsValue!)
 				: undefined;
 		const riskLabel = formatTitleCase(insuranceDetails?.riskClass);
 
@@ -478,7 +476,7 @@ const buildScenarioMetrics = (
 					<div>
 						{formatPercent(premiumRateDecimal ?? null, 2, 4) || "Premium rate"}{" "}
 						× {formatMoney(goodsValue)}
-						{basePremium != null ? ` = ${formatMoney(basePremium)}` : ""}
+						{insuranceCost != null ? ` = ${formatMoney(insuranceCost)}` : ""}
 					</div>
 					{bufferAmount != null && Math.abs(bufferAmount) > 0.01 ? (
 						<div>+ Buffer {formatMoney(bufferAmount)}</div>
@@ -504,7 +502,7 @@ const buildScenarioMetrics = (
 				},
 				{
 					label: "Calculated Premium",
-					value: basePremium != null ? formatMoney(basePremium) : "—",
+					value: insuranceCost != null ? formatMoney(insuranceCost) : "—",
 				},
 				{
 					label: "Buffer",

@@ -186,20 +186,35 @@ export function RiskAssessmentPanel({
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/80 mb-2">
                 Risk Factors
               </div>
-              <dl className="mt-2 grid gap-2 sm:grid-cols-2">
-                {riskAssessment.riskFactors.map((factor, index) => (
-                  <div
-                    key={index}
-                    className="rounded-md border border-border/60 bg-muted/30 px-3 py-2"
-                  >
-                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Risk Factor {index + 1}
-                    </dt>
-                    <dd className="text-sm font-medium text-foreground">
-                      {factor.replace(/_/g, " ")}
-                    </dd>
-                  </div>
-                ))}
+              <dl className="mt-2 grid gap-2 sm:grid-cols-1">
+                {riskAssessment.riskFactors.map((factorCode, index) => {
+                  const factor = riskAssessment.riskFactorDetails?.[
+                    factorCode
+                  ] || {
+                    name: factorCode.replace(/_/g, " "),
+                    description: "",
+                    category: "",
+                  };
+
+                  return (
+                    <div
+                      key={index}
+                      className="rounded-md border border-border/60 bg-muted/30 px-3 py-2"
+                    >
+                      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        {factor.category}
+                      </dt>
+                      <dd className="text-sm font-medium text-foreground">
+                        {factor.name}
+                      </dd>
+                      {factor.description && (
+                        <dd className="mt-1 text-xs text-muted-foreground">
+                          {factor.description}
+                        </dd>
+                      )}
+                    </div>
+                  );
+                })}
               </dl>
             </section>
           )}
