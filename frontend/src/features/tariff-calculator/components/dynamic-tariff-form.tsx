@@ -21,6 +21,8 @@ import { CountrySelect } from "@/components/ui/country-select";
 import { useHtsDetailsQuery } from "@/lib/api-hooks";
 import { HtsDetailsRequest, RateTypeDetails } from "@/lib/api-client";
 import { z } from "zod";
+import InteractiveGlobe from "./interactive-globe-wrapper";
+import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
 
 // Enhanced schema for dynamic form
 const dynamicTariffSchema = z.object({
@@ -537,6 +539,24 @@ export function DynamicTariffForm({
 						<MapPin className="w-4 h-4 text-cyan-500" />
 						Trade Route & Product
 					</h3>
+
+					{/* Interactive Globe Section */}
+					<div className="mb-6">
+					<h3 className={`text-lg font-semibold mb-3 ${isDark ? "text-gray-200" : "text-gray-800"}`}>
+						Select Country Visually
+					</h3>
+					<InteractiveGlobe
+						onCountrySelect={(countryCode) => {
+						setValue("importCountry", countryCode);
+						// Clear dependent fields when country changes
+						setValue("htsCode", "");
+						setSelectedHts(null);
+						}}
+						selectedCountry={importCountry}
+						availableCountries={COUNTRY_COORDINATES}
+						mode="import"
+					/>
+					</div>
 
 					{/* Countries Row */}
 					<div className="grid grid-cols-1 gap-4 mb-6">
