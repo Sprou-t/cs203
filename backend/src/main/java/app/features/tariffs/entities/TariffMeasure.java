@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "tariff_measures", indexes = {
         @Index(name = "idx_tm_hts", columnList = "hts_code_id"),
-        @Index(name = "idx_tm_agreement_type", columnList = "agreement_type_id")
+        @Index(name = "idx_tm_agreement", columnList = "agreement_id")
 })
 public class TariffMeasure {
 
@@ -24,8 +24,8 @@ public class TariffMeasure {
     private HtsCode htsCode;
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "agreement_type_id", nullable = false)
-    private Agreement agreementType;
+    @JoinColumn(name = "agreement_id", nullable = false)
+    private Agreement agreement;
 
     @Column(name = "rate_type_code", nullable = false, length = 10)
     private String rateTypeCode;
@@ -66,13 +66,13 @@ public class TariffMeasure {
     public TariffMeasure() {}
 
     // Constructor with all fields
-    public TariffMeasure(Long id, HtsCode htsCode, AgreementType agreementType, String rateTypeCode,
+    public TariffMeasure(Long id, HtsCode htsCode, Agreement agreement, String rateTypeCode,
                         BigDecimal adValRate, BigDecimal specificRate, BigDecimal otherRate,
                         LocalDateTime createdAt, LocalDateTime updatedAt, String createdBy,
                         String updatedBy, LocalDateTime effectiveFrom, LocalDateTime effectiveTo, Integer year) {
         this.id = id;
         this.htsCode = htsCode;
-        this.agreementType = agreementType;
+        this.agreement = agreement;
         this.rateTypeCode = rateTypeCode;
         this.adValRate = adValRate;
         this.specificRate = specificRate;
@@ -89,7 +89,7 @@ public class TariffMeasure {
     // Getters
     public Long getId() { return id; }
     public HtsCode getHtsCode() { return htsCode; }
-    public AgreementType getAgreementType() { return agreementType; }
+    public Agreement getAgreement() { return agreement; }
     public String getRateTypeCode() { return rateTypeCode; }
     public BigDecimal getAdValRate() { return adValRate; }
     public BigDecimal getSpecificRate() { return specificRate; }
@@ -105,7 +105,7 @@ public class TariffMeasure {
     // Setters
     public void setId(Long id) { this.id = id; }
     public void setHtsCode(HtsCode htsCode) { this.htsCode = htsCode; }
-    public void setAgreementType(AgreementType agreementType) { this.agreementType = agreementType; }
+    public void setAgreement(Agreement agreement) { this.agreement = agreement; }
     public void setRateTypeCode(String rateTypeCode) { this.rateTypeCode = rateTypeCode; }
     public void setAdValRate(BigDecimal adValRate) { this.adValRate = adValRate; }
     public void setSpecificRate(BigDecimal specificRate) { this.specificRate = specificRate; }
@@ -128,7 +128,7 @@ public class TariffMeasure {
 
         public Builder id(Long id) { tariffMeasure.setId(id); return this; }
         public Builder htsCode(HtsCode htsCode) { tariffMeasure.setHtsCode(htsCode); return this; }
-        public Builder agreementType(AgreementType agreementType) { tariffMeasure.setAgreementType(agreementType); return this; }
+        public Builder agreement(Agreement agreement) { tariffMeasure.setAgreement(agreement); return this; }
         public Builder rateTypeCode(String rateTypeCode) { tariffMeasure.setRateTypeCode(rateTypeCode); return this; }
         public Builder adValRate(BigDecimal adValRate) { tariffMeasure.setAdValRate(adValRate); return this; }
         public Builder specificRate(BigDecimal specificRate) { tariffMeasure.setSpecificRate(specificRate); return this; }

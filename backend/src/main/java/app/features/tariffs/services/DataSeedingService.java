@@ -26,6 +26,9 @@ public class DataSeedingService {
     private CountryRepository countryRepository;
     
     @Autowired
+    private AgreementRepository agreementRepository;
+    
+    @Autowired
     private AgreementTypeRepository agreementTypeRepository;
     
     @Autowired
@@ -39,6 +42,8 @@ public class DataSeedingService {
 
     @Value("${app.data.seed.path:../etl/data/dataframes}")
     private String dataPath;
+    
+    private final java.util.Map<Long, Agreement> agreementCache = new java.util.HashMap<>();
 
     // CSV parsing method that handles quoted fields with commas
     private String[] parseCsvLine(String line) {
@@ -182,6 +187,7 @@ public class DataSeedingService {
     public void seedAgreements() {
         log.info("Seeding agreements...");
         String filePath = dataPath + "/agreements.csv";
+        agreementCache.clear();
         
         try (BufferedReader reader = new BufferedReader(new FileReader(filePath))) {
             String line;
@@ -213,6 +219,24 @@ public class DataSeedingService {
                         agreementType.setUpdatedAt(LocalDateTime.now());
                         
                         agreementTypeRepository.save(agreementType);
+
+                        Agreement agreement = agreementRepository
+                                .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(
+                                        agreementName,
+                                        importCountry.getIso3(),
+                                        exportCountry.getIso3())
+                                .orElseGet(() -> {
+                                    Agreement newAgreement = new Agreement();
+                                    newAgreement.setAgreement(agreementName);
+                                    newAgreement.setImportCountry(importCountry);
+                                    newAgreement.setExportCountry(exportCountry);
+                                    newAgreement.setStatus(Agreement.Status.active);
+                                    newAgreement.setEffectiveFrom(LocalDateTime.now());
+                                    newAgreement.setCreatedBy("CSV_SEEDING");
+                                    newAgreement.setUpdatedBy("CSV_SEEDING");
+                                    return agreementRepository.save(newAgreement);
+                                });
+                        agreementCache.put(agreementId, agreement);
                     }
                 }
             }
@@ -324,7 +348,12 @@ public class DataSeedingService {
                     TariffMeasure tariffMeasure = new TariffMeasure();
                     tariffMeasure.setId(measureId);
                     tariffMeasure.setHtsCode(htsCodeRepository.findById(htsCodeId).orElse(null));
-                    tariffMeasure.setAgreementType(agreementTypeRepository.findById(agreementId).orElse(null));
+                    Agreement agreement = agreementCache.get(agreementId);
+                    if (agreement == null) {
+                        log.warn("Agreement not found in cache for id {}. Skipping tariff measure {}", agreementId, measureId);
+                        continue;
+                    }
+                    tariffMeasure.setAgreement(agreement);
                     tariffMeasure.setRateTypeCode(rateTypeCode);
                     tariffMeasure.setAdValRate(adValRate);
                     tariffMeasure.setSpecificRate(specificRate);
@@ -359,6 +388,8 @@ public class DataSeedingService {
         tariffMeasureRepository.deleteAll();
         htsCodeRepository.deleteAll();
         agreementTypeRepository.deleteAll();
+        agreementRepository.deleteAll();
+        agreementCache.clear();
         countryRepository.deleteAll();
         
         log.info("All data cleared successfully");

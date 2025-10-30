@@ -27,14 +27,14 @@ public class TariffMeasureResponse {
         this.id = tariffMeasure.getId();
         this.htsCode = tariffMeasure.getHtsCode() != null ?
             tariffMeasure.getHtsCode().getHtsCode() : null;
-        this.agreementName = tariffMeasure.getAgreementType() != null ?
-            tariffMeasure.getAgreementType().getAgreement() : null;
-        this.importCountryIso3 = tariffMeasure.getAgreementType() != null &&
-            tariffMeasure.getAgreementType().getImportCountry() != null ?
-            tariffMeasure.getAgreementType().getImportCountry().getIso3() : null;
-        this.exportCountryIso3 = tariffMeasure.getAgreementType() != null &&
-            tariffMeasure.getAgreementType().getExportCountry() != null ?
-            tariffMeasure.getAgreementType().getExportCountry().getIso3() : null;
+        this.agreementName = tariffMeasure.getAgreement() != null ?
+            tariffMeasure.getAgreement().getAgreement() : null;
+        this.importCountryIso3 = tariffMeasure.getAgreement() != null &&
+            tariffMeasure.getAgreement().getImportCountry() != null ?
+            tariffMeasure.getAgreement().getImportCountry().getIso3() : null;
+        this.exportCountryIso3 = tariffMeasure.getAgreement() != null &&
+            tariffMeasure.getAgreement().getExportCountry() != null ?
+            tariffMeasure.getAgreement().getExportCountry().getIso3() : null;
         this.rateTypeCode = tariffMeasure.getRateTypeCode();
         this.adValRate = tariffMeasure.getAdValRate();
         this.specificRate = tariffMeasure.getSpecificRate();

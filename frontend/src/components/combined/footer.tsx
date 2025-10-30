@@ -7,13 +7,7 @@ import { Globe, Mail, Github, Twitter } from 'lucide-react'
 
 export function Footer() {
   const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const isDark = mounted ? resolvedTheme === 'dark' : true
+  const isDark = resolvedTheme === 'dark'
 
   return (
     <footer

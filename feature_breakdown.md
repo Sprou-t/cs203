@@ -88,6 +88,7 @@ maybe we include the data at the last part when all things are done?
 ### Progress Tracker
 
 - [x] Interactive Landed-Cost Narrative — implemented in `frontend/src/app/calculator/integrated-page.tsx`
+- [x] AI-Powered HTS Code Classification — implemented with AWS Bedrock + pgvector
 - [ ] Scenario-Based Duty Optimization
 - [ ] Risk & Insurance Advisor
 - [ ] Tariff Negotiation Watch
@@ -110,7 +111,56 @@ maybe we include the data at the last part when all things are done?
         *   ---
         *   **Total Landed Cost:** **`$984.64`**
 
-### 2. Scenario-Based Duty Optimization
+### 2. AI-Powered HTS Code Classification Assistant
+
+- **What it is:** An intelligent search system that uses AWS Bedrock AI to help users find the correct HTS (Harmonized Tariff Schedule) code for their products. Instead of manually browsing through 12,000+ codes, users simply describe their product in natural language.
+
+- **How it works:** Uses semantic search powered by AWS Bedrock's **Cohere Embed Multilingual V4** model and PostgreSQL's pgvector extension. The system understands meaning in 108+ languages, not just keywords, so it can match "car parts" with "automobile components" even without exact keyword overlap. Uses 1024-dimensional vectors for high accuracy classification. Optimized for Singapore region.
+
+- **Example:** You're importing a product but don't know the HTS code.
+
+  - **Traditional approach:** Browse through tariff schedules, search by chapter, manually find the code (15-30 minutes)
+  - **With AI Classification:**
+    - User types: _"wireless bluetooth headphones with active noise cancellation"_
+    - System returns:
+      1. **8518.30.20** - Headphones and earphones (Confidence: **HIGH** 92%)
+      2. **8518.30.90** - Other audio equipment (Confidence: **HIGH** 87%)
+      3. **8517.62.00** - Wireless communication devices (Confidence: **MEDIUM** 73%)
+    - User selects top match → automatically used in tariff calculation
+  - **Time saved:** 2 seconds vs 15+ minutes
+
+- **Technical Implementation:**
+  - **Backend:** Spring Boot + AWS Bedrock SDK
+  - **Database:** PostgreSQL with pgvector extension (stores 1024-dimensional vectors)
+  - **AI Model:** Cohere Embed Multilingual V4 (108+ languages, multimodal)
+  - **Region:** AWS Singapore (ap-southeast-1)
+  - **Search Methods:**
+    - Pure vector similarity (best for ambiguous descriptions)
+    - Hybrid (vector + keyword boosting) — recommended default
+    - Full-text search fallback (if AI unavailable)
+- **API Endpoints:**
+
+  - `POST /api/v1/hts/search` - Advanced search with confidence scoring
+  - `GET /api/v1/hts/search/simple?query=...` - Quick search
+
+- **Cost:**
+
+  - One-time setup: ~$1.30 (generate embeddings for all codes)
+  - Per search: ~$0.0001 (essentially free)
+  - 10,000 searches/month: ~$1.00
+
+- **Business Value:**
+
+  - **Reduces classification errors** (penalties can be 20% of shipment value)
+  - **Saves time** (2 seconds vs 15+ minutes per product)
+  - **Improves user experience** (no tariff expertise required)
+  - **Increases accuracy** (semantic understanding vs keyword matching)
+
+- **Documentation:** See `docs/backend/feature/hts-code-ai-classification.md` and `backend/AWS_BEDROCK_SETUP.md`
+
+---
+
+### 3. Scenario-Based Duty Optimization
 
 *   **What it is:** This is an AI-powered "what-if" analysis tool. After you get an initial quote, you can ask the system to find you a better deal. It will automatically explore different sourcing strategies, shipping routes, and product configurations to find ways to legally reduce your duty and shipping costs.
 
@@ -137,7 +187,7 @@ maybe we include the data at the last part when all things are done?
             *   **New Duty:** `$4,600`
             *   **New Transit Time:** 22 days (You save 8 days!)
 
-### 3. Risk & Insurance Advisor
+### 4. Risk & Insurance Advisor
 
 *   **What it is:** This feature acts as a risk analyst for your shipment. It assesses the product type and shipping lane for potential hazards (like piracy, political instability, or weather) and then recommends the specific type and amount of insurance you need.
 *   **Example:** You're shipping sensitive electronics through the Red Sea during a period of political tension.
@@ -146,7 +196,7 @@ maybe we include the data at the last part when all things are done?
         *   **Identified Risks:** High piracy threat in the current shipping lane; product is susceptible to damage from humidity.
         *   **Recommendation:** "We suggest an 'All-Risk' insurance policy to cover theft and environmental damage. The estimated premium is $520. We also recommend adding moisture-absorbent packets to the container."
 
-### 4. Regulatory Change Radar
+### 5. Regulatory Change Radar
 
 *   **What it is:** This is a proactive alert system. You can "watch" certain products or trade routes that are important to your business. The system then monitors global regulatory agencies, and if a new tariff or rule is announced that will affect you, it sends you an immediate notification.
 *   **Example:** Your company frequently imports cheese from the EU to the USA. You have this route on your "Watchlist."
@@ -154,7 +204,7 @@ maybe we include the data at the last part when all things are done?
     *   You receive an email and an in-app alert:
         *   **"Regulatory Alert:** A new 25% tariff has been announced for your watched 'EU to USA Cheese' route. This will impact shipments arriving after [Effective Date]. We recommend you re-quote your future orders now."
 
-### 5. Quota & Safeguard Watchlist
+### 6. Quota & Safeguard Watchlist
 
 *   **What it is:** This feature helps you avoid massive, unexpected fees by tracking import quotas. Many countries allow a certain quantity of a product to be imported at a low duty rate, but charge a much higher rate for anything over that limit. This tool watches those limits for you.
 *   **Example:** You want to import a large quantity of aluminum from Canada to the USA.
@@ -163,7 +213,7 @@ maybe we include the data at the last part when all things are done?
         *   **"Amber Alert:** The U.S. quota for Canadian aluminum is currently 92% full. Your planned shipment volume may push you over the limit, subjecting a portion of it to a higher 10% duty instead of the usual 0%.
         *   **Suggestion:** Consider splitting the shipment to arrive over two months."
 
-### 6. Tariff Negotiation Watch
+### 7. Tariff Negotiation Watch
 
 - **What it is:** A lightweight module on the integrated results page that surfaces current tariff-related headlines tied to the shipment’s HTS and trade lane, then lets users explore duty volatility scenarios.
 - **Example Demo Flow:**

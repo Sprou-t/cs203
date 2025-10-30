@@ -4,19 +4,14 @@ import Link from 'next/link'
 import { Calculator, Zap, Shield, Check, ArrowRight, BarChart3 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useUser } from '@clerk/nextjs'
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 import { LineShadowText } from "@/components/ui/line-shadow-text"
 
 export default function HomePage() {
   const { resolvedTheme } = useTheme()
   const { isSignedIn, isLoaded } = useUser()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const isDark = mounted ? resolvedTheme === 'dark' : true
+  const isDark = useMemo(() => resolvedTheme === 'dark', [resolvedTheme])
+  const canRenderAuth = isLoaded
 
   const features = [
     {
@@ -75,7 +70,7 @@ export default function HomePage() {
           </div>
           
           {/* Show different buttons based on auth state */}
-          {mounted && isLoaded && (
+          {canRenderAuth && (
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               {isSignedIn ? (
                 <Link
@@ -221,7 +216,7 @@ export default function HomePage() {
               >
                 Join thousands of traders who trust TariffEase for their calculations.
               </p>
-              {mounted && isLoaded && !isSignedIn && (
+              {!isSignedIn && isLoaded && (
                 <Link
                   href="/sign-up"
                   className="font-medium bg-cyan-500 text-white px-6 py-3 rounded-lg transition-all duration-300 hover:bg-cyan-600 inline-block"

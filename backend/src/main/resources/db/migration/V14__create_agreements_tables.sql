@@ -1,5 +1,6 @@
--- V12: Create new schema tables for ETL pipeline
--- This migration creates the new agreement_types and country_agreements tables
+-- V14: Create new schema tables for ETL pipeline
+-- This migration creates agreement_types, country_agreements tables
+-- and restores agreement_id to tariff_measures
 
 -- Create agreement_types table
 CREATE TABLE IF NOT EXISTS agreement_types (
@@ -29,14 +30,15 @@ CREATE INDEX IF NOT EXISTS idx_country_agreements_import ON country_agreements(i
 CREATE INDEX IF NOT EXISTS idx_country_agreements_export ON country_agreements(export_country_id);
 CREATE INDEX IF NOT EXISTS idx_country_agreements_agreement_type ON country_agreements(agreement_type_id);
 
--- Update tariff_measures table to use agreement_type_id instead of agreement_id
-ALTER TABLE tariff_measures 
-ADD COLUMN IF NOT EXISTS agreement_type_id BIGINT;
+-- Restore agreement_id column to tariff_measures table
+-- Add agreement_id column as nullable first (backward compatible)
+ALTER TABLE tariff_measures
+ADD COLUMN IF NOT EXISTS agreement_id BIGINT;
 
--- Add foreign key constraint for tariff_measures
-ALTER TABLE tariff_measures 
-ADD CONSTRAINT IF NOT EXISTS fk_tariff_measures_agreement_type 
-FOREIGN KEY (agreement_type_id) REFERENCES agreement_types(agreement_type_id);
+-- Add foreign key constraint
+ALTER TABLE tariff_measures
+ADD CONSTRAINT fk_tariff_measures_agreement
+FOREIGN KEY (agreement_id) REFERENCES agreements(agreement_id) ON DELETE RESTRICT;
 
--- Create index for tariff_measures agreement_type_id
-CREATE INDEX IF NOT EXISTS idx_tariff_measures_agreement_type ON tariff_measures(agreement_type_id);
+-- Recreate the index (in case it was dropped)
+CREATE INDEX IF NOT EXISTS idx_tm_agreement ON tariff_measures(agreement_id);

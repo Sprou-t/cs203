@@ -4,34 +4,26 @@ import { ThemeAwareAuth } from '@/components/custom/theme-aware-clerk'
 import { useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 export default function SignInPage() {
   const { isSignedIn, isLoaded } = useUser()
   const router = useRouter()
   const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-  const [redirecting, setRedirecting] = useState(false)
 
   useEffect(() => {
-    setMounted(true)
-  }, [])
+    if (!isLoaded || !isSignedIn) return
 
-  useEffect(() => {
-    if (isLoaded && isSignedIn && !redirecting) {
-      setRedirecting(true)
-      
-      // Force redirect with replace
-      router.replace('/dashboard')
-      
-      // Backup redirect after short delay
-      setTimeout(() => {
-        window.location.href = '/dashboard'
-      }, 1000)
-    }
-  }, [isLoaded, isSignedIn, router, redirecting])
+    router.replace('/dashboard')
 
-  const isDark = mounted ? resolvedTheme === 'dark' : true
+    const timer = window.setTimeout(() => {
+      window.location.href = '/dashboard'
+    }, 1000)
+
+    return () => window.clearTimeout(timer)
+  }, [isLoaded, isSignedIn, router])
+
+  const isDark = resolvedTheme === 'dark'
 
   // Show redirecting message if user is signed in
   if (isLoaded && isSignedIn) {

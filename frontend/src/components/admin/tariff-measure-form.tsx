@@ -80,7 +80,13 @@ export function TariffMeasureForm({
 
 	// Theme support
 	const { resolvedTheme } = useTheme();
-	const isDark = resolvedTheme === "dark";
+	const [isClient, setIsClient] = useState(false);
+
+	useEffect(() => {
+		setIsClient(true);
+	}, []);
+
+	const isDark = isClient ? resolvedTheme === "dark" : true;
 
 	// Generate unique IDs for form elements
 	const agreementId = useId();
@@ -266,35 +272,36 @@ export function TariffMeasureForm({
 
 	// Load data when component mounts or measure changes
 	useEffect(() => {
-		if (isOpen) {
-			if (measure) {
-				setFormData({
-					htsCode: measure.htsCode?.htsCode || "",
-					importCountry: measure.agreement?.importCountry?.iso3 || "",
-					exportCountry: measure.agreement?.exportCountry?.iso3 || "",
-					agreementId: measure.agreement?.id?.toString() || "",
-					rateTypeCode: measure.rateTypeCode || "",
-					adValRate: measure.adValRate?.toString() || "",
-					specificRate: measure.specificRate?.toString() || "",
-					otherRate: measure.otherRate?.toString() || "",
-					effectiveFrom: measure.effectiveFrom
-						? new Date(measure.effectiveFrom).toISOString().split("T")[0]
-						: new Date().toISOString().split("T")[0],
-				});
-			} else {
-				setFormData({
-					htsCode: "",
-					importCountry: "",
-					exportCountry: "",
-					agreementId: "",
-					rateTypeCode: "",
-					adValRate: "",
-					specificRate: "",
-					otherRate: "",
-					effectiveFrom: new Date().toISOString().split("T")[0],
-				});
-			}
+		if (!isOpen) return;
+
+		if (measure) {
+			setFormData({
+				htsCode: measure.htsCode?.htsCode || "",
+				importCountry: measure.agreement?.importCountry?.iso3 || "",
+				exportCountry: measure.agreement?.exportCountry?.iso3 || "",
+				agreementId: measure.agreement?.id?.toString() || "",
+				rateTypeCode: measure.rateTypeCode || "",
+				adValRate: measure.adValRate?.toString() || "",
+				specificRate: measure.specificRate?.toString() || "",
+				otherRate: measure.otherRate?.toString() || "",
+				effectiveFrom: measure.effectiveFrom
+					? new Date(measure.effectiveFrom).toISOString().split("T")[0]
+					: new Date().toISOString().split("T")[0],
+			});
+			return;
 		}
+
+		setFormData({
+			htsCode: "",
+			importCountry: "",
+			exportCountry: "",
+			agreementId: "",
+			rateTypeCode: "",
+			adValRate: "",
+			specificRate: "",
+			otherRate: "",
+			effectiveFrom: new Date().toISOString().split("T")[0],
+		});
 	}, [isOpen, measure]);
 
 	const handleSubmit = async (e: React.FormEvent) => {

@@ -29,7 +29,7 @@ export function HtsAutocomplete({
 	error,
 }: HtsAutocompleteProps) {
 	const { resolvedTheme } = useTheme();
-	const [mounted, setMounted] = useState(false);
+	const [isClient, setIsClient] = useState(false);
 	const [isOpen, setIsOpen] = useState(false);
 	const [searchTerm, setSearchTerm] = useState(value);
 
@@ -59,14 +59,14 @@ export function HtsAutocomplete({
 	const loading = suggestionsQuery.isFetching;
 
 	useEffect(() => {
-		setMounted(true);
+		setIsClient(true);
 	}, []);
 
 	useEffect(() => {
 		setSearchTerm(value);
 	}, [value]);
 
-	const isDark = mounted ? resolvedTheme === "dark" : true;
+	const isDark = isClient ? resolvedTheme === "dark" : true;
 
 	useEffect(() => {
 		if (!suggestionsEnabled) {
