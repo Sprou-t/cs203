@@ -47,7 +47,7 @@ import app.features.tariffs.repositories.CountryRepository;
 import app.features.tariffs.repositories.TariffMeasureRepository;
 import app.features.tariffs.services.TariffCalculatorService;
 import app.features.coordinate.CoordinateDTO;
-import app.features.coordinate.services.GeocodingService;
+import app.features.coordinate.services.CoordinateService;
 import app.features.freight.services.DistanceCalculator;
 
 @Service
@@ -65,7 +65,7 @@ public class CheapestRouteDiscoveryService {
     private final CustomsCalculationService customsCalculationService;
     private final FreightCalculationService freightCalculationService;
     private final InsuranceCalculationService insuranceCalculationService;
-    private final GeocodingService geocodingService;
+    private final CoordinateService coordinateService;
     private final TradeLaneHeuristicsProvider heuristicsProvider;
     private final CountryRepository countryRepository;
     private final RiskAssessService riskAssessService;
@@ -76,7 +76,7 @@ public class CheapestRouteDiscoveryService {
             CustomsCalculationService customsCalculationService,
             FreightCalculationService freightCalculationService,
             InsuranceCalculationService insuranceCalculationService,
-            GeocodingService geocodingService,
+            CoordinateService coordinateService,
             TradeLaneHeuristicsProvider heuristicsProvider,
             CountryRepository countryRepository,
             RiskAssessService riskAssessService,
@@ -86,7 +86,7 @@ public class CheapestRouteDiscoveryService {
         this.customsCalculationService = customsCalculationService;
         this.freightCalculationService = freightCalculationService;
         this.insuranceCalculationService = insuranceCalculationService;
-        this.geocodingService = geocodingService;
+        this.coordinateService = coordinateService;
         this.heuristicsProvider = heuristicsProvider;
         this.countryRepository = countryRepository;
         this.riskAssessService = riskAssessService;
@@ -110,7 +110,7 @@ public class CheapestRouteDiscoveryService {
             throw new IllegalStateException("Unable to derive export candidates for HTS " + request.getHtsCode());
         }
 
-        CoordinateDTO importCoordinate = geocodingService.getCachedCoordinateByIso3(request.getImportIso3())
+        CoordinateDTO importCoordinate = coordinateService.getCoordinateByCountryIso3(request.getImportIso3())
                 .orElseThrow(() -> new IllegalStateException(
                         "Coordinates not available for import country " + request.getImportIso3()));
 
@@ -251,8 +251,8 @@ public class CheapestRouteDiscoveryService {
                 continue;
             }
             // Fetch coordinates from database or geocode via API if missing
-            Optional<CoordinateDTO> exportCoordinateOpt = geocodingService
-                    .getCountryCoordinatesByIso3(exportCandidate.getExportIso3());
+            Optional<CoordinateDTO> exportCoordinateOpt = coordinateService
+                    .getCoordinateByCountryIso3(exportCandidate.getExportIso3());
             if (exportCoordinateOpt.isEmpty()) {
                 LOGGER.warn("Skipping export {} due to missing coordinates (geocoding failed)", exportCandidate.getExportIso3());
                 continue;
