@@ -3,10 +3,13 @@ package app.features.risk.services;
 import app.features.risk.dto.RiskAssessRequest;
 import app.features.risk.dto.RiskAssessResponse;
 import app.features.risk.entities.RiskAssessment;
+import app.features.risk.entities.RiskFactor;
 import app.features.tariffs.entities.HtsCode;
 import app.features.tariffs.repositories.HtsCodeRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -47,16 +50,13 @@ public class RiskAssessService {
         // If not found for import country, try any available version
         if (htsCodeOpt.isEmpty()) {
             htsCodeOpt = htsCodeRepository.findByHtsCode(request.getHtsCode()).stream().findFirst();
-            if (htsCodeOpt.isPresent()) {
-                htsCode = htsCodeOpt.get();
-            }
-        } else {
-            htsCode = htsCodeOpt.get();
         }
         if (htsCodeOpt.isEmpty()) {
             System.out.println("HTS code not found in database: " + request.getHtsCode());
             throw new IllegalArgumentException("Invalid HTS code provided");
         }
+
+        htsCode = htsCodeOpt.get();
 
         // Execute the full risk assessment process
         RiskAssessment assessment = performRiskAssessment(request, htsCode);
@@ -186,6 +186,19 @@ public class RiskAssessService {
                 .map(factor -> factor.getRiskFactor().getCode())
                 .toArray(String[]::new);
         response.setRiskFactors(riskFactors);
+
+        // Add detailed risk factor information
+        Map<String, RiskAssessResponse.RiskFactorDetail> riskFactorDetails = new HashMap<>();
+        assessment.getDetectedRiskFactors().forEach(detectedFactor -> {
+            RiskFactor factor = detectedFactor.getRiskFactor();
+            RiskAssessResponse.RiskFactorDetail detail = new RiskAssessResponse.RiskFactorDetail(
+                    factor.getCode(),
+                    factor.getName(),
+                    factor.getDescription(),
+                    factor.getCategory().getDisplayName());
+            riskFactorDetails.put(factor.getCode(), detail);
+        });
+        response.setRiskFactorDetails(riskFactorDetails);
 
         // Set primary recommendation (first one if available)
         if (!assessment.getRecommendations().isEmpty()) {

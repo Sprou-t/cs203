@@ -32,8 +32,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${CLERK_ISSUER_URI:https://thankful-phoenix-37.clerk.accounts.dev}
-          jwk-set-uri: ${CLERK_JWKS_URI:https://thankful-phoenix-37.clerk.accounts.dev/.well-known/jwks.json}
+          issuer-uri: ${CLERK_ISSUER_URI:https://flexible-piglet-38.clerk.accounts.dev}
+          jwk-set-uri: ${CLERK_JWKS_URI:https://flexible-piglet-38.clerk.accounts.dev/.well-known/jwks.json}
 
 jwt:
   secret: ${JWT_SECRET:mySecretKey123456789012345678901234567890}

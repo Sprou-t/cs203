@@ -32,6 +32,10 @@ import {
     NewsArticle,
     NewsProcessingResponse,
     PaginatedNewsResponse,
+    Product,
+    CreateProductRequest,
+    UpdateProductRequest,
+    DeleteProductResponse,
 } from '@/lib/api-client'
 
 function withToken<T>(token: string | null, options?: RequestOptions) {
@@ -333,6 +337,61 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         [callWithToken]
     );
 
+    // Product operations
+    const getProducts = useCallback(
+        async (options?: RequestOptions): Promise<Product[]> =>
+            callWithToken((token) => api.getProducts(withToken(token, options))),
+        [callWithToken]
+    );
+
+    const getProductById = useCallback(
+        async (id: number, options?: RequestOptions): Promise<Product> =>
+            callWithToken((token) =>
+                api.getProductById(id, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const createProduct = useCallback(
+        async (data: CreateProductRequest, options?: RequestOptions): Promise<Product> =>
+            callWithToken((token) =>
+                api.createProduct(data, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const updateProduct = useCallback(
+        async (id: number, data: UpdateProductRequest, options?: RequestOptions): Promise<Product> =>
+            callWithToken((token) =>
+                api.updateProduct(id, data, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const deleteProduct = useCallback(
+        async (id: number, options?: RequestOptions): Promise<DeleteProductResponse> =>
+            callWithToken((token) =>
+                api.deleteProduct(id, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const getProductCount = useCallback(
+        async (options?: RequestOptions): Promise<number> =>
+            callWithToken((token) =>
+                api.getProductCount(withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const getProductsByHtsCode = useCallback(
+        async (htsCodeId: number, options?: RequestOptions): Promise<Product[]> =>
+            callWithToken((token) =>
+                api.getProductsByHtsCode(htsCodeId, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
     return {
         calculateTariff,
         fetchCountries,
@@ -360,5 +419,13 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         fetchNewsArticleById,
         processNews,
         testPerplexity,
+        // Product methods
+        getProducts,
+        getProductById,
+        createProduct,
+        updateProduct,
+        deleteProduct,
+        getProductCount,
+        getProductsByHtsCode,
     };
 }

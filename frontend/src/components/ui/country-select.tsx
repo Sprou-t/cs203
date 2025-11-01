@@ -99,6 +99,29 @@ export function CountrySelect({
 		? baseCountries.filter((country) => !excludeValues.includes(country.value))
 		: baseCountries;
 
+	// If the current value is not present in the available list (for example
+	// when editing an entity whose country is outside the current options set),
+	// make sure the dropdown still shows that value by prepending it to the
+	// list. Prefer the full country data from the query when available.
+	const finalCountries = (() => {
+		if (!value) return availableCountries;
+
+		const exists = availableCountries.some((c) => c.value === value);
+		if (exists) return availableCountries;
+
+		// Try to find the country in the fetched list
+		const fetched = countriesQuery.data?.find((c) => c.iso3 === value);
+		if (fetched) {
+			const option = { value: fetched.iso3, label: `${fetched.iso3} - ${fetched.name}` };
+			return [option, ...availableCountries];
+		}
+
+		// Fallback: add a simple option using the ISO3 value so the select can
+		// display the currently selected country even if full data isn't loaded.
+		const fallback = { value, label: `${value} - ${value}` };
+		return [fallback, ...availableCountries];
+	})();
+
 	const isLoadingCountries = countriesQuery.isLoading && countries === "all";
 
 	useEffect(() => {
@@ -147,7 +170,7 @@ export function CountrySelect({
 
 					{showAllOption && <option value="">{allOptionLabel}</option>}
 
-					{availableCountries.map((country) => (
+					{finalCountries.map((country) => (
 						<option key={country.value} value={country.value}>
 							{country.label}
 						</option>

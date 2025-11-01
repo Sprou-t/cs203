@@ -46,6 +46,12 @@ public class FreightConstants {
     public static final int LAND_ADDITIONAL_DAYS = 1;
     public static final int RAIL_ADDITIONAL_DAYS = 1;
 
+    // weight surcharge
+    public static final double SEA_WEIGHT_SURCHARGE_RATE = 0.01; // $0.10 per kg for sea
+    public static final double AIR_WEIGHT_SURCHARGE_RATE = 0.1; // $1.00 per kg for air
+    public static final double LAND_WEIGHT_SURCHARGE_RATE = 0.02; // $0.20 per kg for land
+    public static final double RAIL_WEIGHT_SURCHARGE_RATE = 0.015; // $0.15 per kg
+
     private FreightConstants() {
         // Prevent instantiation of this utility class
     }

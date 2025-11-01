@@ -1,6 +1,7 @@
+````markdown
 # Freight Calculation Feature
 
-This feature provides an API to calculate shipping costs and transit times based on origin, destination, transport mode, and cargo characteristics.
+This feature provides an API to calculate shipping costs and transit times based on origin, destination, transport mode, and cargo characteristics. It uses real geographic distances and mode-specific rates to provide accurate freight cost estimates.
 
 ## Endpoint
 
@@ -15,6 +16,7 @@ This feature provides an API to calculate shipping costs and transit times based
   "transportMode": "sea",
   "weightKg": 500,
   "volumeCubicMeters": 2.5,
+  "riskClass": "HIGH",
   "isHazardous": false,
   "isRefrigerated": false,
   "isFragile": false
@@ -25,43 +27,49 @@ This feature provides an API to calculate shipping costs and transit times based
 
 - `importIso3` (string, required): ISO3 code of the importing country
 - `exportIso3` (string, required): ISO3 code of the exporting country
-- `transportMode` (string, required): Transport method - "sea", "air", "land", "rail"
+- `transportMode` (string, required): Transport method - "sea", "air", "land", or "rail"
 - `weightKg` (number, required): Weight of the cargo in kilograms
 - `volumeCubicMeters` (number, required): Volume of the cargo in cubic meters
-- `isHazardous` (boolean, optional): Whether the cargo contains hazardous materials
-- `isRefrigerated` (boolean, optional): Whether the cargo requires refrigeration
-- `isFragile` (boolean, optional): Whether the cargo contains fragile items
+- `isHazardous` (boolean, optional): Whether the cargo contains hazardous materials (default: false)
+- `isRefrigerated` (boolean, optional): Whether the cargo requires refrigeration (default: false)
+- `isFragile` (boolean, optional): Whether the cargo contains fragile items (default: false)
 
 ## Response
 
 ```json
 {
   "transportMode": "sea",
-  "freightCost": 0,
+  "freightCost": 12450.75,
   "currency": "USD",
-  "estimatedTransitDays": 0,
-  "distanceKm": 0,
-  "co2EmissionsKg": 0,
-  "exportCountry": "USA",
-  "importCountry": "CHN",
-  "baseRate": 0,
-  "weightSurcharge": 0,
-  "specialHandlingSurcharge": 0,
-  "fuelSurcharge": 0
+  "estimatedTransitDays": 28,
+  "distanceKm": 11500.5,
+  "co2EmissionsKg": 575.03,
+  "exportCountry": "CHN",
+  "importCountry": "USA",
+  "baseRate": 0.85,
+  "weightSurcharge": 125.50,
+  "specialHandlingSurcharge": 250.00,
+  "fuelSurcharge": 1874.11,
+  "dimensionalWeight": 417.0,
+  "chargingWeight": 500.0
 }
 ```
 
 ### Response Fields
 
-- `freightCost`: Total shipping cost
-- `transitDays`: Estimated shipping time in days
-- `distanceKm`: Distance between origin and destination
-- `currency`: The currency of the calculated costs (default: USD)
-- `transportMode`: The selected transport mode
-- `breakdownCosts`: Detailed breakdown of freight cost components
-- `dimensionalWeight`: Weight calculated based on cargo volume
-- `chargingWeight`: The higher of actual weight and dimensional weight
-- `co2EmissionsKg`: Estimated carbon emissions for the shipment
+- `freightCost`: Total shipping cost in specified currency
+- `currency`: Currency of the calculated costs (default: USD)
+- `estimatedTransitDays`: Estimated shipping time in days (includes processing)
+- `distanceKm`: Distance between origin and destination in kilometers
+- `co2EmissionsKg`: Estimated carbon dioxide emissions for the shipment
+- `exportCountry`: Export country ISO3 code
+- `importCountry`: Import country ISO3 code
+- `baseRate`: Base rate per kilometer for the selected transport mode
+- `weightSurcharge`: Additional cost for cargo weight
+- `specialHandlingSurcharge`: Surcharge for special handling requirements
+- `fuelSurcharge`: Fuel surcharge based on distance and mode
+- `dimensionalWeight`: Weight calculated from cargo volume
+- `chargingWeight`: The higher of actual weight and dimensional weight (used for billing)
 
 ## Calculation Factors
 
@@ -82,6 +90,7 @@ curl -X POST http://localhost:8080/api/v1/freight/calculate \
     "importIso3": "USA",
     "exportIso3": "CHN",
     "transportMode": "air",
+    "riskClass": "HIGH",
     "weightKg": 300,
     "volumeCubicMeters": 1.8,
     "isFragile": true
