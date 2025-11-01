@@ -931,6 +931,149 @@ export async function testPerplexity(options?: RequestOptions): Promise<{ status
     });
 }
 
+// ==================== Product Management ====================
+
+export interface HtsCodeInfo {
+    id: number;
+    htsCode: string;
+    briefDescription: string;
+    countryCode: string;
+}
+
+export interface Product {
+    id: number;
+    name?: string;
+    notes?: string;
+    htsCode: HtsCodeInfo;
+    importCountryIso3?: string;
+    exportCountryIso3?: string;
+    weightKg?: number;
+    volumeCubicMeters?: number;
+    goodsValue?: number;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface CreateProductRequest {
+    name?: string;
+    notes?: string;
+    htsCodeId: number;
+    importCountryIso3?: string | null;
+    exportCountryIso3?: string | null;
+    weightKg?: number;
+    volumeCubicMeters?: number;
+    goodsValue?: number;
+}
+
+export interface UpdateProductRequest {
+    name?: string;
+    notes?: string;
+    htsCodeId?: number;
+    importCountryIso3?: string | null;
+    exportCountryIso3?: string | null;
+    weightKg?: number;
+    volumeCubicMeters?: number;
+    goodsValue?: number;
+}
+
+export interface DeleteProductResponse {
+    message: string;
+    productId: number;
+    productName?: string;
+}
+
+// Get all products for the current user
+export async function getProducts(
+    options?: RequestOptions
+): Promise<Product[]> {
+    return http<Product[]>('/api/v1/products', {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Get a specific product by ID
+export async function getProductById(
+    id: number,
+    options?: RequestOptions
+): Promise<Product> {
+    return http<Product>(`/api/v1/products/${id}`, {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Create a new product
+export async function createProduct(
+    data: CreateProductRequest,
+    options?: RequestOptions
+): Promise<Product> {
+    return http<Product>('/api/v1/products', {
+        method: 'POST',
+        body: JSON.stringify(data),
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Update an existing product
+export async function updateProduct(
+    id: number,
+    data: UpdateProductRequest,
+    options?: RequestOptions
+): Promise<Product> {
+    return http<Product>(`/api/v1/products/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Delete a product
+export async function deleteProduct(
+    id: number,
+    options?: RequestOptions
+): Promise<DeleteProductResponse> {
+    return http<DeleteProductResponse>(`/api/v1/products/${id}`, {
+        method: 'DELETE',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Get product count for the current user
+export async function getProductCount(
+    options?: RequestOptions
+): Promise<number> {
+    return http<number>('/api/v1/products/count', {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Get products by HTS code
+export async function getProductsByHtsCode(
+    htsCodeId: number,
+    options?: RequestOptions
+): Promise<Product[]> {
+    return http<Product[]>(`/api/v1/products/by-hts-code/${htsCodeId}`, {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
 export const api = {
     calculateTariff,
     suggestHtsCodes,
@@ -959,4 +1102,12 @@ export const api = {
     getNewsArticleById,
     processNews,
     testPerplexity,
+    // Product operations
+    getProducts,
+    getProductById,
+    createProduct,
+    updateProduct,
+    deleteProduct,
+    getProductCount,
+    getProductsByHtsCode,
 };
