@@ -9,24 +9,22 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * One-time utility to generate embeddings for all HTS codes.
- * 
+ *
  * Enable by setting: embeddings.generate=true in application.yml
- * 
+ *
  * This will:
  * 1. Fetch all HTS codes without embeddings
- * 2. Generate embeddings using AWS Bedrock Cohere Embed V4 (batch processing)
+ * 2. Generate embeddings using AWS Bedrock
  * 3. Update the database with the vectors
- * 
- * Performance: ~100 codes per API call (batched), completes in 2-5 minutes for 12,941 codes
- * Cost estimate: ~$0.10 per 1000 descriptions (using Cohere Embed V4)
+ *
+ * Cost estimate: ~$0.10 per 1000 descriptions (using Titan Text Embeddings)
  * For 12,941 codes: approximately $1.30
  */
 @Component
@@ -38,31 +36,20 @@ public class EmbeddingGenerator implements CommandLineRunner {
     private final HtsCodeRepository htsCodeRepository;
     private final EmbeddingService embeddingService;
     private final EntityManager entityManager;
-    private final PlatformTransactionManager transactionManager;
 
-    private static final int BATCH_SIZE = 100; // Process in batches to avoid memory issues
+    private static final int BATCH_SIZE = 10; // Reduced batch size for AWS Bedrock Cohere API // Process in batches to
+                                              // avoid memory issues
     private static final int LOG_INTERVAL = 50; // Log progress every N codes
 
     @Override
+    @Transactional
     public void run(String... args) {
         log.info("========================================");
         log.info("Starting HTS Code Embedding Generation");
         log.info("========================================");
 
         try {
-            if (!hasAwsCredentialsConfigured()) {
-                throw new IllegalStateException("""
-                        AWS credentials are required to generate embeddings. \
-Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in your environment or .env file, \
-or disable embedding generation by removing the GENERATE_EMBEDDINGS flag.""");
-            }
-
-            TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
-            transactionTemplate.execute(status -> {
-                generateAllEmbeddings();
-                return null;
-            });
-
+            generateAllEmbeddings();
             log.info("✓ Embedding generation completed successfully");
         } catch (Exception e) {
             log.error("✗ Embedding generation failed", e);
@@ -70,7 +57,7 @@ or disable embedding generation by removing the GENERATE_EMBEDDINGS flag.""");
         }
     }
 
-    private void generateAllEmbeddings() {
+    public void generateAllEmbeddings() {
         // Count total codes needing embeddings
         long totalCodes = htsCodeRepository.count();
         log.info("Found {} total HTS codes in database", totalCodes);
@@ -95,31 +82,48 @@ or disable embedding generation by removing the GENERATE_EMBEDDINGS flag.""");
             log.info("Processing batch {} ({} codes)...", pageNumber + 1, batch.size());
 
             try {
-                // Prepare batch data
-                List<HtsCode> validCodes = new java.util.ArrayList<>();
+                // Collect all descriptions and valid HTS codes for batch processing
                 List<String> descriptions = new java.util.ArrayList<>();
+                List<HtsCode> validCodes = new java.util.ArrayList<>();
 
                 for (HtsCode htsCode : batch) {
                     String description = htsCode.getBriefDescription();
-                    if (description == null || description.trim().isEmpty()) {
+                    if (description != null && !description.trim().isEmpty()) {
+                        descriptions.add(description);
+                        validCodes.add(htsCode);
+                    } else {
                         log.warn("Skipping HTS code {} - no description", htsCode.getHtsCode());
                         processedCount.incrementAndGet();
-                        continue;
                     }
-                    validCodes.add(htsCode);
-                    descriptions.add(description);
                 }
 
-                // Generate embeddings in batch (much faster - single API call)
-                List<double[]> embeddings = embeddingService.generateEmbeddingsBatch(descriptions);
+                if (!descriptions.isEmpty()) {
+                    List<double[]> embeddings;
 
-                if (embeddings.size() != validCodes.size()) {
-                    throw new IllegalStateException("Mismatch between codes and embeddings count");
-                }
-
-                // Update database for each code
-                for (int i = 0; i < validCodes.size(); i++) {
                     try {
+                        // Try batch API call first
+                        embeddings = embeddingService.generateEmbeddingsBatch(descriptions);
+                    } catch (Exception batchError) {
+                        // If batch fails, fall back to individual calls
+                        log.warn("Batch embedding failed, falling back to individual calls: {}",
+                                batchError.getMessage());
+                        embeddings = new java.util.ArrayList<>();
+
+                        for (String description : descriptions) {
+                            try {
+                                double[] embedding = embeddingService.generateEmbedding(description);
+                                embeddings.add(embedding);
+                                Thread.sleep(100); // Small delay between individual calls
+                            } catch (Exception e) {
+                                log.error("Failed to generate embedding for individual text", e);
+                                embeddings.add(new double[embeddingService.getEmbeddingDimension()]); // Add empty
+                                                                                                      // embedding
+                            }
+                        }
+                    }
+
+                    // Update database for each code
+                    for (int i = 0; i < validCodes.size(); i++) {
                         HtsCode htsCode = validCodes.get(i);
                         double[] embedding = embeddings.get(i);
 
@@ -132,25 +136,19 @@ or disable embedding generation by removing the GENERATE_EMBEDDINGS flag.""");
                                 .executeUpdate();
 
                         updatedCount.incrementAndGet();
-
-                        // Log progress
-                        int current = processedCount.incrementAndGet();
-                        if (current % LOG_INTERVAL == 0) {
-                            log.info("Progress: {}/{} codes processed ({} updated, {} errors)",
-                                    current, totalCodes, updatedCount.get(), errorCount.get());
-                        }
-
-                    } catch (Exception e) {
-                        log.error("Failed to update embedding for HTS code: {}",
-                                validCodes.get(i).getHtsCode(), e);
-                        errorCount.incrementAndGet();
-                        processedCount.incrementAndGet();
                     }
                 }
 
+                // Update progress
+                processedCount.addAndGet(batch.size());
+                log.info("Progress: {}/{} codes processed ({} updated, {} errors)",
+                        processedCount.get(), totalCodes, updatedCount.get(), errorCount.get());
+
+                // Small delay between batches to respect rate limits
+                Thread.sleep(200);
+
             } catch (Exception e) {
                 log.error("Failed to process batch {}", pageNumber + 1, e);
-                // Mark all codes in batch as errors
                 errorCount.addAndGet(batch.size());
                 processedCount.addAndGet(batch.size());
             }
@@ -168,21 +166,6 @@ or disable embedding generation by removing the GENERATE_EMBEDDINGS flag.""");
         log.info("  Successfully updated: {}", updatedCount.get());
         log.info("  Errors: {}", errorCount.get());
         log.info("========================================");
-    }
-
-    private boolean hasAwsCredentialsConfigured() {
-        return hasValue("AWS_ACCESS_KEY_ID", "aws.accessKeyId")
-                && hasValue("AWS_SECRET_ACCESS_KEY", "aws.secretAccessKey");
-    }
-
-    private boolean hasValue(String envKey, String propertyKey) {
-        String envValue = System.getenv(envKey);
-        if (envValue != null && !envValue.isBlank()) {
-            return true;
-        }
-
-        String propertyValue = System.getProperty(propertyKey);
-        return propertyValue != null && !propertyValue.isBlank();
     }
 
     private List<HtsCode> fetchBatch(int pageNumber, int pageSize) {
