@@ -34,14 +34,8 @@ public class ProductResponse {
     @Schema(description = "HTS code details")
     private HtsCodeInfo htsCode;
 
-    @Schema(description = "Import country ID", example = "840")
-    private Long importCountryId;
-
     @Schema(description = "Import country ISO3 code", example = "USA")
     private String importCountryIso3;
-
-    @Schema(description = "Export country ID", example = "156")
-    private Long exportCountryId;
 
     @Schema(description = "Export country ISO3 code", example = "CHN")
     private String exportCountryIso3;
@@ -115,8 +109,7 @@ public class ProductResponse {
                 .name(product.getName())
                 .notes(product.getNotes())
                 .htsCode(HtsCodeInfo.fromEntity(product.getHtsCode()))
-                .importCountryId(product.getImportCountryId())
-                .exportCountryId(product.getExportCountryId())
+                // Note: importCountryIso3 and exportCountryIso3 are set by the service layer
                 .weightKg(product.getWeightKg())
                 .volumeCubicMeters(product.getVolumeCubicMeters())
                 .goodsValue(product.getGoodsValue())

@@ -33,13 +33,13 @@ public class UpdateProductRequest {
     @Positive(message = "HTS code ID must be positive")
     private Long htsCodeId;
 
-    @Schema(description = "Import/destination country ID", example = "840")
-    @Positive(message = "Import country ID must be positive")
-    private Long importCountryId;
+    @Schema(description = "Import/destination country ISO3 code", example = "USA")
+    @Size(min = 3, max = 3, message = "Country code must be exactly 3 characters")
+    private String importCountryIso3;
 
-    @Schema(description = "Export/origin country ID", example = "156")
-    @Positive(message = "Export country ID must be positive")
-    private Long exportCountryId;
+    @Schema(description = "Export/origin country ISO3 code", example = "CHN")
+    @Size(min = 3, max = 3, message = "Country code must be exactly 3 characters")
+    private String exportCountryIso3;
 
     @Schema(description = "Weight in kilograms", example = "100")
     @Positive(message = "Weight must be positive")
