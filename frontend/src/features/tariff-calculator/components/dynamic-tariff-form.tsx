@@ -133,6 +133,8 @@ export function DynamicTariffForm({
 	const exportCountry = watchedValues.exportCountry || "";
 
 	const previousImportCountry = useRef<string | null>(null);
+	const previousProductName = useRef<string | null>(null);
+	const isProductAutoFilled = useRef(false);
 
 	// Clear dependent fields when import country changes
 	useEffect(() => {
@@ -149,10 +151,33 @@ export function DynamicTariffForm({
 			setValue("productName", "");
 			setValue("htsCode", "");
 			setSelectedHts(null);
+			setSelectedProduct(null);
 		}
 
 		previousImportCountry.current = watchedValues.importCountry;
 	}, [watchedValues.importCountry, setValue]);
+
+	// Clear HTS code when product name changes after auto-fill
+	// This allows fresh HTS suggestions when user edits the product name
+	useEffect(() => {
+		const currentProductName = watchedValues.productName || "";
+		
+		// If we have a selected product and user starts editing the name
+		if (selectedProduct && isProductAutoFilled.current) {
+			if (
+				previousProductName.current !== null &&
+				previousProductName.current !== currentProductName
+			) {
+				// User is manually editing - clear the saved product selection and HTS
+				setSelectedProduct(null);
+				setValue("htsCode", "");
+				setSelectedHts(null);
+				isProductAutoFilled.current = false;
+			}
+		}
+		
+		previousProductName.current = currentProductName;
+	}, [watchedValues.productName, selectedProduct, setValue]);
 
 	const htsDetailsEnabled = Boolean(
 		htsCode && htsCode.length >= 7 && importCountry,
@@ -224,9 +249,19 @@ export function DynamicTariffForm({
 			// Map product data to form and reset the form with it
 			const formData = mapProductToFormData(product);
 			reset(formData);
+			
+			// Mark as auto-filled and store the initial name
+			isProductAutoFilled.current = true;
+			previousProductName.current = formData.productName || "";
+			
+			// Clear selected HTS to allow fresh lookup if user edits
+			setSelectedHts(null);
 		} else {
 			// Clear the form when product is deselected
 			reset({});
+			setSelectedHts(null);
+			isProductAutoFilled.current = false;
+			previousProductName.current = null;
 		}
 	}, [reset]);
 
@@ -542,12 +577,10 @@ export function DynamicTariffForm({
 
 			<form onSubmit={handleSubmit(handleFormSubmit)}>
 				{/* Product Selector - Quick Start */}
-				<div className="mb-6">
-					<ProductSelector
-						selectedProduct={selectedProduct}
-						onSelect={handleProductSelect}
-					/>
-				</div>
+				<ProductSelector
+					selectedProduct={selectedProduct}
+					onSelect={handleProductSelect}
+				/>
 
 				{/* Core Fields Section */}
 				<div
@@ -621,6 +654,11 @@ export function DynamicTariffForm({
 									- Select import country first
 								</span>
 							)}
+							{selectedProduct && (
+								<span className="text-xs font-normal ml-2 text-cyan-500">
+									- From saved product (edit to get new suggestions)
+								</span>
+							)}
 						</label>
 						<input
 							{...register("productName")}
@@ -628,7 +666,9 @@ export function DynamicTariffForm({
 							disabled={!importCountry}
 							className={`${inputClasses} ${
 								errors.productName ? "border-red-500" : ""
-							} ${!importCountry ? "opacity-50 cursor-not-allowed" : ""}`}
+							} ${!importCountry ? "opacity-50 cursor-not-allowed" : ""} ${
+								selectedProduct ? "border-cyan-500" : ""
+							}`}
 							placeholder={
 								!importCountry
 									? "Select import country first..."
@@ -640,7 +680,11 @@ export function DynamicTariffForm({
 								isDark ? "text-gray-400" : "text-gray-500"
 							}`}
 						>
-							💡 Enter your product name to see matching HTS codes
+							{selectedProduct ? (
+								"✏️ Edit the product name to trigger new HTS code suggestions"
+							) : (
+								"💡 Enter your product name to see matching HTS codes"
+							)}
 						</div>
 					</div>
 
