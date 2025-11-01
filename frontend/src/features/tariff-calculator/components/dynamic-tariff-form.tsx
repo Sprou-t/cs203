@@ -18,8 +18,10 @@ import {
 } from "lucide-react";
 import { HtsAutocomplete } from "./hts-autocomplete";
 import { CountrySelect } from "@/components/ui/country-select";
+import { ProductSelector } from "./product-selector";
 import { useHtsDetailsQuery } from "@/lib/api-hooks";
-import { HtsDetailsRequest, RateTypeDetails } from "@/lib/api-client";
+import { HtsDetailsRequest, RateTypeDetails, Product } from "@/lib/api-client";
+import { mapProductToFormData } from "../utils/product-mapper";
 import { z } from "zod";
 
 // Enhanced schema for dynamic form
@@ -107,6 +109,7 @@ export function DynamicTariffForm({
 	const [quantityReqs, setQuantityReqs] = useState<QuantityRequirement>(() => ({
 		...DEFAULT_QUANTITY_REQUIREMENTS,
 	}));
+	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
 	const {
 		register,
@@ -117,6 +120,7 @@ export function DynamicTariffForm({
 		setError,
 		clearErrors,
 		control,
+		reset,
 	} = useForm<DynamicTariffForm>({
 		resolver: zodResolver(dynamicTariffSchema),
 		defaultValues: initialData,
@@ -209,6 +213,20 @@ export function DynamicTariffForm({
 				return "something went wrong";
 		}
 	}, []);
+
+	// Handle saved product selection
+	const handleProductSelect = useCallback((product: Product | null) => {
+		setSelectedProduct(product);
+		
+		if (product) {
+			// Map product data to form and reset the form with it
+			const formData = mapProductToFormData(product);
+			reset(formData);
+		} else {
+			// Clear the form when product is deselected
+			reset({});
+		}
+	}, [reset]);
 
 	// Handle tariff measure selection change
 	const handleTariffMeasureChange = useCallback(
@@ -521,6 +539,14 @@ export function DynamicTariffForm({
 			</div>
 
 			<form onSubmit={handleSubmit(handleFormSubmit)}>
+				{/* Product Selector - Quick Start */}
+				<div className="mb-6">
+					<ProductSelector
+						selectedProduct={selectedProduct}
+						onSelect={handleProductSelect}
+					/>
+				</div>
+
 				{/* Core Fields Section */}
 				<div
 					className={`rounded-lg p-6 mb-6 border ${
