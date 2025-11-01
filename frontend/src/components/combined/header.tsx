@@ -42,6 +42,17 @@ export function Header() {
                         Calculator
                     </Link>
                     <Link
+                        href="/products"
+                        className={`transition-all duration-300 px-3 py-2 rounded-md ${isActiveLink('/products') || pathname?.startsWith('/products/')
+                            ? 'text-cyan-500 bg-cyan-500/10 font-semibold'
+                            : isDark
+                                ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800'
+                                : 'text-gray-500 hover:text-cyan-500 hover:bg-gray-100'
+                            }`}
+                    >
+                        Products
+                    </Link>
+                    <Link
                         href="/dashboard"
                         className={`transition-all duration-300 px-3 py-2 rounded-md ${isActiveLink('/dashboard')
                             ? 'text-cyan-500 bg-cyan-500/10 font-semibold'
