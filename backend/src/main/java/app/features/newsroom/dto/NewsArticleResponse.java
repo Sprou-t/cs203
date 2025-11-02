@@ -75,13 +75,13 @@ public class NewsArticleResponse {
         // Safely handle lazy-loaded Country entities
         if (article.getImportCountry() != null) {
             builder.importCountryId(article.getImportCountry().getId())
-                   .importCountryName(article.getImportCountry().getName())
+                   .importCountryName(article.getImportCountry().getCountry())
                    .importCountryIso3(article.getImportCountry().getIso3());
         }
         
         if (article.getExportCountry() != null) {
             builder.exportCountryId(article.getExportCountry().getId())
-                   .exportCountryName(article.getExportCountry().getName())
+                   .exportCountryName(article.getExportCountry().getCountry())
                    .exportCountryIso3(article.getExportCountry().getIso3());
         }
         

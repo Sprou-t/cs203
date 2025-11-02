@@ -32,8 +32,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${CLERK_ISSUER_URI:https://thankful-phoenix-37.clerk.accounts.dev}
-          jwk-set-uri: ${CLERK_JWKS_URI:https://thankful-phoenix-37.clerk.accounts.dev/.well-known/jwks.json}
+          issuer-uri: ${CLERK_ISSUER_URI:https://flexible-piglet-38.clerk.accounts.dev}
+          jwk-set-uri: ${CLERK_JWKS_URI:https://flexible-piglet-38.clerk.accounts.dev/.well-known/jwks.json}
 
 jwt:
   secret: ${JWT_SECRET:mySecretKey123456789012345678901234567890}
@@ -76,3 +76,15 @@ seed:
     enabled: false
   coordinates:
     enabled: false
+
+# AWS Bedrock Configuration
+aws:
+  region: ${AWS_REGION:us-east-1}
+  # AWS credentials will be auto-discovered from:
+  # 1. Environment variables (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)
+  # 2. AWS credentials file (~/.aws/credentials)
+  # 3. EC2 instance profile (if running on AWS)
+
+# Embedding Generation (one-time setup)
+embeddings:
+  generate: ${GENERATE_EMBEDDINGS:false} # Set to true to generate embeddings on startup

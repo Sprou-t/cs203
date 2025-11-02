@@ -19,7 +19,8 @@ interface CountrySelectProps {
 	className?: string;
 	showAllOption?: boolean;
 	allOptionLabel?: string;
-	countries?: "all" | "import-only"; // For future extensibility
+	countries?: "all" | "import-only" | "preseed"; // For future extensibility
+	excludeValues?: string[];
 }
 
 const FALLBACK_COUNTRIES: Country[] = [
@@ -32,6 +33,30 @@ const FALLBACK_COUNTRIES: Country[] = [
 ];
 
 const IMPORT_ONLY_COUNTRIES: Country[] = [
+	{ value: "USA", label: "USA - United States of America (the)" },
+	{ value: "CHN", label: "CHN - China" },
+	{ value: "DEU", label: "DEU - Germany" },
+	{ value: "FRA", label: "FRA - France" },
+	{ value: "JPN", label: "JPN - Japan" },
+	{ value: "SGP", label: "SGP - Singapore" },
+	{ value: "BRA", label: "BRA - Brazil" },
+	{ value: "CAN", label: "CAN - Canada" },
+];
+
+const PRESEED_COUNTRIES: Country[] = [
+	{ value: "AFG", label: "AFG - Afghanistan" },
+	{ value: "AUS", label: "AUS - Australia" },
+	{ value: "BRA", label: "BRA - Brazil" },
+	{ value: "CAN", label: "CAN - Canada" },
+	{ value: "CHN", label: "CHN - China" },
+	{ value: "DEU", label: "DEU - Germany" },
+	{ value: "FRA", label: "FRA - France" },
+	{ value: "GBR", label: "GBR - United Kingdom" },
+	{ value: "IND", label: "IND - India" },
+	{ value: "JPN", label: "JPN - Japan" },
+	{ value: "KOR", label: "KOR - South Korea" },
+	{ value: "MEX", label: "MEX - Mexico" },
+	{ value: "SGP", label: "SGP - Singapore" },
 	{ value: "USA", label: "USA - United States of America (the)" },
 ];
 
@@ -46,20 +71,56 @@ export function CountrySelect({
 	showAllOption = false,
 	allOptionLabel = "All Countries",
 	countries = "all",
+	excludeValues,
 }: CountrySelectProps) {
 	const { resolvedTheme } = useTheme();
 	const isDark = resolvedTheme === "dark";
 
 	const countriesQuery = useCountriesQuery();
 
+	useEffect(() => {
+		if (excludeValues && excludeValues.includes(value)) {
+			onChange("");
+		}
+	}, [excludeValues, value, onChange]);
+
 	// Determine which countries to show
-	const availableCountries =
+	const baseCountries =
 		countries === "import-only"
 			? IMPORT_ONLY_COUNTRIES
-			: (countriesQuery.data?.map((country) => ({
-					value: country.iso3,
-					label: `${country.iso3} - ${country.name}`,
-				})) ?? FALLBACK_COUNTRIES);
+			: countries === "preseed"
+				? PRESEED_COUNTRIES
+				: (countriesQuery.data?.map((country) => ({
+						value: country.iso3,
+						label: `${country.iso3} - ${country.name}`,
+					})) ?? FALLBACK_COUNTRIES);
+
+	const availableCountries = excludeValues
+		? baseCountries.filter((country) => !excludeValues.includes(country.value))
+		: baseCountries;
+
+	// If the current value is not present in the available list (for example
+	// when editing an entity whose country is outside the current options set),
+	// make sure the dropdown still shows that value by prepending it to the
+	// list. Prefer the full country data from the query when available.
+	const finalCountries = (() => {
+		if (!value) return availableCountries;
+
+		const exists = availableCountries.some((c) => c.value === value);
+		if (exists) return availableCountries;
+
+		// Try to find the country in the fetched list
+		const fetched = countriesQuery.data?.find((c) => c.iso3 === value);
+		if (fetched) {
+			const option = { value: fetched.iso3, label: `${fetched.iso3} - ${fetched.name}` };
+			return [option, ...availableCountries];
+		}
+
+		// Fallback: add a simple option using the ISO3 value so the select can
+		// display the currently selected country even if full data isn't loaded.
+		const fallback = { value, label: `${value} - ${value}` };
+		return [fallback, ...availableCountries];
+	})();
 
 	const isLoadingCountries = countriesQuery.isLoading && countries === "all";
 
@@ -109,7 +170,7 @@ export function CountrySelect({
 
 					{showAllOption && <option value="">{allOptionLabel}</option>}
 
-					{availableCountries.map((country) => (
+					{finalCountries.map((country) => (
 						<option key={country.value} value={country.value}>
 							{country.label}
 						</option>

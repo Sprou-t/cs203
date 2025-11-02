@@ -8,14 +8,17 @@ export function ThemeToggle() {
   const { setTheme, resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
+  // Wait until mounted to avoid hydration mismatch
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  // Don't render anything until mounted to avoid hydration mismatch
+  // Return placeholder while mounting
   if (!mounted) {
     return (
-      <div className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-gray-600 bg-gray-800" />
+      <div className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-gray-300 bg-gray-50">
+        <div className="h-4 w-4" />
+      </div>
     )
   }
 
@@ -29,6 +32,7 @@ export function ThemeToggle() {
           ? 'border-gray-600 bg-gray-800 hover:bg-gray-600'
           : 'border-gray-300 bg-gray-50 hover:bg-gray-100'
       }`}
+      aria-label="Toggle theme"
     >
       {isDark ? (
         <Sun className="h-4 w-4 text-gray-300" />

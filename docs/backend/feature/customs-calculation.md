@@ -23,7 +23,7 @@ This feature provides an API to calculate customs processing fees and other mand
 - `importIso3` (string, required): ISO3 code of the importing country
 - `exportIso3` (string, required): ISO3 code of the exporting country
 - `htsCode` (string, required): HTS code of the product being imported
-- `customsValue` (number, required): Value of the goods being imported
+- `customsValue` (number, required): Declared value of the goods being imported (in USD or specified currency)
 - `transportMode` (string, required): Transport method - "sea", "air", or "land"
 
 ## Response
@@ -39,22 +39,104 @@ This feature provides an API to calculate customs processing fees and other mand
 ### Response Fields
 
 - `total`: The total of all customs processing fees
-- `mpfPortion`: Administrative fee for processing imports (Merchandise Processing Fee)
-- `hmfPortion`: Fee applied to sea shipments (Harbour Maintenance Fee)
+- `mpfPortion`: Merchandise Processing Fee - administrative fee for processing imports
+- `hmfPortion`: Harbor Maintenance Fee - fee applied to sea shipments (0 for non-sea transport)
 
-## Fee Calculation
+## Fee Calculation Details
 
 ### Merchandise Processing Fee (MPF)
 
+The MPF is charged for customs processing services:
+
 - **Rate**: 0.3464% of declared value
-- **Minimum**: $32.71
-- **Maximum**: $634.62
+- **Minimum**: $32.71 (applied to low-value shipments)
+- **Maximum**: $634.62 (cap for high-value shipments)
+
+**Calculation Logic**:
+```
+1. Base Fee = Customs Value × 0.003464
+2. If Base Fee < $32.71, then MPF = $32.71
+3. If Base Fee > $634.62, then MPF = $634.62
+4. Otherwise, MPF = Base Fee
+```
+
+**Examples**:
+- Shipment value $5,000: MPF = $32.71 (minimum applied)
+- Shipment value $50,000: MPF = $173.20
+- Shipment value $200,000: MPF = $634.62 (maximum cap)
 
 ### Harbor Maintenance Fee (HMF)
 
+The HMF funds port infrastructure maintenance:
+
 - **Rate**: 0.125% of declared value
-- Applied only to sea shipments arriving at US ports
-- No minimum or maximum
+- **Applies to**: Sea shipments only
+- **No minimum or maximum**: Directly proportional to value
+
+**Calculation Logic**:
+```
+If Transport Mode = "sea":
+    HMF = Customs Value × 0.00125
+Else:
+    HMF = 0
+```
+
+**Examples**:
+- $50,000 sea shipment: HMF = $62.50
+- $50,000 air shipment: HMF = $0.00
+
+## Calculation Formula
+
+```
+Total Customs Fee = MPF + HMF
+
+Where:
+  MPF = max($32.71, min($634.62, Customs Value × 0.003464))
+  HMF = Customs Value × 0.00125 (if sea transport, else 0)
+```
+
+## Transport Mode Impact
+
+| Transport Mode | MPF | HMF | Total Impact |
+|----------------|-----|-----|--------------|
+| Sea | ✓ Applied | ✓ Applied | Highest fees |
+| Air | ✓ Applied | ✗ Not Applied | MPF only |
+| Land | ✓ Applied | ✗ Not Applied | MPF only |
+
+## Example Calculations
+
+### Example 1: Low-Value Sea Shipment
+```json
+{
+  "customsValue": 5000,
+  "transportMode": "sea"
+}
+```
+- MPF: $32.71 (minimum)
+- HMF: $6.25 (5000 × 0.00125)
+- **Total: $38.96**
+
+### Example 2: Medium-Value Air Shipment
+```json
+{
+  "customsValue": 50000,
+  "transportMode": "air"
+}
+```
+- MPF: $173.20 (50000 × 0.003464)
+- HMF: $0.00 (not sea transport)
+- **Total: $173.20**
+
+### Example 3: High-Value Sea Shipment
+```json
+{
+  "customsValue": 200000,
+  "transportMode": "sea"
+}
+```
+- MPF: $634.62 (maximum cap)
+- HMF: $250.00 (200000 × 0.00125)
+- **Total: $884.62**
 
 ## Example curl
 
@@ -67,7 +149,7 @@ curl -X POST http://localhost:8080/api/v1/customs/calculate \
     "htsCode": "8517120000",
     "customsValue": 50000,
     "transportMode": "sea"
-  }'
+    }'
 ```
 
 ## Notes

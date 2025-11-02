@@ -6,7 +6,7 @@ This script converts raw tariff data into clean pandas DataFrames for backend se
 It supports any importing countries, not just USA and China.
 
 Usage:
-    python convert_to_dataframes_generic.py --countries USA,CHN,FRA
+    python convert_to_dataframes_generic.py --countries USA,CHN
     python convert_to_dataframes_generic.py --countries USA  # Single country
 """
 
@@ -15,6 +15,7 @@ import sys
 import argparse
 from pathlib import Path
 import logging
+from typing import Dict, List
 
 # Add the src directory to the path
 current_dir = Path(__file__).parent
@@ -24,8 +25,9 @@ sys.path.append(str(src_dir))
 from transform.agreement_processor import AgreementProcessor
 from transform.country_agreement_processor import CountryAgreementProcessor
 from transform.tariff_processor import TariffProcessor
-from transform.hts_processor import HTSProcessor
+from transform.hts_processor import process_hts_codes
 from extract.kaggle_extractor import KaggleExtractor
+from config.importer_config import PRESEED_IMPORTERS, PRESEED_IMPORTER_ID_MAP, PRESEED_IMPORTER_CODE_MAP
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -384,136 +386,165 @@ def create_countries_dataframe() -> pd.DataFrame:
             {'country_id': 62, 'iso3': 'GEO', 'country': 'Georgia'},
             {'country_id': 63, 'iso3': 'DEU', 'country': 'Germany'},
             {'country_id': 64, 'iso3': 'GHA', 'country': 'Ghana'},
-            {'country_id': 65, 'iso3': 'GRC', 'country': 'Greece'},
-            {'country_id': 66, 'iso3': 'GRD', 'country': 'Grenada'},
-            {'country_id': 67, 'iso3': 'GTM', 'country': 'Guatemala'},
-            {'country_id': 68, 'iso3': 'GIN', 'country': 'Guinea'},
-            {'country_id': 69, 'iso3': 'GNB', 'country': 'Guinea-Bissau'},
-            {'country_id': 70, 'iso3': 'GUY', 'country': 'Guyana'},
-            {'country_id': 71, 'iso3': 'HTI', 'country': 'Haiti'},
-            {'country_id': 72, 'iso3': 'HND', 'country': 'Honduras'},
-            {'country_id': 73, 'iso3': 'HUN', 'country': 'Hungary'},
-            {'country_id': 74, 'iso3': 'ISL', 'country': 'Iceland'},
-            {'country_id': 75, 'iso3': 'IND', 'country': 'India'},
-            {'country_id': 76, 'iso3': 'IDN', 'country': 'Indonesia'},
-            {'country_id': 77, 'iso3': 'IRN', 'country': 'Iran'},
-            {'country_id': 78, 'iso3': 'IRQ', 'country': 'Iraq'},
-            {'country_id': 79, 'iso3': 'IRL', 'country': 'Ireland'},
-            {'country_id': 80, 'iso3': 'ISR', 'country': 'Israel'},
-            {'country_id': 81, 'iso3': 'ITA', 'country': 'Italy'},
-            {'country_id': 82, 'iso3': 'JAM', 'country': 'Jamaica'},
-            {'country_id': 83, 'iso3': 'JPN', 'country': 'Japan'},
-            {'country_id': 84, 'iso3': 'JOR', 'country': 'Jordan'},
-            {'country_id': 85, 'iso3': 'KAZ', 'country': 'Kazakhstan'},
-            {'country_id': 86, 'iso3': 'KEN', 'country': 'Kenya'},
-            {'country_id': 87, 'iso3': 'KIR', 'country': 'Kiribati'},
-            {'country_id': 88, 'iso3': 'PRK', 'country': 'North Korea'},
-            {'country_id': 89, 'iso3': 'KOR', 'country': 'South Korea'},
-            {'country_id': 90, 'iso3': 'KWT', 'country': 'Kuwait'},
-            {'country_id': 91, 'iso3': 'KGZ', 'country': 'Kyrgyzstan'},
-            {'country_id': 92, 'iso3': 'LAO', 'country': 'Laos'},
-            {'country_id': 93, 'iso3': 'LVA', 'country': 'Latvia'},
-            {'country_id': 94, 'iso3': 'LBN', 'country': 'Lebanon'},
-            {'country_id': 95, 'iso3': 'LSO', 'country': 'Lesotho'},
-            {'country_id': 96, 'iso3': 'LBR', 'country': 'Liberia'},
-            {'country_id': 97, 'iso3': 'LBY', 'country': 'Libya'},
-            {'country_id': 98, 'iso3': 'LIE', 'country': 'Liechtenstein'},
-            {'country_id': 99, 'iso3': 'LTU', 'country': 'Lithuania'},
-            {'country_id': 100, 'iso3': 'LUX', 'country': 'Luxembourg'},
-            {'country_id': 101, 'iso3': 'MKD', 'country': 'Macedonia'},
-            {'country_id': 102, 'iso3': 'MDG', 'country': 'Madagascar'},
-            {'country_id': 103, 'iso3': 'MWI', 'country': 'Malawi'},
-            {'country_id': 104, 'iso3': 'MYS', 'country': 'Malaysia'},
-            {'country_id': 105, 'iso3': 'MDV', 'country': 'Maldives'},
-            {'country_id': 106, 'iso3': 'MLI', 'country': 'Mali'},
-            {'country_id': 107, 'iso3': 'MLT', 'country': 'Malta'},
-            {'country_id': 108, 'iso3': 'MHL', 'country': 'Marshall Islands'},
-            {'country_id': 109, 'iso3': 'MRT', 'country': 'Mauritania'},
-            {'country_id': 110, 'iso3': 'MUS', 'country': 'Mauritius'},
-            {'country_id': 111, 'iso3': 'MEX', 'country': 'Mexico'},
-            {'country_id': 112, 'iso3': 'FSM', 'country': 'Micronesia'},
-            {'country_id': 113, 'iso3': 'MDA', 'country': 'Moldova'},
-            {'country_id': 114, 'iso3': 'MCO', 'country': 'Monaco'},
-            {'country_id': 115, 'iso3': 'MNG', 'country': 'Mongolia'},
-            {'country_id': 116, 'iso3': 'MNE', 'country': 'Montenegro'},
-            {'country_id': 117, 'iso3': 'MAR', 'country': 'Morocco'},
-            {'country_id': 118, 'iso3': 'MOZ', 'country': 'Mozambique'},
-            {'country_id': 119, 'iso3': 'MMR', 'country': 'Myanmar'},
-            {'country_id': 120, 'iso3': 'NAM', 'country': 'Namibia'},
-            {'country_id': 121, 'iso3': 'NRU', 'country': 'Nauru'},
-            {'country_id': 122, 'iso3': 'NPL', 'country': 'Nepal'},
-            {'country_id': 123, 'iso3': 'NLD', 'country': 'Netherlands'},
-            {'country_id': 124, 'iso3': 'NZL', 'country': 'New Zealand'},
-            {'country_id': 125, 'iso3': 'NIC', 'country': 'Nicaragua'},
-            {'country_id': 126, 'iso3': 'NER', 'country': 'Niger'},
-            {'country_id': 127, 'iso3': 'NGA', 'country': 'Nigeria'},
-            {'country_id': 128, 'iso3': 'NOR', 'country': 'Norway'},
-            {'country_id': 129, 'iso3': 'OMN', 'country': 'Oman'},
-            {'country_id': 130, 'iso3': 'PAK', 'country': 'Pakistan'},
-            {'country_id': 131, 'iso3': 'PLW', 'country': 'Palau'},
-            {'country_id': 132, 'iso3': 'PAN', 'country': 'Panama'},
-            {'country_id': 133, 'iso3': 'PNG', 'country': 'Papua New Guinea'},
-            {'country_id': 134, 'iso3': 'PRY', 'country': 'Paraguay'},
-            {'country_id': 135, 'iso3': 'PER', 'country': 'Peru'},
-            {'country_id': 136, 'iso3': 'PHL', 'country': 'Philippines'},
-            {'country_id': 137, 'iso3': 'POL', 'country': 'Poland'},
-            {'country_id': 138, 'iso3': 'PRT', 'country': 'Portugal'},
-            {'country_id': 139, 'iso3': 'QAT', 'country': 'Qatar'},
-            {'country_id': 140, 'iso3': 'ROU', 'country': 'Romania'},
-            {'country_id': 141, 'iso3': 'RUS', 'country': 'Russia'},
-            {'country_id': 142, 'iso3': 'RWA', 'country': 'Rwanda'},
-            {'country_id': 143, 'iso3': 'KNA', 'country': 'Saint Kitts and Nevis'},
-            {'country_id': 144, 'iso3': 'LCA', 'country': 'Saint Lucia'},
-            {'country_id': 145, 'iso3': 'VCT', 'country': 'Saint Vincent and the Grenadines'},
-            {'country_id': 146, 'iso3': 'WSM', 'country': 'Samoa'},
-            {'country_id': 147, 'iso3': 'SMR', 'country': 'San Marino'},
-            {'country_id': 148, 'iso3': 'STP', 'country': 'São Tomé and Príncipe'},
-            {'country_id': 149, 'iso3': 'SAU', 'country': 'Saudi Arabia'},
-            {'country_id': 150, 'iso3': 'SEN', 'country': 'Senegal'},
-            {'country_id': 151, 'iso3': 'SRB', 'country': 'Serbia'},
-            {'country_id': 152, 'iso3': 'SYC', 'country': 'Seychelles'},
-            {'country_id': 153, 'iso3': 'SLE', 'country': 'Sierra Leone'},
-            {'country_id': 154, 'iso3': 'SGP', 'country': 'Singapore'},
-            {'country_id': 155, 'iso3': 'SVK', 'country': 'Slovakia'},
-            {'country_id': 156, 'iso3': 'SVN', 'country': 'Slovenia'},
-            {'country_id': 157, 'iso3': 'SLB', 'country': 'Solomon Islands'},
-            {'country_id': 158, 'iso3': 'SOM', 'country': 'Somalia'},
-            {'country_id': 159, 'iso3': 'ZAF', 'country': 'South Africa'},
-            {'country_id': 160, 'iso3': 'SSD', 'country': 'South Sudan'},
-            {'country_id': 161, 'iso3': 'ESP', 'country': 'Spain'},
-            {'country_id': 162, 'iso3': 'LKA', 'country': 'Sri Lanka'},
-            {'country_id': 163, 'iso3': 'SDN', 'country': 'Sudan'},
-            {'country_id': 164, 'iso3': 'SUR', 'country': 'Suriname'},
-            {'country_id': 165, 'iso3': 'SWZ', 'country': 'Swaziland'},
-            {'country_id': 166, 'iso3': 'SWE', 'country': 'Sweden'},
-            {'country_id': 167, 'iso3': 'CHE', 'country': 'Switzerland'},
-            {'country_id': 168, 'iso3': 'SYR', 'country': 'Syria'},
-            {'country_id': 169, 'iso3': 'TWN', 'country': 'Taiwan'},
-            {'country_id': 170, 'iso3': 'TJK', 'country': 'Tajikistan'},
-            {'country_id': 171, 'iso3': 'TZA', 'country': 'Tanzania'},
-            {'country_id': 172, 'iso3': 'THA', 'country': 'Thailand'},
-            {'country_id': 173, 'iso3': 'TLS', 'country': 'Timor-Leste'},
-            {'country_id': 174, 'iso3': 'TGO', 'country': 'Togo'},
-            {'country_id': 175, 'iso3': 'TON', 'country': 'Tonga'},
-            {'country_id': 176, 'iso3': 'TTO', 'country': 'Trinidad and Tobago'},
-            {'country_id': 177, 'iso3': 'TUN', 'country': 'Tunisia'},
-            {'country_id': 178, 'iso3': 'TUR', 'country': 'Turkey'},
-            {'country_id': 179, 'iso3': 'TKM', 'country': 'Turkmenistan'},
-            {'country_id': 180, 'iso3': 'TUV', 'country': 'Tuvalu'},
-            {'country_id': 181, 'iso3': 'UGA', 'country': 'Uganda'},
-            {'country_id': 182, 'iso3': 'UKR', 'country': 'Ukraine'},
-            {'country_id': 183, 'iso3': 'ARE', 'country': 'United Arab Emirates'},
-            {'country_id': 184, 'iso3': 'GBR', 'country': 'United Kingdom'},
-            {'country_id': 185, 'iso3': 'USA', 'country': 'United States'},
-            {'country_id': 186, 'iso3': 'URY', 'country': 'Uruguay'},
-            {'country_id': 187, 'iso3': 'UZB', 'country': 'Uzbekistan'},
-            {'country_id': 188, 'iso3': 'VUT', 'country': 'Vanuatu'},
-            {'country_id': 189, 'iso3': 'VAT', 'country': 'Vatican City'},
-            {'country_id': 190, 'iso3': 'VEN', 'country': 'Venezuela'},
-            {'country_id': 191, 'iso3': 'VNM', 'country': 'Vietnam'},
-            {'country_id': 192, 'iso3': 'YEM', 'country': 'Yemen'},
-            {'country_id': 193, 'iso3': 'ZMB', 'country': 'Zambia'},
-            {'country_id': 194, 'iso3': 'ZWE', 'country': 'Zimbabwe'}
+            {'country_id': 65, 'iso3': 'GIB', 'country': 'Gibraltar'},
+            {'country_id': 66, 'iso3': 'GRC', 'country': 'Greece'},
+            {'country_id': 67, 'iso3': 'GRL', 'country': 'Greenland'},
+            {'country_id': 68, 'iso3': 'GRD', 'country': 'Grenada'},
+            {'country_id': 69, 'iso3': 'GLP', 'country': 'Guadeloupe'},
+            {'country_id': 70, 'iso3': 'GUM', 'country': 'Guam'},
+            {'country_id': 71, 'iso3': 'GTM', 'country': 'Guatemala'},
+            {'country_id': 72, 'iso3': 'GGY', 'country': 'Guernsey'},
+            {'country_id': 73, 'iso3': 'GIN', 'country': 'Guinea'},
+            {'country_id': 74, 'iso3': 'GNB', 'country': 'Guinea-Bissau'},
+            {'country_id': 75, 'iso3': 'GUY', 'country': 'Guyana'},
+            {'country_id': 76, 'iso3': 'HTI', 'country': 'Haiti'},
+            {'country_id': 77, 'iso3': 'HMD', 'country': 'Heard Island and McDonald Islands'},
+            {'country_id': 78, 'iso3': 'VAT', 'country': 'Holy See'},
+            {'country_id': 79, 'iso3': 'HND', 'country': 'Honduras'},
+            {'country_id': 80, 'iso3': 'HKG', 'country': 'Hong Kong'},
+            {'country_id': 81, 'iso3': 'HUN', 'country': 'Hungary'},
+            {'country_id': 82, 'iso3': 'ISL', 'country': 'Iceland'},
+            {'country_id': 83, 'iso3': 'IND', 'country': 'India'},
+            {'country_id': 84, 'iso3': 'IDN', 'country': 'Indonesia'},
+            {'country_id': 85, 'iso3': 'IRN', 'country': 'Iran'},
+            {'country_id': 86, 'iso3': 'IRQ', 'country': 'Iraq'},
+            {'country_id': 87, 'iso3': 'IRL', 'country': 'Ireland'},
+            {'country_id': 88, 'iso3': 'IMN', 'country': 'Isle of Man'},
+            {'country_id': 89, 'iso3': 'ISR', 'country': 'Israel'},
+            {'country_id': 90, 'iso3': 'ITA', 'country': 'Italy'},
+            {'country_id': 91, 'iso3': 'JAM', 'country': 'Jamaica'},
+            {'country_id': 92, 'iso3': 'JPN', 'country': 'Japan'},
+            {'country_id': 93, 'iso3': 'JEY', 'country': 'Jersey'},
+            {'country_id': 94, 'iso3': 'JOR', 'country': 'Jordan'},
+            {'country_id': 95, 'iso3': 'KAZ', 'country': 'Kazakhstan'},
+            {'country_id': 96, 'iso3': 'KEN', 'country': 'Kenya'},
+            {'country_id': 97, 'iso3': 'KIR', 'country': 'Kiribati'},
+            {'country_id': 98, 'iso3': 'PRK', 'country': 'North Korea'},
+            {'country_id': 99, 'iso3': 'KOR', 'country': 'South Korea'},
+            {'country_id': 100, 'iso3': 'KWT', 'country': 'Kuwait'},
+            {'country_id': 101, 'iso3': 'KGZ', 'country': 'Kyrgyzstan'},
+            {'country_id': 102, 'iso3': 'LAO', 'country': 'Laos'},
+            {'country_id': 103, 'iso3': 'LVA', 'country': 'Latvia'},
+            {'country_id': 104, 'iso3': 'LBN', 'country': 'Lebanon'},
+            {'country_id': 105, 'iso3': 'LSO', 'country': 'Lesotho'},
+            {'country_id': 106, 'iso3': 'LBR', 'country': 'Liberia'},
+            {'country_id': 107, 'iso3': 'LBY', 'country': 'Libya'},
+            {'country_id': 108, 'iso3': 'LIE', 'country': 'Liechtenstein'},
+            {'country_id': 109, 'iso3': 'LTU', 'country': 'Lithuania'},
+            {'country_id': 110, 'iso3': 'LUX', 'country': 'Luxembourg'},
+            {'country_id': 111, 'iso3': 'MAC', 'country': 'Macao'},
+            {'country_id': 112, 'iso3': 'MKD', 'country': 'Macedonia'},
+            {'country_id': 113, 'iso3': 'MDG', 'country': 'Madagascar'},
+            {'country_id': 114, 'iso3': 'MWI', 'country': 'Malawi'},
+            {'country_id': 115, 'iso3': 'MYS', 'country': 'Malaysia'},
+            {'country_id': 116, 'iso3': 'MDV', 'country': 'Maldives'},
+            {'country_id': 117, 'iso3': 'MLI', 'country': 'Mali'},
+            {'country_id': 118, 'iso3': 'MLT', 'country': 'Malta'},
+            {'country_id': 119, 'iso3': 'MHL', 'country': 'Marshall Islands'},
+            {'country_id': 120, 'iso3': 'MRT', 'country': 'Mauritania'},
+            {'country_id': 121, 'iso3': 'MUS', 'country': 'Mauritius'},
+            {'country_id': 122, 'iso3': 'MYT', 'country': 'Mayotte'},
+            {'country_id': 123, 'iso3': 'MEX', 'country': 'Mexico'},
+            {'country_id': 124, 'iso3': 'FSM', 'country': 'Micronesia'},
+            {'country_id': 125, 'iso3': 'MDA', 'country': 'Moldova'},
+            {'country_id': 126, 'iso3': 'MCO', 'country': 'Monaco'},
+            {'country_id': 127, 'iso3': 'MNG', 'country': 'Mongolia'},
+            {'country_id': 128, 'iso3': 'MNE', 'country': 'Montenegro'},
+            {'country_id': 129, 'iso3': 'MSR', 'country': 'Montserrat'},
+            {'country_id': 130, 'iso3': 'MAR', 'country': 'Morocco'},
+            {'country_id': 131, 'iso3': 'MOZ', 'country': 'Mozambique'},
+            {'country_id': 132, 'iso3': 'MMR', 'country': 'Myanmar'},
+            {'country_id': 133, 'iso3': 'NAM', 'country': 'Namibia'},
+            {'country_id': 134, 'iso3': 'NRU', 'country': 'Nauru'},
+            {'country_id': 135, 'iso3': 'NPL', 'country': 'Nepal'},
+            {'country_id': 136, 'iso3': 'NLD', 'country': 'Netherlands'},
+            {'country_id': 137, 'iso3': 'NCL', 'country': 'New Caledonia'},
+            {'country_id': 138, 'iso3': 'NZL', 'country': 'New Zealand'},
+            {'country_id': 139, 'iso3': 'NIC', 'country': 'Nicaragua'},
+            {'country_id': 140, 'iso3': 'NER', 'country': 'Niger'},
+            {'country_id': 141, 'iso3': 'NGA', 'country': 'Nigeria'},
+            {'country_id': 142, 'iso3': 'NIU', 'country': 'Niue'},
+            {'country_id': 143, 'iso3': 'NFK', 'country': 'Norfolk Island'},
+            {'country_id': 144, 'iso3': 'NOR', 'country': 'Norway'},
+            {'country_id': 145, 'iso3': 'OMN', 'country': 'Oman'},
+            {'country_id': 146, 'iso3': 'PAK', 'country': 'Pakistan'},
+            {'country_id': 147, 'iso3': 'PLW', 'country': 'Palau'},
+            {'country_id': 148, 'iso3': 'PAN', 'country': 'Panama'},
+            {'country_id': 149, 'iso3': 'PNG', 'country': 'Papua New Guinea'},
+            {'country_id': 150, 'iso3': 'PRY', 'country': 'Paraguay'},
+            {'country_id': 151, 'iso3': 'PER', 'country': 'Peru'},
+            {'country_id': 152, 'iso3': 'PHL', 'country': 'Philippines'},
+            {'country_id': 153, 'iso3': 'PCN', 'country': 'Pitcairn Islands'},
+            {'country_id': 154, 'iso3': 'POL', 'country': 'Poland'},
+            {'country_id': 155, 'iso3': 'PRT', 'country': 'Portugal'},
+            {'country_id': 156, 'iso3': 'PRI', 'country': 'Puerto Rico'},
+            {'country_id': 157, 'iso3': 'QAT', 'country': 'Qatar'},
+            {'country_id': 158, 'iso3': 'REU', 'country': 'Réunion'},
+            {'country_id': 159, 'iso3': 'ROU', 'country': 'Romania'},
+            {'country_id': 160, 'iso3': 'RUS', 'country': 'Russia'},
+            {'country_id': 161, 'iso3': 'RWA', 'country': 'Rwanda'},
+            {'country_id': 162, 'iso3': 'BLM', 'country': 'Saint Barthélemy'},
+            {'country_id': 163, 'iso3': 'SHN', 'country': 'Saint Helena'},
+            {'country_id': 164, 'iso3': 'KNA', 'country': 'Saint Kitts and Nevis'},
+            {'country_id': 165, 'iso3': 'LCA', 'country': 'Saint Lucia'},
+            {'country_id': 166, 'iso3': 'MAF', 'country': 'Saint Martin'},
+            {'country_id': 167, 'iso3': 'SPM', 'country': 'Saint Pierre and Miquelon'},
+            {'country_id': 168, 'iso3': 'VCT', 'country': 'Saint Vincent and the Grenadines'},
+            {'country_id': 169, 'iso3': 'WSM', 'country': 'Samoa'},
+            {'country_id': 170, 'iso3': 'SMR', 'country': 'San Marino'},
+            {'country_id': 171, 'iso3': 'STP', 'country': 'São Tomé and Príncipe'},
+            {'country_id': 172, 'iso3': 'SAU', 'country': 'Saudi Arabia'},
+            {'country_id': 173, 'iso3': 'SEN', 'country': 'Senegal'},
+            {'country_id': 174, 'iso3': 'SRB', 'country': 'Serbia'},
+            {'country_id': 175, 'iso3': 'SYC', 'country': 'Seychelles'},
+            {'country_id': 176, 'iso3': 'SLE', 'country': 'Sierra Leone'},
+            {'country_id': 177, 'iso3': 'SGP', 'country': 'Singapore'},
+            {'country_id': 178, 'iso3': 'SXM', 'country': 'Sint Maarten'},
+            {'country_id': 179, 'iso3': 'SVK', 'country': 'Slovakia'},
+            {'country_id': 180, 'iso3': 'SVN', 'country': 'Slovenia'},
+            {'country_id': 181, 'iso3': 'SLB', 'country': 'Solomon Islands'},
+            {'country_id': 182, 'iso3': 'SOM', 'country': 'Somalia'},
+            {'country_id': 183, 'iso3': 'ZAF', 'country': 'South Africa'},
+            {'country_id': 184, 'iso3': 'SSD', 'country': 'South Sudan'},
+            {'country_id': 185, 'iso3': 'ESP', 'country': 'Spain'},
+            {'country_id': 186, 'iso3': 'LKA', 'country': 'Sri Lanka'},
+            {'country_id': 187, 'iso3': 'SDN', 'country': 'Sudan'},
+            {'country_id': 188, 'iso3': 'SUR', 'country': 'Suriname'},
+            {'country_id': 189, 'iso3': 'SJM', 'country': 'Svalbard and Jan Mayen'},
+            {'country_id': 190, 'iso3': 'SWE', 'country': 'Sweden'},
+            {'country_id': 191, 'iso3': 'CHE', 'country': 'Switzerland'},
+            {'country_id': 192, 'iso3': 'SYR', 'country': 'Syria'},
+            {'country_id': 193, 'iso3': 'TWN', 'country': 'Taiwan'},
+            {'country_id': 194, 'iso3': 'TJK', 'country': 'Tajikistan'},
+            {'country_id': 195, 'iso3': 'TZA', 'country': 'Tanzania'},
+            {'country_id': 196, 'iso3': 'THA', 'country': 'Thailand'},
+            {'country_id': 197, 'iso3': 'TLS', 'country': 'Timor-Leste'},
+            {'country_id': 198, 'iso3': 'TGO', 'country': 'Togo'},
+            {'country_id': 199, 'iso3': 'TKL', 'country': 'Tokelau'},
+            {'country_id': 200, 'iso3': 'TON', 'country': 'Tonga'},
+            {'country_id': 201, 'iso3': 'TTO', 'country': 'Trinidad and Tobago'},
+            {'country_id': 202, 'iso3': 'TUN', 'country': 'Tunisia'},
+            {'country_id': 203, 'iso3': 'TUR', 'country': 'Turkey'},
+            {'country_id': 204, 'iso3': 'TKM', 'country': 'Turkmenistan'},
+            {'country_id': 205, 'iso3': 'TCA', 'country': 'Turks and Caicos Islands'},
+            {'country_id': 206, 'iso3': 'TUV', 'country': 'Tuvalu'},
+            {'country_id': 207, 'iso3': 'UGA', 'country': 'Uganda'},
+            {'country_id': 208, 'iso3': 'UKR', 'country': 'Ukraine'},
+            {'country_id': 209, 'iso3': 'ARE', 'country': 'United Arab Emirates'},
+            {'country_id': 210, 'iso3': 'GBR', 'country': 'United Kingdom'},
+            {'country_id': 211, 'iso3': 'UMI', 'country': 'United States Minor Outlying Islands'},
+            {'country_id': 212, 'iso3': 'URY', 'country': 'Uruguay'},
+            {'country_id': 213, 'iso3': 'UZB', 'country': 'Uzbekistan'},
+            {'country_id': 214, 'iso3': 'VUT', 'country': 'Vanuatu'},
+            {'country_id': 215, 'iso3': 'VEN', 'country': 'Venezuela'},
+            {'country_id': 216, 'iso3': 'VNM', 'country': 'Vietnam'},
+            {'country_id': 217, 'iso3': 'VGB', 'country': 'Virgin Islands (British)'},
+            {'country_id': 218, 'iso3': 'VIR', 'country': 'Virgin Islands (U.S.)'},
+            {'country_id': 219, 'iso3': 'WLF', 'country': 'Wallis and Futuna'},
+            {'country_id': 220, 'iso3': 'ESH', 'country': 'Western Sahara'},
+            {'country_id': 221, 'iso3': 'YEM', 'country': 'Yemen'},
+            {'country_id': 222, 'iso3': 'ZMB', 'country': 'Zambia'},
+            {'country_id': 223, 'iso3': 'ZWE', 'country': 'Zimbabwe'}
         ]
         countries_df = pd.DataFrame(fallback_countries)
     
@@ -552,30 +583,9 @@ def load_raw_tariff_data(country_code: str) -> pd.DataFrame:
         
         return pd.DataFrame(columns=required_columns)
 
-def process_hts_codes_dataframe(raw_tariff_df: pd.DataFrame, country_id: int) -> pd.DataFrame:
-    """Process HTS codes DataFrame using ETL transformer with gap fixing."""
-    print(f"Processing HTS codes for country ID {country_id}...")
-    
-    processor = HTSProcessor(import_country_id=country_id)
-    hts_df = processor.process_hts_codes(raw_tariff_df)
-    
-    # Fix HTS code gaps by removing duplicates and renumbering IDs
-    print(f"Fixing HTS code gaps (removing duplicates and renumbering IDs)...")
-    original_count = len(hts_df)
-    
-    # Remove duplicates by hts_code_id and hts8
-    hts_df = hts_df.drop_duplicates(subset=['hts_code_id'], keep='first')
-    hts_df = hts_df.drop_duplicates(subset=['hts8'], keep='first')
-    
-    if len(hts_df) < original_count:
-        print(f"Removed {original_count - len(hts_df)} duplicate HTS codes")
-    
-    # Renumber HTS code IDs to be sequential starting from 1
-    hts_df = hts_df.reset_index(drop=True)
-    hts_df['hts_code_id'] = range(1, len(hts_df) + 1)
-    
-    print(f"Created HTS codes DataFrame with {len(hts_df)} codes (renumbered IDs: 1 to {len(hts_df)})")
-    return hts_df
+def process_hts_codes_dataframe(raw_tariff_df: pd.DataFrame, country_id: int, iso3: str) -> pd.DataFrame:
+    """Process HTS codes for a single importer."""
+    return process_hts_codes(raw_tariff_df, importer_ids=[country_id], importer_iso3=[iso3])
 
 def process_agreement_types_dataframe(importing_country_code: str) -> pd.DataFrame:
     """Process agreement types DataFrame using REAL data from CSV files."""
@@ -635,29 +645,27 @@ def process_tariff_measures_dataframe(raw_tariff_df: pd.DataFrame,
     print(f"Final HTS code IDs range: {tariff_measures_df['hts_code_id'].min()} to {tariff_measures_df['hts_code_id'].max()}")
     return tariff_measures_df
 
-def save_dataframes_to_csv(countries_df: pd.DataFrame, country_data: dict):
-    """Save all DataFrames to CSV files using hierarchical structure."""
-    print("Saving DataFrames to CSV files...")
-    
-    # Create hierarchical output directories
-    output_dir = Path("data/dataframes")
-    shared_dir = output_dir / "shared"
-    countries_dir = output_dir / "countries"
-    
-    shared_dir.mkdir(parents=True, exist_ok=True)
+def save_dataframes_to_csv(countries_df: pd.DataFrame,
+                            country_data: Dict[str, Dict[str, pd.DataFrame]],
+                            shared_hts_frames: List[pd.DataFrame],
+                            output_dir: Path = Path("data/dataframes")):
+    """Save DataFrames to CSV files."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    countries_dir = output_dir / 'countries'
     countries_dir.mkdir(parents=True, exist_ok=True)
     
-    # Save shared DataFrames
-    countries_df.to_csv(shared_dir / "countries.csv", index=False)
+    shared_dir = output_dir / 'shared'
+    shared_dir.mkdir(parents=True, exist_ok=True)
+    countries_df.to_csv(shared_dir / 'countries.csv', index=False)
     print(f"📁 Saved shared countries to: {shared_dir / 'countries.csv'}")
     
-    # Save HTS codes as shared (use first country's HTS codes)
-    first_country = list(country_data.keys())[0]
-    if 'hts_codes_df' in country_data[first_country]:
-        country_data[first_country]['hts_codes_df'].to_csv(shared_dir / "hts_codes.csv", index=False)
-        print(f"📁 Saved shared HTS codes to: {shared_dir / 'hts_codes.csv'}")
-    
-    # Save country-specific DataFrames
+    if shared_hts_frames:
+        combined_hts = pd.concat(shared_hts_frames, ignore_index=True)
+        combined_hts['hts_code_id'] = range(1, len(combined_hts) + 1)
+        combined_hts.to_csv(shared_dir / 'hts_codes.csv', index=False)
+        print(f"📁 Saved shared HTS codes (aggregated) to: {shared_dir / 'hts_codes.csv'}")
+
     for country_code, data in country_data.items():
         country_dir = countries_dir / country_code.lower()
         country_dir.mkdir(parents=True, exist_ok=True)
@@ -668,25 +676,12 @@ def save_dataframes_to_csv(countries_df: pd.DataFrame, country_data: dict):
             data['country_agreement_pairs_df'].to_csv(country_dir / "country_agreement_pairs.csv", index=False)
         if 'tariff_measures_df' in data:
             data['tariff_measures_df'].to_csv(country_dir / "tariff_measures.csv", index=False)
+        if 'hts_codes_df' in data:
+            data['hts_codes_df'].to_csv(country_dir / "hts_codes.csv", index=False)
         
         print(f"📁 Saved {country_code} data to: {country_dir}")
     
     print(f"✅ Saved all DataFrames to hierarchical structure in {output_dir}/")
-    
-    # Print summary
-    print("\nDataFrame Summary:")
-    print(f"  Countries: {len(countries_df)} rows")
-    
-    for country_code, data in country_data.items():
-        print(f"  {country_code}:")
-        if 'agreement_types_df' in data:
-            print(f"    Agreement Types: {len(data['agreement_types_df'])} rows")
-        if 'hts_codes_df' in data:
-            print(f"    HTS Codes: {len(data['hts_codes_df'])} rows")
-        if 'country_agreement_pairs_df' in data:
-            print(f"    Country Agreement Pairs: {len(data['country_agreement_pairs_df'])} rows")
-        if 'tariff_measures_df' in data:
-            print(f"    Tariff Measures: {len(data['tariff_measures_df'])} rows")
 
 def main():
     """Main conversion function."""
@@ -721,6 +716,7 @@ def main():
         
         # 2. Process each country (each country has its own agreement types)
         country_data = {}
+        shared_hts_frames = []
         
         for country_code, country_id in zip(country_codes, country_ids):
             print(f"\n--- Processing {country_code} (ID: {country_id}) ---")
@@ -729,7 +725,8 @@ def main():
             raw_tariff_df = load_raw_tariff_data(country_code)
             
             # Process HTS codes
-            hts_codes_df = process_hts_codes_dataframe(raw_tariff_df, country_id)
+            hts_codes_df = process_hts_codes_dataframe(raw_tariff_df, country_id, country_code)
+            shared_hts_frames.append(hts_codes_df[['hts_code_id', 'hts8', 'brief_description', 'country_code', 'import_country_id', 'quantity_1_code', 'quantity_2_code']].copy())
             
             # Process agreement types (specific to this importing country)
             agreement_types_df = process_agreement_types_dataframe(country_code)
@@ -751,7 +748,7 @@ def main():
             }
         
         # 4. Save all DataFrames to CSV files
-        save_dataframes_to_csv(countries_df, country_data)
+        save_dataframes_to_csv(countries_df, country_data, shared_hts_frames)
         
         print("\nDataFrame conversion completed successfully!")
         print("Clean DataFrames saved to data/dataframes/ directory")

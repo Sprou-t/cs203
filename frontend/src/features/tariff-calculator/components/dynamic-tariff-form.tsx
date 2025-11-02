@@ -1,8 +1,8 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useTheme } from "next-themes";
 import {
 	Package,
@@ -18,9 +18,13 @@ import {
 } from "lucide-react";
 import { HtsAutocomplete } from "./hts-autocomplete";
 import { CountrySelect } from "@/components/ui/country-select";
+import { ProductSelector } from "./product-selector";
 import { useHtsDetailsQuery } from "@/lib/api-hooks";
-import { HtsDetailsRequest, RateTypeDetails } from "@/lib/api-client";
+import { HtsDetailsRequest, RateTypeDetails, Product } from "@/lib/api-client";
+import { mapProductToFormData } from "../utils/product-mapper";
 import { z } from "zod";
+import InteractiveGlobe from "./interactive-globe-wrapper";
+import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
 
 // Enhanced schema for dynamic form
 const dynamicTariffSchema = z.object({
@@ -93,7 +97,11 @@ export function DynamicTariffForm({
 	initialData,
 }: DynamicTariffFormProps) {
 	const { resolvedTheme } = useTheme();
-	const [mounted, setMounted] = useState(false);
+	const [isClient, setIsClient] = useState(false);
+	useEffect(() => {
+		setIsClient(true);
+	}, []);
+	const isDark = isClient ? resolvedTheme === "dark" : true;
 	const [selectedHts, setSelectedHts] = useState<HtsCodeDetails | null>(null);
 	const [availableTariffMeasures, setAvailableTariffMeasures] = useState<
 		RateTypeDetails[]
@@ -103,12 +111,7 @@ export function DynamicTariffForm({
 	const [quantityReqs, setQuantityReqs] = useState<QuantityRequirement>(() => ({
 		...DEFAULT_QUANTITY_REQUIREMENTS,
 	}));
-
-	useEffect(() => {
-		setMounted(true);
-	}, []);
-
-	const isDark = mounted ? resolvedTheme === "dark" : true;
+	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
 	const {
 		register,
@@ -118,61 +121,20 @@ export function DynamicTariffForm({
 		watch,
 		setError,
 		clearErrors,
+		control,
+		reset,
 	} = useForm<DynamicTariffForm>({
 		resolver: zodResolver(dynamicTariffSchema),
 		defaultValues: initialData,
 	});
-
-	// Custom submit handler with conditional validation
-	const handleFormSubmit = (data: DynamicTariffForm) => {
-		// Clear any previous errors
-		clearErrors();
-
-		// Validate customs value if needed
-		if (
-			quantityReqs.needsCustomsValue &&
-			(!data.customsValue || data.customsValue.trim() === "")
-		) {
-			setError("customsValue", {
-				type: "manual",
-				message: "Customs value is required for duty and MPF calculation",
-			});
-			return;
-		}
-
-		// Validate quantity fields if needed
-		if (
-			quantityReqs.needsQuantity1 &&
-			(!data.quantity || data.quantity.trim() === "")
-		) {
-			setError("quantity", {
-				type: "manual",
-				message: `${quantityReqs.quantity1Label} is required`,
-			});
-			return;
-		}
-
-		if (
-			quantityReqs.needsQuantity2 &&
-			(!data.quantity2 || data.quantity2.trim() === "")
-		) {
-			setError("quantity2", {
-				type: "manual",
-				message: `${quantityReqs.quantity2Label} is required`,
-			});
-			return;
-		}
-
-		// Submit the form
-		onSubmit(data);
-	};
-
-	const watchedValues = watch();
+	const watchedValues = useWatch({ control });
 	const htsCode = watchedValues.htsCode || "";
 	const importCountry = watchedValues.importCountry || "";
 	const exportCountry = watchedValues.exportCountry || "";
 
 	const previousImportCountry = useRef<string | null>(null);
+	const previousProductName = useRef<string | null>(null);
+	const isProductAutoFilled = useRef(false);
 
 	// Clear dependent fields when import country changes
 	useEffect(() => {
@@ -189,10 +151,33 @@ export function DynamicTariffForm({
 			setValue("productName", "");
 			setValue("htsCode", "");
 			setSelectedHts(null);
+			setSelectedProduct(null);
 		}
 
 		previousImportCountry.current = watchedValues.importCountry;
 	}, [watchedValues.importCountry, setValue]);
+
+	// Clear HTS code when product name changes after auto-fill
+	// This allows fresh HTS suggestions when user edits the product name
+	useEffect(() => {
+		const currentProductName = watchedValues.productName || "";
+		
+		// If we have a selected product and user starts editing the name
+		if (selectedProduct && isProductAutoFilled.current) {
+			if (
+				previousProductName.current !== null &&
+				previousProductName.current !== currentProductName
+			) {
+				// User is manually editing - clear the saved product selection and HTS
+				setSelectedProduct(null);
+				setValue("htsCode", "");
+				setSelectedHts(null);
+				isProductAutoFilled.current = false;
+			}
+		}
+		
+		previousProductName.current = currentProductName;
+	}, [watchedValues.productName, selectedProduct, setValue]);
 
 	const htsDetailsEnabled = Boolean(
 		htsCode && htsCode.length >= 7 && importCountry,
@@ -256,6 +241,30 @@ export function DynamicTariffForm({
 		}
 	}, []);
 
+	// Handle saved product selection
+	const handleProductSelect = useCallback((product: Product | null) => {
+		setSelectedProduct(product);
+		
+		if (product) {
+			// Map product data to form and reset the form with it
+			const formData = mapProductToFormData(product);
+			reset(formData);
+			
+			// Mark as auto-filled and store the initial name
+			isProductAutoFilled.current = true;
+			previousProductName.current = formData.productName || "";
+			
+			// Clear selected HTS to allow fresh lookup if user edits
+			setSelectedHts(null);
+		} else {
+			// Clear the form when product is deselected
+			reset({});
+			setSelectedHts(null);
+			isProductAutoFilled.current = false;
+			previousProductName.current = null;
+		}
+	}, [reset]);
+
 	// Handle tariff measure selection change
 	const handleTariffMeasureChange = useCallback(
 		(tariffMeasure: RateTypeDetails) => {
@@ -298,6 +307,65 @@ export function DynamicTariffForm({
 		},
 		[],
 	);
+
+	const determineQuantityRequirements = useCallback(
+		(hts: HtsCodeDetails | null, selectedTariff: RateTypeDetails | null): QuantityRequirement => {
+			if (!hts || !selectedTariff) {
+				return {
+					...DEFAULT_QUANTITY_REQUIREMENTS,
+					needsCustomsValue: true,
+					quantity1Label: "Primary Quantity",
+					quantity2Label: "Secondary Quantity",
+					quantity1Unit: "units",
+					quantity2Unit: "units",
+					rateTypeInfo: "Provide shipment details",
+				}
+			}
+
+			const quantity1Unit = formatQuantityUnit(hts.quantity1Code)
+			const quantity2Unit = formatQuantityUnit(hts.quantity2Code)
+
+			return {
+				needsQuantity1: selectedTariff.needsQuantity1,
+				needsQuantity2: selectedTariff.needsQuantity2,
+				needsCustomsValue: selectedTariff.needsCustomsValue,
+				quantity1Label: `Primary Quantity${hts.quantity1Code ? ` (${quantity1Unit})` : ""}`,
+				quantity2Label: `Secondary Quantity${hts.quantity2Code ? ` (${quantity2Unit})` : ""}`,
+				quantity1Unit,
+				quantity2Unit,
+				rateTypeInfo: getRateTypeDescription(selectedTariff.rateTypeCode),
+			}
+		}, [getRateTypeDescription])
+
+	const handleFormSubmit = (data: DynamicTariffForm) => {
+		clearErrors()
+
+		if (quantityReqs.needsCustomsValue && (!data.customsValue || data.customsValue.trim() === "")) {
+			setError("customsValue", {
+				type: "manual",
+				message: "Customs value is required for duty and MPF calculation",
+			})
+			return
+		}
+
+		if (quantityReqs.needsQuantity1 && (!data.quantity || data.quantity.trim() === "")) {
+			setError("quantity", {
+				type: "manual",
+				message: `${quantityReqs.quantity1Label} is required`,
+			})
+			return
+		}
+
+		if (quantityReqs.needsQuantity2 && (!data.quantity2 || data.quantity2.trim() === "")) {
+			setError("quantity2", {
+				type: "manual",
+				message: `${quantityReqs.quantity2Label} is required`,
+			})
+			return
+		}
+
+		onSubmit(data)
+	}
 
 	useEffect(() => {
 		if (!htsDetailsEnabled) {
@@ -456,6 +524,14 @@ export function DynamicTariffForm({
 
 	const errorClasses = "text-red-500 text-xs mt-1";
 
+	const htsLabel = selectedHts
+		? `${selectedHts.htsCode} - ${selectedHts.description}`
+		: htsCode
+			? `${htsCode} - Classification unavailable`
+			: "Select an HTS code";
+
+	const isFallbackQuantity = selectedTariffMeasure === null || !selectedTariffMeasure.rateTypeCode
+
 	return (
 		<div
 			className={`rounded-lg border p-6 max-w-full box-border ${
@@ -500,6 +576,12 @@ export function DynamicTariffForm({
 			</div>
 
 			<form onSubmit={handleSubmit(handleFormSubmit)}>
+				{/* Product Selector - Quick Start */}
+				<ProductSelector
+					selectedProduct={selectedProduct}
+					onSelect={handleProductSelect}
+				/>
+
 				{/* Core Fields Section */}
 				<div
 					className={`rounded-lg p-6 mb-6 border ${
@@ -517,15 +599,49 @@ export function DynamicTariffForm({
 						Trade Route & Product
 					</h3>
 
+					{/* Interactive Globe Section */}
+					<div className="mb-6">
+					<h3 className={`text-lg font-semibold mb-3 ${isDark ? "text-gray-200" : "text-gray-800"}`}>
+						Select Country Visually
+					</h3>
+					<InteractiveGlobe
+						onCountrySelect={(countryCode) => {
+						setValue("importCountry", countryCode);
+						// Clear dependent fields when country changes
+						setValue("htsCode", "");
+						setSelectedHts(null);
+						}}
+						selectedCountry={importCountry}
+						availableCountries={COUNTRY_COORDINATES}
+						mode="import"
+					/>
+					</div>
+
 					{/* Countries Row */}
 					<div className="grid grid-cols-1 gap-4 mb-6">
 						<CountrySelect
 							value={watchedValues.importCountry || ""}
-							onChange={(value) => setValue("importCountry", value)}
+							onChange={(value) => {
+								setValue("importCountry", value);
+								if (watchedValues.exportCountry === value) {
+									setValue("exportCountry", "");
+								}
+							}}
 							label="Import Country (To) *"
 							placeholder="Select destination..."
 							error={errors.importCountry?.message}
 							countries="import-only"
+						/>
+						<CountrySelect
+							value={watchedValues.exportCountry || ""}
+							onChange={(value) => setValue("exportCountry", value)}
+							label="Export Country (From)"
+							placeholder="Select origin (optional)..."
+							error={errors.exportCountry?.message}
+							countries="preseed"
+							className={!importCountry ? "opacity-50" : ""}
+							disabled={!importCountry}
+							excludeValues={importCountry ? [importCountry] : undefined}
 						/>
 					</div>
 
@@ -538,6 +654,11 @@ export function DynamicTariffForm({
 									- Select import country first
 								</span>
 							)}
+							{selectedProduct && (
+								<span className="text-xs font-normal ml-2 text-cyan-500">
+									- From saved product (edit to get new suggestions)
+								</span>
+							)}
 						</label>
 						<input
 							{...register("productName")}
@@ -545,7 +666,9 @@ export function DynamicTariffForm({
 							disabled={!importCountry}
 							className={`${inputClasses} ${
 								errors.productName ? "border-red-500" : ""
-							} ${!importCountry ? "opacity-50 cursor-not-allowed" : ""}`}
+							} ${!importCountry ? "opacity-50 cursor-not-allowed" : ""} ${
+								selectedProduct ? "border-cyan-500" : ""
+							}`}
 							placeholder={
 								!importCountry
 									? "Select import country first..."
@@ -557,7 +680,11 @@ export function DynamicTariffForm({
 								isDark ? "text-gray-400" : "text-gray-500"
 							}`}
 						>
-							💡 Enter your product name to see matching HTS codes
+							{selectedProduct ? (
+								"✏️ Edit the product name to trigger new HTS code suggestions"
+							) : (
+								"💡 Enter your product name to see matching HTS codes"
+							)}
 						</div>
 					</div>
 
@@ -703,19 +830,11 @@ export function DynamicTariffForm({
 									: "bg-white border-gray-200"
 							}`}
 						>
-							<div
-								className={`text-xs mb-1 ${
-									isDark ? "text-gray-400" : "text-gray-500"
-								}`}
-							>
+							<div className="text-sm font-semibold mb-2">
 								Selected Classification:
 							</div>
-							<div
-								className={`text-sm font-semibold ${
-									isDark ? "text-white" : "text-gray-900"
-								}`}
-							>
-								{selectedHts.htsCode} - {selectedHts.description}
+							<div className="text-sm text-cyan-500 mb-3">
+								{htsLabel}
 							</div>
 
 							{quantityReqs.rateTypeInfo && (

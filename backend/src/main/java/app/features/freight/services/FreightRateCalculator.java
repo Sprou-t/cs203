@@ -61,16 +61,15 @@ public class FreightRateCalculator {
 
         switch (transportMode.toLowerCase()) {
             case "sea":
-                surchargeRate = 0.01; // $0.10 per kg for sea
-                break;
+                surchargeRate = FreightConstants.SEA_WEIGHT_SURCHARGE_RATE; 
             case "air":
-                surchargeRate = 0.1; // $1.00 per kg for air
+                surchargeRate = FreightConstants.AIR_WEIGHT_SURCHARGE_RATE;
                 break;
             case "land":
-                surchargeRate = 0.02; // $0.20 per kg for land
+                surchargeRate = FreightConstants.LAND_WEIGHT_SURCHARGE_RATE;
                 break;
             case "rail":
-                surchargeRate = 0.015; // $0.15 per kg for rail
+                surchargeRate = FreightConstants.RAIL_WEIGHT_SURCHARGE_RATE; 
                 break;
             default:
                 throw new IllegalArgumentException("Invalid transport mode: " + transportMode);

@@ -39,7 +39,7 @@ public class SecurityConfig {
         NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
         // Only validate timestamp, skip audience validation
         jwtDecoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer("https://thankful-phoenix-37.clerk.accounts.dev"));
+                JwtValidators.createDefaultWithIssuer("https://flexible-piglet-38.clerk.accounts.dev"));
         return jwtDecoder;
     }
 
@@ -49,21 +49,24 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(jwtAuthenticationEntryPoint))
-                // Temporarily disable JWT authentication for testing
-                // .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(jwtDecoder())))
+                // Enable JWT authentication
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(jwtDecoder())))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll() // Keep auth endpoints for now (can remove later)
                         .requestMatchers("/api/test/health").permitAll()
                         // Swagger UI endpoints - publicly accessible
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/swagger-ui.html").permitAll()
-                        .requestMatchers("/api/v1/tariffs/**").permitAll() // Fixed: Added v1 to match ApiConstants
-                        .requestMatchers("/api/news/**").permitAll() // Allow all news endpoints (public access)
+                        // Calculation endpoints - public access
+                        .requestMatchers("/api/v1/tariffs/**").permitAll()
                         .requestMatchers("/api/v2/tariffs/**").permitAll()
-                        .requestMatchers("/api/tariffs/**").permitAll() // Keep both for backward compatibility
-                        .requestMatchers("/api/admin/data-seeding/**").permitAll() // Temporary: Allow data seeding for testing
-                        .anyRequest().permitAll()); // TEMPORARILY ALLOW ALL ENDPOINTS FOR TESTING
+                        .requestMatchers("/api/tariffs/**").permitAll()
+                        .requestMatchers("/api/news/**").permitAll()
+                        .requestMatchers("/api/admin/data-seeding/**").permitAll()
+                        // Protected endpoints - require authentication
+                        .requestMatchers("/api/v1/products/**").authenticated()
+                        .requestMatchers("/api/admin/**").authenticated()
+                        .anyRequest().authenticated());
 
         return http.build();
     }

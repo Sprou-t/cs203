@@ -3,10 +3,10 @@ package app.features.tariffs.services;
 import app.exceptions.ResourceNotFoundException;
 import app.features.tariffs.dto.TariffMeasureCreateRequest;
 import app.features.tariffs.dto.TariffMeasureUpdateRequest;
-import app.features.tariffs.entities.AgreementType;
+import app.features.tariffs.entities.Agreement;
 import app.features.tariffs.entities.HtsCode;
 import app.features.tariffs.entities.TariffMeasure;
-import app.features.tariffs.repositories.AgreementTypeRepository;
+import app.features.tariffs.repositories.AgreementRepository;
 import app.features.tariffs.repositories.HtsCodeRepository;
 import app.features.tariffs.repositories.TariffMeasureRepository;
 
@@ -24,14 +24,14 @@ public class TariffMeasureService {
 
     private final TariffMeasureRepository tariffMeasureRepository;
     private final HtsCodeRepository htsCodeRepository;
-    private final AgreementTypeRepository agreementTypeRepository;
+    private final AgreementRepository agreementRepository;
 
     public TariffMeasureService(TariffMeasureRepository tariffMeasureRepository,
                                 HtsCodeRepository htsCodeRepository,
-                                AgreementTypeRepository agreementTypeRepository) {
+                                AgreementRepository agreementRepository) {
         this.tariffMeasureRepository = tariffMeasureRepository;
         this.htsCodeRepository = htsCodeRepository;
-        this.agreementTypeRepository = agreementTypeRepository;
+        this.agreementRepository = agreementRepository;
     }
 
     // CREATE - Create a new tariff measure
@@ -39,12 +39,12 @@ public class TariffMeasureService {
         HtsCode htsCode = htsCodeRepository.findById(request.getHtsCodeId())
                 .orElseThrow(() -> new ResourceNotFoundException("HTS Code not found with id: " + request.getHtsCodeId()));
 
-        AgreementType agreementType = agreementTypeRepository.findById(request.getAgreementId())
-                .orElseThrow(() -> new ResourceNotFoundException("AgreementType not found with id: " + request.getAgreementId()));
+        Agreement agreement = agreementRepository.findById(request.getAgreementId())
+                .orElseThrow(() -> new ResourceNotFoundException("Agreement not found with id: " + request.getAgreementId()));
 
         TariffMeasure tariffMeasure = TariffMeasure.builder()
                 .htsCode(htsCode)
-                .agreementType(agreement)
+                .agreement(agreement)
                 .rateTypeCode(request.getRateTypeCode())
                 .adValRate(request.getAdValRate())
                 .specificRate(request.getSpecificRate())
@@ -112,8 +112,9 @@ public class TariffMeasureService {
                     .orElseThrow(() -> new ResourceNotFoundException("HTS Code not found with id: " + request.getHtsCodeId()));
         }
 
-        Agreement nextAgreement = currentMeasure.getAgreementType();
-        if (request.getAgreementId() != null && !request.getAgreementId().equals(currentMeasure.getAgreementType().getId())) {
+        Agreement nextAgreement = currentMeasure.getAgreement();
+        if (request.getAgreementId() != null && (currentMeasure.getAgreement() == null ||
+                !request.getAgreementId().equals(currentMeasure.getAgreement().getId()))) {
             nextAgreement = agreementRepository.findById(request.getAgreementId())
                     .orElseThrow(() -> new ResourceNotFoundException("Agreement not found with id: " + request.getAgreementId()));
         }
@@ -121,7 +122,7 @@ public class TariffMeasureService {
         // Create new version
         TariffMeasure newVersion = TariffMeasure.builder()
                 .htsCode(nextHtsCode)
-                .agreementType(nextAgreement)
+                .agreement(nextAgreement)
                 .rateTypeCode(request.getRateTypeCode() != null ?
                     request.getRateTypeCode() : currentMeasure.getRateTypeCode())
                 .adValRate(request.getAdValRate() != null ?
@@ -152,8 +153,7 @@ public class TariffMeasureService {
         // Create new version with updated rate
         TariffMeasure newVersion = TariffMeasure.builder()
                 .htsCode(currentMeasure.getHtsCode())
-                .agreementType(currentMeasure.getAgreementType())
-                .agreementType(currentMeasure.getAgreementType())
+                .agreement(currentMeasure.getAgreement())
                 .rateTypeCode(currentMeasure.getRateTypeCode())
                 .adValRate(rateType.equals("adval") ? newRate : currentMeasure.getAdValRate())
                 .specificRate(rateType.equals("specific") ? newRate : currentMeasure.getSpecificRate())

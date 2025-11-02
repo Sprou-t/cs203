@@ -31,7 +31,7 @@ export function useHtsDetailsQuery(
     request: HtsDetailsRequest,
     options?: UseQueryOptions<HtsDetailsResponse, Error>,
 ) {
-    const api = useAuthorizedApi();
+    const api = useAuthorizedApi({ bypassAuth: true });
 
     return useQuery<HtsDetailsResponse, Error>({
         queryKey: [
@@ -416,6 +416,153 @@ export function useAgreementsBetweenCountriesQuery(
         queryFn: ({ signal }) => api.fetchAgreementsBetweenCountries(importIso3, exportIso3, { signal }),
         enabled: Boolean(importIso3 && exportIso3), // Only run when both countries are selected
         staleTime: 1000 * 60 * 15, // cache for 15 minutes
+        ...options,
+    });
+}
+
+// ==================== Product Management Hooks ====================
+
+import type { 
+    Product, 
+    CreateProductRequest, 
+    UpdateProductRequest, 
+    DeleteProductResponse 
+} from "@/lib/api-client";
+
+// Get all products for current user
+export function useProductsQuery(options?: UseQueryOptions<Product[], Error>) {
+    const api = useAuthorizedApi();
+
+    return useQuery<Product[], Error>({
+        queryKey: ["products"],
+        queryFn: ({ signal }) => api.getProducts({ signal }),
+        staleTime: 1000 * 60 * 5, // cache for 5 minutes
+        ...options,
+    });
+}
+
+// Get a specific product by ID
+export function useProductQuery(
+    productId: number | null | undefined,
+    options?: UseQueryOptions<Product, Error>
+) {
+    const api = useAuthorizedApi();
+
+    return useQuery<Product, Error>({
+        queryKey: ["product", productId],
+        queryFn: ({ signal }) => api.getProductById(productId!, { signal }),
+        enabled: Boolean(productId), // Only run when productId is provided
+        staleTime: 1000 * 60 * 5, // cache for 5 minutes
+        ...options,
+    });
+}
+
+// Get product count
+export function useProductCountQuery(options?: UseQueryOptions<number, Error>) {
+    const api = useAuthorizedApi();
+
+    return useQuery<number, Error>({
+        queryKey: ["product-count"],
+        queryFn: ({ signal }) => api.getProductCount({ signal }),
+        staleTime: 1000 * 60 * 5, // cache for 5 minutes
+        ...options,
+    });
+}
+
+// Get products by HTS code
+export function useProductsByHtsCodeQuery(
+    htsCodeId: number | null | undefined,
+    options?: UseQueryOptions<Product[], Error>
+) {
+    const api = useAuthorizedApi();
+
+    return useQuery<Product[], Error>({
+        queryKey: ["products-by-hts-code", htsCodeId],
+        queryFn: ({ signal }) => api.getProductsByHtsCode(htsCodeId!, { signal }),
+        enabled: Boolean(htsCodeId), // Only run when htsCodeId is provided
+        staleTime: 1000 * 60 * 5, // cache for 5 minutes
+        ...options,
+    });
+}
+
+// Create product mutation
+export function useCreateProductMutation(
+    options?: UseMutationOptions<Product, Error, CreateProductRequest>
+) {
+    const api = useAuthorizedApi();
+    const queryClient = useQueryClient();
+
+    return useMutation<Product, Error, CreateProductRequest>({
+        mutationFn: (data) => api.createProduct(data),
+        onSuccess: () => {
+            // Invalidate and refetch products list
+            queryClient.invalidateQueries({ queryKey: ["products"] });
+            queryClient.invalidateQueries({ queryKey: ["product-count"] });
+        },
+        ...options,
+    });
+}
+
+// Update product mutation
+export function useUpdateProductMutation(
+    options?: UseMutationOptions<Product, Error, { id: number; data: UpdateProductRequest }>
+) {
+    const api = useAuthorizedApi();
+    const queryClient = useQueryClient();
+
+    return useMutation<Product, Error, { id: number; data: UpdateProductRequest }>({
+        mutationFn: ({ id, data }) => api.updateProduct(id, data),
+        onSuccess: (data, variables) => {
+            // Invalidate the specific product and the list
+            queryClient.invalidateQueries({ queryKey: ["product", variables.id] });
+            queryClient.invalidateQueries({ queryKey: ["products"] });
+        },
+        ...options,
+    });
+}
+
+// Delete product mutation
+export function useDeleteProductMutation(
+    options?: UseMutationOptions<DeleteProductResponse, Error, number>
+) {
+    const api = useAuthorizedApi();
+    const queryClient = useQueryClient();
+
+    return useMutation<DeleteProductResponse, Error, number>({
+        mutationFn: (id) => api.deleteProduct(id),
+        onMutate: async (deletedId) => {
+            // Cancel any outgoing refetches
+            await queryClient.cancelQueries({ queryKey: ["products"] });
+
+            // Snapshot the previous value
+            const previousProducts = queryClient.getQueryData<Product[]>(["products"]);
+
+            // Optimistically update to the new value
+            if (previousProducts) {
+                queryClient.setQueryData<Product[]>(
+                    ["products"],
+                    previousProducts.filter((product) => product.id !== deletedId)
+                );
+            }
+
+            // Return a context object with the snapshotted value
+            return { previousProducts };
+        },
+        onError: (_err, _deletedId, context) => {
+            // If the mutation fails, use the context returned from onMutate to roll back
+            if (context?.previousProducts) {
+                queryClient.setQueryData(["products"], context.previousProducts);
+            }
+        },
+        onSuccess: (_, deletedId) => {
+            // Remove the specific product from cache
+            queryClient.removeQueries({ queryKey: ["product", deletedId] });
+        },
+        onSettled: () => {
+            // Always refetch to ensure we have the latest data
+            queryClient.invalidateQueries({ queryKey: ["products"] });
+            queryClient.invalidateQueries({ queryKey: ["product-count"] });
+        },
         ...options,
     });
 }
