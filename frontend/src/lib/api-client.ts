@@ -252,6 +252,27 @@ export interface HtsSuggestionRequest {
   limit?: number;
 }
 
+export type HtsSemanticSearchMethod = "VECTOR" | "HYBRID" | "FULLTEXT";
+
+export interface HtsSemanticSearchRequest {
+  productDescription: string;
+  countryCode?: string | null;
+  limit?: number;
+  searchMethod?: HtsSemanticSearchMethod;
+}
+
+export interface HtsSemanticSearchResult {
+  htsCodeId?: number;
+  htsCode: string;
+  briefDescription: string;
+  countryCode?: string;
+  quantity1Code?: string;
+  quantity2Code?: string;
+  similarityScore?: number;
+  confidenceLevel?: string;
+  matchExplanation?: string;
+}
+
 export interface Country {
     id: number;
     iso3: string;
@@ -266,8 +287,11 @@ export interface HtsSuggestion {
   htsCode: string;
   description: string;
   matchScore: number;
-  matchReason: string;
-  countryCode: string;
+  countryCode?: string;
+  matchReason?: string;
+  similarityScore?: number;
+  confidenceLevel?: string;
+  htsCodeId?: number;
 }
 
 export interface HtsSuggestionResponse {
@@ -617,6 +641,19 @@ export async function suggestHtsCodes(
     signal: options?.signal,
     baseUrl: options?.baseUrl,
     // Custom option consumed by http() to attach Authorization header
+    ...(options?.token ? { token: options.token } : {}),
+  });
+}
+
+export async function searchHtsCodes(
+  data: HtsSemanticSearchRequest,
+  options?: RequestOptions
+): Promise<HtsSemanticSearchResult[]> {
+  return http<HtsSemanticSearchResult[]>("/api/v1/hts/search", {
+    method: "POST",
+    body: JSON.stringify(data),
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
     ...(options?.token ? { token: options.token } : {}),
   });
 }
@@ -1096,6 +1133,7 @@ export const api = {
     getAgreementsBetweenCountries,
     // HTS code operations
     lookupHtsCode,
+    searchHtsCodes,
     discoverCheapestRoute,
     // Newsroom operations
     getNewsArticles,

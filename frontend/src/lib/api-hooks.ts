@@ -50,6 +50,13 @@ export function useHtsSuggestionsQuery(
     options?: UseQueryOptions<HtsSuggestionResponse, Error>,
 ) {
     const api = useAuthorizedApi();
+    const descriptionParts = [
+        request.productName?.trim(),
+        request.productDescription?.trim(),
+    ].filter(Boolean) as string[];
+    const combinedDescription = descriptionParts.join(" ").trim();
+    const shouldFetch = combinedDescription.length >= 3;
+    const enabled = (options?.enabled ?? true) && shouldFetch;
 
     return useQuery<HtsSuggestionResponse, Error>({
         queryKey: [
@@ -62,6 +69,7 @@ export function useHtsSuggestionsQuery(
         queryFn: ({ signal }) => api.fetchHtsSuggestions(request, { signal }),
         staleTime: 1000 * 60 * 5,
         ...options,
+        enabled,
     });
 }
 

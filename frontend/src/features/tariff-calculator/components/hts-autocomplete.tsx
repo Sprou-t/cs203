@@ -36,17 +36,24 @@ export function HtsAutocomplete({
 	const dropdownRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 
-	// Debounce the product name to prevent excessive API calls
+	// Debounce form context to prevent excessive API calls
 	const debouncedProductName = useDebounce(productName, 300);
+	const debouncedProductDescription = useDebounce(productDescription ?? "", 300);
+	const combinedDescription = [
+		debouncedProductName?.trim(),
+		debouncedProductDescription?.trim(),
+	]
+		.filter(Boolean)
+		.join(" ");
 	const suggestionsEnabled = Boolean(
-		debouncedProductName &&
+		combinedDescription &&
 		destinationCountry &&
-		debouncedProductName.trim().length >= 3
+		combinedDescription.length >= 3
 	);
 	const suggestionsQuery = useHtsSuggestionsQuery(
 		{
 			productName: debouncedProductName?.trim() ?? "",
-			productDescription: productDescription || "",
+			productDescription: debouncedProductDescription?.trim() ?? "",
 			destinationCountry,
 			limit: 8,
 		},
@@ -172,79 +179,90 @@ export function HtsAutocomplete({
 						</button>
 					)}
 
-					<button
-						type="button"
-						onClick={() => {
-							if (
-								debouncedProductName &&
-								destinationCountry &&
-								debouncedProductName.trim().length >= 3 &&
-								suggestions.length > 0
-							) {
-								setIsOpen(true);
-							}
-						}}
-						disabled={
-							!debouncedProductName ||
-							!destinationCountry ||
-							loading ||
-							debouncedProductName.trim().length < 3
+				<button
+					type="button"
+					onClick={() => {
+						if (
+							combinedDescription &&
+							destinationCountry &&
+							combinedDescription.length >= 3 &&
+							suggestions.length > 0
+						) {
+							setIsOpen(true);
 						}
-						className={`p-1 flex items-center border-none bg-transparent transition-opacity ${
-							!debouncedProductName ||
-							!destinationCountry ||
-							loading ||
-							debouncedProductName.trim().length < 3
-								? "cursor-not-allowed opacity-50"
-								: "cursor-pointer"
-						} ${isDark ? "text-gray-400 hover:text-gray-300" : "text-gray-500 hover:text-gray-700"}`}
-					>
-						<Search className="w-3.5 h-3.5" />
-					</button>
+					}}
+					disabled={
+						!combinedDescription ||
+						!destinationCountry ||
+						loading ||
+						combinedDescription.length < 3
+					}
+					className={`p-1 flex items-center border-none bg-transparent transition-opacity ${
+						!combinedDescription ||
+						!destinationCountry ||
+						loading ||
+						combinedDescription.length < 3
+							? "cursor-not-allowed opacity-50"
+							: "cursor-pointer"
+					} ${isDark ? "text-gray-400 hover:text-gray-300" : "text-gray-500 hover:text-gray-700"}`}
+				>
+					<Search className="w-3.5 h-3.5" />
+				</button>
 				</div>
 			</div>
 
 			{isOpen && suggestions.length > 0 && (
 				<div className={dropdownClasses}>
-					{suggestions.map((suggestion, index) => (
-						<div
-							key={`${suggestion.htsCode}-${index}`}
-							onClick={() => handleSuggestionSelect(suggestion)}
-							className={`p-3 cursor-pointer transition-colors duration-200 border-b last:border-b-0 hover:bg-opacity-80 ${
-								isDark
-									? "border-gray-600 hover:bg-gray-700"
-									: "border-gray-200 hover:bg-gray-100"
-							}`}
-						>
-							<div className="flex justify-between items-start gap-2">
-								<div className="flex-1 min-w-0">
-									<div
-										className={`font-mono text-sm font-medium ${
-											isDark ? "text-cyan-400" : "text-cyan-600"
-										}`}
-									>
-										{suggestion.htsCode}
-									</div>
-									<div
-										className={`text-sm mt-1 leading-relaxed ${
-											isDark ? "text-gray-300" : "text-gray-700"
-										}`}
-									>
-										{suggestion.description}
-									</div>
-								</div>
-								<div
-									className={`text-xs px-2 py-1 rounded-full flex-shrink-0 ${
-										isDark
-											? "bg-gray-700 text-gray-300"
-											: "bg-gray-100 text-gray-600"
-									}`}
-								>
-									{suggestion.matchScore}pts
-								</div>
+			{suggestions.map((suggestion, index) => (
+				<div
+					key={`${suggestion.htsCode}-${index}`}
+					onClick={() => handleSuggestionSelect(suggestion)}
+					className={`p-3 cursor-pointer transition-colors duration-200 border-b last:border-b-0 hover:bg-opacity-80 ${
+						isDark
+							? "border-gray-600 hover:bg-gray-700"
+							: "border-gray-200 hover:bg-gray-100"
+					}`}
+				>
+					<div className="flex justify-between items-start gap-2">
+						<div className="flex-1 min-w-0">
+							<div
+								className={`font-mono text-sm font-medium ${
+									isDark ? "text-cyan-400" : "text-cyan-600"
+								}`}
+							>
+								{suggestion.htsCode}
+							</div>
+							<div
+								className={`text-sm mt-1 leading-relaxed ${
+									isDark ? "text-gray-300" : "text-gray-700"
+								}`}
+							>
+								{suggestion.description}
 							</div>
 						</div>
-					))}
+						<div
+							className={`text-xs px-2 py-1 rounded-full flex-shrink-0 ${
+								isDark
+									? "bg-gray-700 text-gray-300"
+									: "bg-gray-100 text-gray-600"
+							}`}
+						>
+							{suggestion.confidenceLevel ?? "UNKNOWN"}
+							{typeof suggestion.matchScore === "number" &&
+								suggestion.matchScore > 0 && ` · ${suggestion.matchScore}%`}
+						</div>
+					</div>
+					{suggestion.matchReason && (
+						<div
+							className={`text-xs mt-2 ${
+								isDark ? "text-gray-400" : "text-gray-500"
+							}`}
+						>
+							{suggestion.matchReason}
+						</div>
+					)}
+				</div>
+			))}
 
 					{/* Show suggestion to manually enter HTS if results are available */}
 					<div
@@ -266,7 +284,7 @@ export function HtsAutocomplete({
 				</div>
 			)}
 
-			{isOpen && suggestions.length === 0 && !loading && productName && (
+		{isOpen && suggestions.length === 0 && !loading && combinedDescription && (
 				<div className={dropdownClasses}>
 					<div
 						className={`p-4 text-center ${

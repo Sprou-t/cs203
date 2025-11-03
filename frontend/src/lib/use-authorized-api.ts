@@ -154,9 +154,44 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
             data: HtsSuggestionRequest,
             options?: RequestOptions
         ): Promise<HtsSuggestionResponse> =>
-            callWithToken((token) =>
-                api.suggestHtsCodes(data, withToken(token, options))
-            ),
+            callWithToken(async (token) => {
+                const descriptionParts = [
+                    data.productName?.trim(),
+                    data.productDescription?.trim(),
+                ].filter(Boolean) as string[];
+
+                const combinedDescription = descriptionParts.join(". ").trim();
+
+                if (combinedDescription.length < 3) {
+                    return { suggestions: [] };
+                }
+
+                const results = await api.searchHtsCodes(
+                    {
+                        productDescription: combinedDescription,
+                        countryCode: data.destinationCountry,
+                        limit: data.limit ?? 8,
+                        searchMethod: "HYBRID",
+                    },
+                    withToken(token, options)
+                );
+
+                return {
+                    suggestions: results.map((result) => ({
+                        htsCode: result.htsCode,
+                        description: result.briefDescription,
+                        matchScore:
+                            typeof result.similarityScore === "number"
+                                ? Math.round(result.similarityScore * 100)
+                                : 0,
+                        countryCode: result.countryCode ?? data.destinationCountry,
+                        matchReason: result.matchExplanation ?? result.confidenceLevel ?? undefined,
+                        similarityScore: result.similarityScore,
+                        confidenceLevel: result.confidenceLevel,
+                        htsCodeId: result.htsCodeId,
+                    })),
+                } satisfies HtsSuggestionResponse;
+            }),
         [callWithToken]
     );
 
