@@ -13,13 +13,14 @@ public class FreightRateCalculator {
     /**
      * Calculate the base rate for freight based on transport mode and distance
      * 
-     * @param transportMode The mode of transport
-     * @param distanceKm    The distance in kilometers
+     * @param transportMode     The mode of transport
+     * @param distanceKm        The distance in kilometers
      * @param volumeCubicMeters The volume in cubic meters
-     * @param weightKg     The weight in kilograms
+     * @param weightKg          The weight in kilograms
      * @return The base rate in USD
      */
-    public static BigDecimal calculateBaseRate(String transportMode, double distanceKm, BigDecimal volumeCubicMeters, BigDecimal weightKg) {
+    public static BigDecimal calculateBaseRate(String transportMode, double distanceKm, BigDecimal volumeCubicMeters,
+            BigDecimal weightKg) {
         double ratePerKmPerM3;
 
         switch (transportMode.toLowerCase()) {
@@ -39,7 +40,8 @@ public class FreightRateCalculator {
                 throw new IllegalArgumentException("Invalid transport mode: " + transportMode);
         }
 
-        BigDecimal baseRate = BigDecimal.valueOf(distanceKm).multiply(volumeCubicMeters).multiply(BigDecimal.valueOf(ratePerKmPerM3).multiply(weightKg));
+        BigDecimal baseRate = BigDecimal.valueOf(distanceKm).multiply(volumeCubicMeters)
+                .multiply(BigDecimal.valueOf(ratePerKmPerM3).multiply(weightKg));
 
         // Minimum charge
         baseRate = baseRate.max(BigDecimal.valueOf(FreightConstants.MINIMUM_BASE_RATE));
@@ -61,16 +63,16 @@ public class FreightRateCalculator {
 
         switch (transportMode.toLowerCase()) {
             case "sea":
-                surchargeRate = 0.01; // $0.10 per kg for sea
+                surchargeRate = FreightConstants.SEA_WEIGHT_SURCHARGE_RATE;
                 break;
             case "air":
-                surchargeRate = 0.1; // $1.00 per kg for air
+                surchargeRate = FreightConstants.AIR_WEIGHT_SURCHARGE_RATE;
                 break;
             case "land":
-                surchargeRate = 0.02; // $0.20 per kg for land
+                surchargeRate = FreightConstants.LAND_WEIGHT_SURCHARGE_RATE;
                 break;
             case "rail":
-                surchargeRate = 0.015; // $0.15 per kg for rail
+                surchargeRate = FreightConstants.RAIL_WEIGHT_SURCHARGE_RATE;
                 break;
             default:
                 throw new IllegalArgumentException("Invalid transport mode: " + transportMode);

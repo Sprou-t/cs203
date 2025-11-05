@@ -15,7 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import app.features.coordinate.services.GeocodingService;
+import app.features.coordinate.services.CoordinateService;
 import app.features.freight.dto.FreightCalculationRequest;
 import app.features.freight.dto.FreightCalculationResponse;
 
@@ -25,7 +25,7 @@ import app.features.tariffs.repositories.CountryRepository;
 public class FreightCalculationServiceTest {
 
     private CountryRepository countryRepository;
-    private GeocodingService geocodingService;
+    private CoordinateService coordinateService;
     private FreightCalculationService service;
 
     private Country importCountry;
@@ -37,10 +37,10 @@ public class FreightCalculationServiceTest {
     void setUp() {
         // Mock dependencies
         countryRepository = Mockito.mock(CountryRepository.class);
-        geocodingService = Mockito.mock(GeocodingService.class);
+        coordinateService = Mockito.mock(CoordinateService.class);
 
         // Create service with mocks
-        service = new FreightCalculationService(countryRepository, geocodingService);
+        service = new FreightCalculationService(countryRepository, coordinateService);
 
         // Set up test data
         importCountry = Country.builder()
@@ -80,10 +80,10 @@ public class FreightCalculationServiceTest {
         canDTO.setLongitude(-79.3832);
 
         // Set up mock responses for getCoordinatesByIso3
-        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("USA"))).thenReturn(Optional.of(usaDTO));
-        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("CHN"))).thenReturn(Optional.of(chnDTO));
-        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("CAN"))).thenReturn(Optional.of(canDTO));
-        when(geocodingService.getCountryCoordinatesByIso3(Mockito.eq("ABC"))).thenReturn(Optional.empty());
+        when(coordinateService.getCoordinateByCountryIso3(Mockito.eq("USA"))).thenReturn(Optional.of(usaDTO));
+        when(coordinateService.getCoordinateByCountryIso3(Mockito.eq("CHN"))).thenReturn(Optional.of(chnDTO));
+        when(coordinateService.getCoordinateByCountryIso3(Mockito.eq("CAN"))).thenReturn(Optional.of(canDTO));
+        when(coordinateService.getCoordinateByCountryIso3(Mockito.eq("ABC"))).thenReturn(Optional.empty());
     }
 
     private FreightCalculationRequest createBaseRequest() {
@@ -334,8 +334,8 @@ public class FreightCalculationServiceTest {
         canCloseDTO.setLongitude(-74.0061); // Very close
 
         // Override previous mocking for this specific test
-        when(geocodingService.getCountryCoordinatesByIso3("USA")).thenReturn(Optional.of(usaCloseDTO));
-        when(geocodingService.getCountryCoordinatesByIso3("CAN")).thenReturn(Optional.of(canCloseDTO));
+        when(coordinateService.getCoordinateByCountryIso3("USA")).thenReturn(Optional.of(usaCloseDTO));
+        when(coordinateService.getCoordinateByCountryIso3("CAN")).thenReturn(Optional.of(canCloseDTO));
         when(countryRepository.findByIso3("USA")).thenReturn(Optional.of(usaCountry));
         when(countryRepository.findByIso3("CAN")).thenReturn(Optional.of(canadaCountry));
 

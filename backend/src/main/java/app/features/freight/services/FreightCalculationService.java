@@ -3,7 +3,7 @@ package app.features.freight.services;
 import org.springframework.stereotype.Service;
 
 import app.features.coordinate.CoordinateDTO;
-import app.features.coordinate.services.GeocodingService;
+import app.features.coordinate.services.CoordinateService;
 import app.features.freight.config.FreightConstants;
 import app.features.freight.dto.FreightCalculationRequest;
 import app.features.freight.dto.FreightCalculationResponse;
@@ -17,13 +17,13 @@ import java.util.Optional;
 public class FreightCalculationService {
 
         private final CountryRepository countryRepository;
-        private final GeocodingService geocodingService;
+        private final CoordinateService coordinateService;
 
         public FreightCalculationService(
                         CountryRepository countryRepository,
-                        GeocodingService geocodingService) {
+                        CoordinateService coordinateService) {
                 this.countryRepository = countryRepository;
-                this.geocodingService = geocodingService;
+                this.coordinateService = coordinateService;
         }
 
         /**
@@ -41,10 +41,10 @@ public class FreightCalculationService {
 
                 // Get coordinates directly by ISO3 code to avoid loading the full Country
                 // entity
-                Optional<CoordinateDTO> exportCoordinates = geocodingService
-                                .getCountryCoordinatesByIso3(request.getExportIso3());
-                Optional<CoordinateDTO> importCoordinates = geocodingService
-                                .getCountryCoordinatesByIso3(request.getImportIso3());
+                Optional<CoordinateDTO> exportCoordinates = coordinateService
+                                .getCoordinateByCountryIso3(request.getExportIso3());
+                Optional<CoordinateDTO> importCoordinates = coordinateService
+                                .getCoordinateByCountryIso3(request.getImportIso3());
 
                 if (exportCoordinates.isEmpty() || importCoordinates.isEmpty()) {
                         throw new IllegalStateException("Could not retrieve coordinates for one or both countries");

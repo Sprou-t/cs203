@@ -58,16 +58,21 @@ public class TariffCalculatorService {
                         || req.getAgreementName().trim().equalsIgnoreCase(m.getAgreement().getAgreement()))
                 .toList();
         if (measures.isEmpty()) {
-            return new CalculateTariffResponse(
-                    hts.getHtsCode(),
-                    "No applicable tariff",
-                    null,
-                    req.getCustomsValue(),
-                    req.getQuantity(),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            // Try fallback: any measure with this HTS code
+            measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode());
+            
+            if (measures.isEmpty()) {
+                return new CalculateTariffResponse(
+                        hts.getHtsCode(),
+                        "No applicable tariff",
+                        null,
+                        req.getCustomsValue(),
+                        req.getQuantity(),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            }
         }
 
         TariffMeasure measure = measures.stream()

@@ -32,6 +32,10 @@ import {
     NewsArticle,
     NewsProcessingResponse,
     PaginatedNewsResponse,
+    Product,
+    CreateProductRequest,
+    UpdateProductRequest,
+    DeleteProductResponse,
 } from '@/lib/api-client'
 
 function withToken<T>(token: string | null, options?: RequestOptions) {
@@ -150,9 +154,44 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
             data: HtsSuggestionRequest,
             options?: RequestOptions
         ): Promise<HtsSuggestionResponse> =>
-            callWithToken((token) =>
-                api.suggestHtsCodes(data, withToken(token, options))
-            ),
+            callWithToken(async (token) => {
+                const descriptionParts = [
+                    data.productName?.trim(),
+                    data.productDescription?.trim(),
+                ].filter(Boolean) as string[];
+
+                const combinedDescription = descriptionParts.join(". ").trim();
+
+                if (combinedDescription.length < 3) {
+                    return { suggestions: [] };
+                }
+
+                const results = await api.searchHtsCodes(
+                    {
+                        productDescription: combinedDescription,
+                        countryCode: data.destinationCountry,
+                        limit: data.limit ?? 8,
+                        searchMethod: "HYBRID",
+                    },
+                    withToken(token, options)
+                );
+
+                return {
+                    suggestions: results.map((result) => ({
+                        htsCode: result.htsCode,
+                        description: result.briefDescription,
+                        matchScore:
+                            typeof result.similarityScore === "number"
+                                ? Math.round(result.similarityScore * 100)
+                                : 0,
+                        countryCode: result.countryCode ?? data.destinationCountry,
+                        matchReason: result.matchExplanation ?? result.confidenceLevel ?? undefined,
+                        similarityScore: result.similarityScore,
+                        confidenceLevel: result.confidenceLevel,
+                        htsCodeId: result.htsCodeId,
+                    })),
+                } satisfies HtsSuggestionResponse;
+            }),
         [callWithToken]
     );
 
@@ -333,6 +372,61 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         [callWithToken]
     );
 
+    // Product operations
+    const getProducts = useCallback(
+        async (options?: RequestOptions): Promise<Product[]> =>
+            callWithToken((token) => api.getProducts(withToken(token, options))),
+        [callWithToken]
+    );
+
+    const getProductById = useCallback(
+        async (id: number, options?: RequestOptions): Promise<Product> =>
+            callWithToken((token) =>
+                api.getProductById(id, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const createProduct = useCallback(
+        async (data: CreateProductRequest, options?: RequestOptions): Promise<Product> =>
+            callWithToken((token) =>
+                api.createProduct(data, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const updateProduct = useCallback(
+        async (id: number, data: UpdateProductRequest, options?: RequestOptions): Promise<Product> =>
+            callWithToken((token) =>
+                api.updateProduct(id, data, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const deleteProduct = useCallback(
+        async (id: number, options?: RequestOptions): Promise<DeleteProductResponse> =>
+            callWithToken((token) =>
+                api.deleteProduct(id, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const getProductCount = useCallback(
+        async (options?: RequestOptions): Promise<number> =>
+            callWithToken((token) =>
+                api.getProductCount(withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const getProductsByHtsCode = useCallback(
+        async (htsCodeId: number, options?: RequestOptions): Promise<Product[]> =>
+            callWithToken((token) =>
+                api.getProductsByHtsCode(htsCodeId, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
     return {
         calculateTariff,
         fetchCountries,
@@ -360,5 +454,13 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         fetchNewsArticleById,
         processNews,
         testPerplexity,
+        // Product methods
+        getProducts,
+        getProductById,
+        createProduct,
+        updateProduct,
+        deleteProduct,
+        getProductCount,
+        getProductsByHtsCode,
     };
 }

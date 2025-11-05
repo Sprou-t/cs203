@@ -108,7 +108,7 @@ export default function Dashboard() {
 			icon: Package,
 			title: "Manage Products",
 			description: "Add or edit your product catalog",
-			action: "#",
+			action: "/products",
 		},
 		{
 			icon: Globe,
@@ -273,11 +273,44 @@ export default function Dashboard() {
 								<div className="flex flex-col gap-3">
 									{quickActions.map((action) => {
 										const IconComponent = action.icon;
+										const isLink = action.action !== "#";
+										
+										if (isLink) {
+											return (
+												<a
+													key={action.title}
+													href={action.action}
+													className={`flex items-center gap-3 p-3 rounded-lg w-full text-left transition-all duration-300 border-none bg-transparent cursor-pointer hover:${isDark ? "bg-gray-600" : "bg-gray-50"}`}
+												>
+													<div className="w-10 h-10 rounded-lg flex items-center justify-center bg-cyan-500/10">
+														<IconComponent className="w-5 h-5 text-cyan-500" />
+													</div>
+													<div>
+														<p
+															className={`font-medium ${
+																isDark ? "text-white" : "text-gray-900"
+															}`}
+														>
+															{action.title}
+														</p>
+														<p
+															className={`text-sm ${
+																isDark ? "text-gray-400" : "text-gray-500"
+															}`}
+														>
+															{action.description}
+														</p>
+													</div>
+												</a>
+											);
+										}
+										
 										return (
 											<button
 												key={action.title}
 												type="button"
-												className={`flex items-center gap-3 p-3 rounded-lg w-full text-left transition-all duration-300 border-none bg-transparent cursor-pointer hover:${isDark ? "bg-gray-600" : "bg-gray-50"}`}
+												disabled
+												className={`flex items-center gap-3 p-3 rounded-lg w-full text-left transition-all duration-300 border-none bg-transparent cursor-not-allowed opacity-50`}
 											>
 												<div className="w-10 h-10 rounded-lg flex items-center justify-center bg-cyan-500/10">
 													<IconComponent className="w-5 h-5 text-cyan-500" />
