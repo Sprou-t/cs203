@@ -617,31 +617,17 @@ export function DynamicTariffForm({
 					/>
 					</div>
 
-					{/* Countries Row */}
-					<div className="grid grid-cols-1 gap-4 mb-6">
+					{/* Import Country */}
+					<div className="mb-6">
 						<CountrySelect
 							value={watchedValues.importCountry || ""}
 							onChange={(value) => {
 								setValue("importCountry", value);
-								if (watchedValues.exportCountry === value) {
-									setValue("exportCountry", "");
-								}
 							}}
 							label="Import Country (To) *"
 							placeholder="Select destination..."
 							error={errors.importCountry?.message}
 							countries="import-only"
-						/>
-						<CountrySelect
-							value={watchedValues.exportCountry || ""}
-							onChange={(value) => setValue("exportCountry", value)}
-							label="Export Country (From)"
-							placeholder="Select origin (optional)..."
-							error={errors.exportCountry?.message}
-							countries="preseed"
-							className={!importCountry ? "opacity-50" : ""}
-							disabled={!importCountry}
-							excludeValues={importCountry ? [importCountry] : undefined}
 						/>
 					</div>
 
