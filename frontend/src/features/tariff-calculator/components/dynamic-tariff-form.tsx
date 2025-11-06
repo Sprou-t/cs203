@@ -671,6 +671,8 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 					<InteractiveGlobe
 						onCountrySelect={(countryCode) => {
 						setValue("importCountry", countryCode);
+						setValue("exportCountry", "");
+						setValue("tariffYear", "");
 						// Clear dependent fields when country changes
 						setValue("htsCode", "");
 						setSelectedHts(null);
@@ -687,6 +689,10 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 							value={watchedValues.importCountry || ""}
 							onChange={(value) => {
 								setValue("importCountry", value);
+							if (watchedValues.exportCountry === value) {
+								setValue("exportCountry", "");
+							}
+							setValue("tariffYear", "");
 							}}
 							label="Import Country (To) *"
 							placeholder="Select destination..."
@@ -695,8 +701,23 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 						/>
 					</div>
 
+				{/* Export Country */}
+				<div className="mb-6">
+					<CountrySelect
+						value={watchedValues.exportCountry || ""}
+						onChange={(value) => setValue("exportCountry", value)}
+						label="Export Country (From)"
+						placeholder="Select origin (optional)..."
+						error={errors.exportCountry?.message}
+						countries="preseed"
+						className={!importCountry ? "opacity-50" : ""}
+						disabled={!importCountry}
+						excludeValues={importCountry ? [importCountry] : undefined}
+					/>
+				</div>
+
 					{/* Tariff Year */}
-					<div className="mt-6 mb-3" data-year-dropdown>
+				<div className="mt-6 mb-3" data-year-dropdown>
 						<label className={labelClasses}>
 							Tariff Year
 							{!importCountry && (
