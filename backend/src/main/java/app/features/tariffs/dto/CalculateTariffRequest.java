@@ -31,6 +31,7 @@ public class CalculateTariffRequest {
     // Optional filters
     private String agreementName;
     private String rateTypeCode;
+    private Integer year;
 
     public String getImportIso3() {
         return importIso3;
@@ -94,5 +95,13 @@ public class CalculateTariffRequest {
 
     public void setRateTypeCode(String rateTypeCode) {
         this.rateTypeCode = rateTypeCode;
+    }
+
+    public Integer getYear() {
+        return year;
+    }
+
+    public void setYear(Integer year) {
+        this.year = year;
     }
 }

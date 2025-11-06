@@ -18,6 +18,8 @@ import java.util.List;
 @Slf4j
 public class HtsCodeSearchService {
 
+    private static final String DEFAULT_COUNTRY_CODE = "USA";
+
     private final EmbeddingService embeddingService;
     private final EntityManager entityManager;
 
@@ -45,6 +47,42 @@ public class HtsCodeSearchService {
         String vectorString = doubleArrayToVectorString(queryEmbedding);
 
         // Build native query for vector similarity search
+        List<Object[]> results = executeVectorSearch(vectorString, limit, countryCode);
+
+        if (results.isEmpty()) {
+            if (countryCode != null && !DEFAULT_COUNTRY_CODE.equalsIgnoreCase(countryCode)) {
+                log.info("No HTS matches for country {}, falling back to {}", countryCode, DEFAULT_COUNTRY_CODE);
+                results = executeVectorSearch(vectorString, limit, DEFAULT_COUNTRY_CODE);
+            }
+
+            if (results.isEmpty()) {
+                log.info("No HTS matches after applying country filters, falling back to global search");
+                results = executeVectorSearch(vectorString, limit, null);
+            }
+        }
+
+        List<HtsCodeSearchResult> searchResults = new ArrayList<>();
+        for (Object[] row : results) {
+            HtsCodeSearchResult result = HtsCodeSearchResult.builder()
+                    .htsCodeId(((Number) row[0]).longValue())
+                    .htsCode((String) row[1])
+                    .briefDescription((String) row[2])
+                    .countryCode((String) row[3])
+                    .quantity1Code((String) row[4])
+                    .quantity2Code((String) row[5])
+                    .similarityScore(((Number) row[6]).doubleValue())
+                    .build();
+
+            searchResults.add(result);
+        }
+
+        log.info("Found {} matching HTS codes", searchResults.size());
+
+        return searchResults;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Object[]> executeVectorSearch(String vectorString, int limit, String countryCode) {
         String sql = """
                 SELECT
                     hts_code_id,
@@ -69,27 +107,7 @@ public class HtsCodeSearchService {
             query.setParameter("countryCode", countryCode);
         }
 
-        @SuppressWarnings("unchecked")
-        List<Object[]> results = query.getResultList();
-
-        List<HtsCodeSearchResult> searchResults = new ArrayList<>();
-        for (Object[] row : results) {
-            HtsCodeSearchResult result = HtsCodeSearchResult.builder()
-                    .htsCodeId(((Number) row[0]).longValue())
-                    .htsCode((String) row[1])
-                    .briefDescription((String) row[2])
-                    .countryCode((String) row[3])
-                    .quantity1Code((String) row[4])
-                    .quantity2Code((String) row[5])
-                    .similarityScore(((Number) row[6]).doubleValue())
-                    .build();
-
-            searchResults.add(result);
-        }
-
-        log.info("Found {} matching HTS codes", searchResults.size());
-
-        return searchResults;
+        return query.getResultList();
     }
 
     /**

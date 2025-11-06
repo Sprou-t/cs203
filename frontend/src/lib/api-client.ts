@@ -9,6 +9,7 @@ export interface CalculateTariffRequest {
   quantity2?: number;
   agreementName?: string;
   rateTypeCode?: string;
+  year?: number;
 }
 
 export interface CalculateTariffResponse {
@@ -302,6 +303,7 @@ export interface HtsDetailsRequest {
   htsCode: string;
   importCountryCode: string;
   exportCountryCode: string;
+  year?: number;
 }
 
 export interface RateTypeDetails {
@@ -316,6 +318,7 @@ export interface RateTypeDetails {
   otherRate?: number;
   createdAt: string;
   createdBy?: string;
+  year?: number;
 }
 
 export interface HtsDetailsResponse {
@@ -324,6 +327,8 @@ export interface HtsDetailsResponse {
   quantity1Code?: string;
   quantity2Code?: string;
   availableRateTypes: RateTypeDetails[];
+  availableYears?: number[];
+  selectedYear?: number;
 }
 
 // HTS Code entity interface for lookups

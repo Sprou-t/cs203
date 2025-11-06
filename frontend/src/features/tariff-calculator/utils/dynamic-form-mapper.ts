@@ -8,6 +8,7 @@ export interface DynamicTariffForm {
     customsValue?: string  // Optional initially, but validated conditionally before submission
     quantity?: string
     quantity2?: string
+    tariffYear?: string
     productName?: string
     productDescription?: string
 
@@ -49,7 +50,8 @@ export function mapDynamicFormToSchemas(data: DynamicTariffForm): {
         originCountry: data.exportCountry && data.exportCountry.trim().length > 0
             ? data.exportCountry
             : data.importCountry,
-        destinationCountry: data.importCountry
+        destinationCountry: data.importCountry,
+        tariffYear: data.tariffYear,
     }
 
 

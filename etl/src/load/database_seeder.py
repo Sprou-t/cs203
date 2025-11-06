@@ -15,6 +15,7 @@ import io
 import numpy as np # Added for numpy type handling
 import psycopg2.extensions # Added for type adapters
 from psycopg2 import errors
+from psycopg2.extras import execute_values
 from tqdm import tqdm
 
 from database.db_manager import PostgreSQLManager
@@ -26,6 +27,16 @@ psycopg2.extensions.register_adapter(np.float64, lambda val: float(val))
 psycopg2.extensions.register_adapter(np.float32, lambda val: float(val))
 
 logger = logging.getLogger(__name__)
+
+
+def _safe_int(value):
+    """Safely convert values to int, returning None when invalid."""
+    if pd.isna(value):
+        return None
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return None
 
 
 class DatabaseSeeder:
@@ -77,8 +88,7 @@ class DatabaseSeeder:
 
             if existing_count == 0 or force_reload:
                 if force_reload and existing_count > 0:
-                    cursor.execute("TRUNCATE TABLE countries CASCADE")
-                    logger.info("Cleared existing countries data (force reload)")
+                    logger.info("Force reload requested - refreshing countries without truncation")
                 else:
                     logger.info("Countries table is empty, loading all countries")
 
@@ -245,79 +255,150 @@ class DatabaseSeeder:
             # Check if HTS codes table is empty or if force reload is requested
             cursor.execute("SELECT COUNT(*) FROM hts_codes")
             existing_count = cursor.fetchone()[0]
-            
+
             if existing_count == 0 or force_reload:
-                if force_reload:
-                    cursor.execute("TRUNCATE TABLE hts_codes CASCADE")
-                    logger.info("Cleared ALL existing HTS codes (force reload)")
+                importer_ids_initial = (
+                    hts_codes_df['import_country_id']
+                    .dropna()
+                    .astype(int)
+                    .unique()
+                )
+
+                if force_reload and existing_count > 0 and len(importer_ids_initial) > 0:
+                    cursor.execute(
+                        "DELETE FROM hts_codes WHERE import_country_id = ANY(%s)",
+                        (importer_ids_initial.tolist(),)
+                    )
+                    logger.info(
+                        "Force reload requested - removed existing HTS codes for importers %s",
+                        importer_ids_initial.tolist(),
+                    )
                 else:
                     logger.info("HTS codes table is empty, loading HTS codes")
-                
+
                 # Remove duplicates from HTS codes data (check both hts_code_id and hts8)
                 original_count = len(hts_codes_df)
                 hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts_code_id'], keep='first')
                 hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts8', 'import_country_id'], keep='first')
                 if len(hts_codes_df) < original_count:
                     logger.info(f"Removed {original_count - len(hts_codes_df)} duplicate HTS codes")
-                
+
                 # Check for any remaining duplicates in hts8 column
                 duplicate_hts8 = hts_codes_df.duplicated(subset=['hts8', 'import_country_id']).sum()
                 if duplicate_hts8 > 0:
-                    logger.warning(f"Found {duplicate_hts8} duplicate (hts8, importer) combinations, removing them")
+                    logger.warning(
+                        f"Found {duplicate_hts8} duplicate (hts8, importer) combinations, removing them"
+                    )
                     hts_codes_df = hts_codes_df.drop_duplicates(subset=['hts8', 'import_country_id'], keep='first')
-                
-                importer_ids = (hts_codes_df['import_country_id']
-                                  .dropna()
-                                  .astype(int)
-                                  .unique())
 
-                logger.info(f"Using PostgreSQL COPY command for {len(hts_codes_df)} HTS codes across importers {importer_ids}")
+                importer_ids = (
+                    hts_codes_df['import_country_id']
+                    .dropna()
+                    .astype(int)
+                    .unique()
+                )
 
-                with tqdm(total=len(importer_ids), desc="COPY HTS codes", 
-                         unit="importer", ncols=80) as pbar:
+                columns = (
+                    "hts_code_id",
+                    "hts_code",
+                    "brief_description",
+                    "country_code",
+                    "hts8",
+                    "import_country_id",
+                    "quantity_1_code",
+                    "quantity_2_code",
+                    "created_by",
+                    "updated_by",
+                )
+
+                insert_sql = f"""
+                    INSERT INTO hts_codes ({', '.join(columns)})
+                    VALUES %s
+                    ON CONFLICT (hts_code_id) DO UPDATE SET
+                        hts_code = EXCLUDED.hts_code,
+                        brief_description = EXCLUDED.brief_description,
+                        country_code = EXCLUDED.country_code,
+                        hts8 = EXCLUDED.hts8,
+                        import_country_id = EXCLUDED.import_country_id,
+                        quantity_1_code = EXCLUDED.quantity_1_code,
+                        quantity_2_code = EXCLUDED.quantity_2_code,
+                        updated_at = NOW(),
+                        updated_by = EXCLUDED.updated_by
+                """
+
+                logger.info(
+                    "Upserting %s HTS codes across importers %s",
+                    len(hts_codes_df),
+                    importer_ids.tolist(),
+                )
+
+                with tqdm(total=len(importer_ids), desc="Upsert HTS codes", unit="importer", ncols=80) as pbar:
                     for importer_id in importer_ids:
                         importer_rows = hts_codes_df[hts_codes_df['import_country_id'] == importer_id]
                         if importer_rows.empty:
+                            pbar.update(1)
                             continue
 
-                        csv_buffer = io.StringIO()
+                        importer_records = []
                         for _, row in importer_rows.iterrows():
-                            csv_buffer.write('\t'.join([
-                                str(row['hts_code_id']),
-                                str(row['hts8']),
-                                str(row['brief_description']).replace('\n', ' ').replace('\r', ' '),
-                                str(row.get('country_code', country_code.upper())).upper(),
-                                str(row['hts8']),
-                                str(int(importer_id)),
-                                str(row['quantity_1_code']) if pd.notna(row['quantity_1_code']) else '',
-                                str(row['quantity_2_code']) if pd.notna(row['quantity_2_code']) else '',
-                                'NOW()',
-                                'NOW()',
-                                'ETL_PIPELINE',
-                                'ETL_PIPELINE',
-                                'NOW()',
-                                'NULL'
-                            ]) + '\n')
-                        csv_buffer.seek(0)
+                            hts_code_id = _safe_int(row['hts_code_id'])
+                            hts8_value = _safe_int(row['hts8'])
+                            if hts_code_id is None:
+                                logger.warning(
+                                    "Skipping HTS row with missing hts_code_id for importer %s", importer_id
+                                )
+                                continue
 
-                        cursor.copy_from(
-                            csv_buffer,
-                            'hts_codes',
-                            columns=['hts_code_id', 'hts_code', 'brief_description', 'country_code', 'hts8', 
-                                   'import_country_id', 'quantity_1_code', 'quantity_2_code', 'created_at', 
-                                   'updated_at', 'created_by', 'updated_by', 'effective_from', 'effective_to'],
-                            null='NULL'
-                        )
+                            brief_description = (
+                                str(row['brief_description']).replace('\n', ' ').replace('\r', ' ')
+                                if pd.notna(row['brief_description'])
+                                else None
+                            )
+                            country_code_value = (
+                                str(row.get('country_code', country_code.upper())).upper()
+                                if pd.notna(row.get('country_code', country_code.upper()))
+                                else country_code.upper()
+                            )
+                            quantity_1 = (
+                                str(row['quantity_1_code']) if pd.notna(row['quantity_1_code']) else None
+                            )
+                            quantity_2 = (
+                                str(row['quantity_2_code']) if pd.notna(row['quantity_2_code']) else None
+                            )
+
+                            importer_records.append(
+                                (
+                                    hts_code_id,
+                                    str(hts8_value) if hts8_value is not None else str(hts_code_id),
+                                    brief_description,
+                                    country_code_value,
+                                    hts8_value,
+                                    int(importer_id),
+                                    quantity_1,
+                                    quantity_2,
+                                    'ETL_PIPELINE',
+                                    'ETL_PIPELINE',
+                                )
+                            )
+
+                        if not importer_records:
+                            pbar.update(1)
+                            continue
+
+                        execute_values(cursor, insert_sql, importer_records, page_size=1000)
                         pbar.update(1)
-                        pbar.set_postfix({'importer_id': importer_id, 'records': len(importer_rows)})
-                
+                        pbar.set_postfix({
+                            'importer_id': int(importer_id),
+                            'records': len(importer_records)
+                        })
+
                 self.db_manager.get_connection().commit()
-                cursor.close()
                 logger.info(f"HTS codes for {country_code.upper()} loaded successfully")
             else:
                 logger.info(f"HTS codes table already has {existing_count} records, skipping reload")
-                cursor.close()
-            
+
+            cursor.close()
+
             return True
             
         except Exception as e:
@@ -361,27 +442,53 @@ class DatabaseSeeder:
                 (import_country_id,)
             )
 
+            # Remove existing agreements for this importer to avoid stale rows
+            cursor.execute(
+                "DELETE FROM agreements WHERE import_country_id = %s",
+                (import_country_id,)
+            )
+
             for _, row in pairs_df.iterrows():
                 agreement_type_id = int(row['agreement_type_id'])
                 export_country_id = int(row['export_country_id'])
                 agreement_label = agreement_type_map.get(agreement_type_id, 'MFN')
+
+                effective_from = row.get('effective_from') if 'effective_from' in row else None
+                effective_to = row.get('effective_to') if 'effective_to' in row else None
+
+                effective_from_value = None
+                effective_to_value = None
+
+                if effective_from not in (None, "", "nan"):
+                    parsed_from = pd.to_datetime(effective_from, errors='coerce')
+                    if pd.notna(parsed_from):
+                        effective_from_value = parsed_from.to_pydatetime()
+
+                if effective_to not in (None, "", "nan"):
+                    parsed_to = pd.to_datetime(effective_to, errors='coerce')
+                    if pd.notna(parsed_to):
+                        effective_to_value = parsed_to.to_pydatetime()
 
                 cursor.execute(
                     """
                     INSERT INTO agreements (agreement, import_country_id, export_country_id,
                                             status, created_at, updated_at, created_by, updated_by,
                                             effective_from, effective_to)
-                    VALUES (%s, %s, %s, 'active', NOW(), NOW(), 'ETL_PIPELINE', 'ETL_PIPELINE', NOW(), NULL)
+                    VALUES (%s, %s, %s, 'active', NOW(), NOW(), 'ETL_PIPELINE', 'ETL_PIPELINE', %s, %s)
                     ON CONFLICT (agreement, import_country_id, export_country_id)
                     DO UPDATE SET
                         status = 'active',
                         updated_at = NOW(),
-                        updated_by = 'ETL_PIPELINE'
+                        updated_by = 'ETL_PIPELINE',
+                        effective_from = COALESCE(EXCLUDED.effective_from, agreements.effective_from),
+                        effective_to = COALESCE(EXCLUDED.effective_to, agreements.effective_to)
                     """,
                     (
                         agreement_label,
                         import_country_id,
                         export_country_id,
+                        effective_from_value,
+                        effective_to_value
                     )
                 )
 

@@ -1,7 +1,9 @@
 package app.features.tariffs.services;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -53,6 +55,45 @@ public class HtsDetailsService {
             htsCode.getId()
         );
 
+        if (!tariffMeasures.isEmpty() && request.getExportCountryCode() != null) {
+            String exportIso = request.getExportCountryCode();
+            List<TariffMeasure> exporterMatches = tariffMeasures.stream()
+                .filter(tm -> tm.getAgreement() != null
+                        && tm.getAgreement().getExportCountry() != null
+                        && exportIso.equalsIgnoreCase(tm.getAgreement().getExportCountry().getIso3()))
+                .toList();
+            if (!exporterMatches.isEmpty()) {
+                tariffMeasures = exporterMatches;
+            }
+        }
+
+        List<Integer> availableYears = tariffMeasures.stream()
+            .map(TariffMeasure::getYear)
+            .filter(Objects::nonNull)
+            .distinct()
+            .sorted(Comparator.reverseOrder())
+            .collect(Collectors.toList());
+
+        Integer selectedYear = request.getYear();
+        if (selectedYear != null && !availableYears.contains(selectedYear)) {
+            selectedYear = null;
+        }
+
+        if (selectedYear == null && !availableYears.isEmpty()) {
+            selectedYear = availableYears.get(0);
+        }
+
+        final Integer filterYear = selectedYear;
+
+        if (filterYear != null) {
+            List<TariffMeasure> yearFiltered = tariffMeasures.stream()
+                .filter(tm -> Objects.equals(tm.getYear(), filterYear))
+                .collect(Collectors.toList());
+            if (!yearFiltered.isEmpty()) {
+                tariffMeasures = yearFiltered;
+            }
+        }
+
         // 3. Convert to rate type info and sort by creation date (latest first)
         List<HtsDetailsResponse.RateTypeInfo> rateTypeInfos = tariffMeasures.stream()
             .sorted((tm1, tm2) -> tm2.getCreatedAt().compareTo(tm1.getCreatedAt())) // Latest first
@@ -68,7 +109,8 @@ public class HtsDetailsService {
                     toDouble(tm.getSpecificRate()),
                     toDouble(tm.getOtherRate()),
                     tm.getCreatedAt().toString(),
-                    tm.getCreatedBy()
+                    tm.getCreatedBy(),
+                    tm.getYear()
                 );
 
                 if (shouldApplyVariation) {
@@ -83,7 +125,9 @@ public class HtsDetailsService {
             htsCode.getBriefDescription(),
             htsCode.getQuantity1Code(),
             htsCode.getQuantity2Code(),
-            rateTypeInfos
+            rateTypeInfos,
+            availableYears,
+            selectedYear
         );
     }
 
@@ -135,7 +179,8 @@ public class HtsDetailsService {
             specific,
             other,
             info.getCreatedAt(),
-            info.getCreatedBy()
+            info.getCreatedBy(),
+            info.getYear()
         );
     }
 

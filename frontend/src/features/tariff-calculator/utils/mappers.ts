@@ -48,6 +48,13 @@ export function mapFormsToCalculateTariffRequest(
     quantity,
   };
 
+  if (product.tariffYear && product.tariffYear.trim() !== "") {
+    const yearValue = Number(product.tariffYear);
+    if (Number.isFinite(yearValue)) {
+      request.year = yearValue;
+    }
+  }
+
   // Include quantity2 if provided (required by rate types 2, 3, 5, 6)
   if (product.quantity2 && product.quantity2.trim() !== '') {
     const quantity2 = toNumberOrThrow(product.quantity2, 'quantity2')

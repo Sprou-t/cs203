@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Objects;
 
 @Service
 @Transactional(readOnly = true)
@@ -49,6 +50,8 @@ public class TariffCalculatorService {
             throw new IllegalArgumentException("Import and export country cannot be the same");
         }
 
+        Integer requestedYear = req.getYear();
+
         // TODO: Update queries to work with new schema - for now use simplified approach
         var measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode()).stream()
                 .filter(m -> m.getAgreement() != null
@@ -57,9 +60,48 @@ public class TariffCalculatorService {
                 .filter(m -> req.getAgreementName() == null || req.getAgreementName().isBlank()
                         || req.getAgreementName().trim().equalsIgnoreCase(m.getAgreement().getAgreement()))
                 .toList();
+
+        if (!measures.isEmpty()) {
+            var exporterIso = exportCountry.getIso3();
+            var exporterMatches = measures.stream()
+                    .filter(m -> m.getAgreement().getExportCountry() != null
+                            && exporterIso.equalsIgnoreCase(m.getAgreement().getExportCountry().getIso3()))
+                    .toList();
+            if (!exporterMatches.isEmpty()) {
+                measures = exporterMatches;
+            }
+
+            if (requestedYear != null) {
+                var yearMatches = measures.stream()
+                        .filter(m -> Objects.equals(m.getYear(), requestedYear))
+                        .toList();
+                if (!yearMatches.isEmpty()) {
+                    measures = yearMatches;
+                }
+            }
+        }
         if (measures.isEmpty()) {
             // Try fallback: any measure with this HTS code
             measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode());
+
+            var exporterIso = exportCountry.getIso3();
+            var exporterMatches = measures.stream()
+                    .filter(m -> m.getAgreement() != null
+                            && m.getAgreement().getExportCountry() != null
+                            && exporterIso.equalsIgnoreCase(m.getAgreement().getExportCountry().getIso3()))
+                    .toList();
+            if (!exporterMatches.isEmpty()) {
+                measures = exporterMatches;
+            }
+
+            if (requestedYear != null) {
+                var yearMatches = measures.stream()
+                        .filter(m -> Objects.equals(m.getYear(), requestedYear))
+                        .toList();
+                if (!yearMatches.isEmpty()) {
+                    measures = yearMatches;
+                }
+            }
             
             if (measures.isEmpty()) {
                 return new CalculateTariffResponse(

@@ -25,6 +25,9 @@ public class SecurityConfig {
     @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
     private String jwkSetUri;
 
+    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
+    private String issuerUri;
+
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final CorsConfigurationSource corsConfigurationSource;
 
@@ -39,7 +42,7 @@ public class SecurityConfig {
         NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
         // Only validate timestamp, skip audience validation
         jwtDecoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer("https://flexible-piglet-38.clerk.accounts.dev"));
+                JwtValidators.createDefaultWithIssuer(issuerUri));
         return jwtDecoder;
     }
 
