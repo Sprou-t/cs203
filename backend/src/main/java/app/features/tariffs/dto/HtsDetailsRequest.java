@@ -13,6 +13,8 @@ public class HtsDetailsRequest {
     @NotBlank
     private String exportCountryCode;
 
+    private Integer year;
+
     public String getHtsCode() {
         return htsCode;
     }
@@ -35,5 +37,13 @@ public class HtsDetailsRequest {
 
     public void setExportCountryCode(String exportCountryCode) {
         this.exportCountryCode = exportCountryCode;
+    }
+
+    public Integer getYear() {
+        return year;
+    }
+
+    public void setYear(Integer year) {
+        this.year = year;
     }
 }

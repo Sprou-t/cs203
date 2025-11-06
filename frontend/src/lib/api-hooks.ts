@@ -39,6 +39,7 @@ export function useHtsDetailsQuery(
             request.htsCode,
             request.importCountryCode,
             request.exportCountryCode,
+            request.year,
         ],
         queryFn: ({ signal }) => api.fetchHtsDetails(request, { signal }),
         ...options,

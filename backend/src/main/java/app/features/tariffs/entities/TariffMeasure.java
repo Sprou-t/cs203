@@ -59,7 +59,7 @@ public class TariffMeasure {
     @Column(name = "effective_to")
     private LocalDateTime effectiveTo;
 
-    @Column(name = "year")
+    @Column(name = "\"year\"")
     private Integer year;
 
     // Default constructor
