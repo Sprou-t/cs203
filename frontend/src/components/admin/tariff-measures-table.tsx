@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { useTheme } from "next-themes";
-import { useUser } from "@clerk/nextjs";
+// TEMPORARY: Clerk disabled for debugging
+// import { useUser } from "@clerk/nextjs";
 import { useDebounce } from "@uidotdev/usehooks";
 import type { TariffMeasure } from "@/lib/api-client";
 import {
@@ -51,7 +52,9 @@ export function TariffMeasuresTable({
 	);
 	const [deleteMode, setDeleteMode] = useState<"soft" | "permanent">("soft");
 
-	const { user } = useUser();
+	// TEMPORARY: Clerk disabled for debugging
+	// const { user } = useUser();
+	const user = null; // Stub for testing
 
 	// Search and filter states
 	const [searchTerm, setSearchTerm] = useState("");

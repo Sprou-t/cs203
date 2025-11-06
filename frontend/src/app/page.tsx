@@ -3,13 +3,17 @@
 import Link from 'next/link'
 import { Calculator, Zap, Shield, Check, ArrowRight, BarChart3 } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useUser } from '@clerk/nextjs'
+// TEMPORARY: Clerk disabled for debugging
+// import { useUser } from '@clerk/nextjs'
 import { useMemo } from 'react'
 import { LineShadowText } from "@/components/ui/line-shadow-text"
 
 export default function HomePage() {
   const { resolvedTheme } = useTheme()
-  const { isSignedIn, isLoaded } = useUser()
+  // TEMPORARY: Clerk disabled for debugging
+  // const { isSignedIn, isLoaded } = useUser()
+  const isSignedIn = false; // Stub for testing
+  const isLoaded = true; // Stub for testing
   const isDark = useMemo(() => resolvedTheme === 'dark', [resolvedTheme])
   const canRenderAuth = isLoaded
 

@@ -1,13 +1,17 @@
 'use client'
 
 import { ThemeAwareAuth } from '@/components/custom/theme-aware-clerk'
-import { useUser } from '@clerk/nextjs'
+// TEMPORARY: Clerk disabled for debugging
+// import { useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { useEffect } from 'react'
 
 export default function SignInPage() {
-  const { isSignedIn, isLoaded } = useUser()
+  // TEMPORARY: Clerk disabled for debugging
+  // const { isSignedIn, isLoaded } = useUser()
+  const isSignedIn = false; // Stub for testing
+  const isLoaded = true; // Stub for testing
   const router = useRouter()
   const { resolvedTheme } = useTheme()
 
