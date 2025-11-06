@@ -218,6 +218,99 @@ export interface CheapestRouteDiscoveryResponse {
   scenarios: DiscoveryScenarioResult[];
 }
 
+export type CheapestRouteProgressEventType =
+  | "PREPARING"
+  | "STAGE"
+  | "STARTED"
+  | "SCENARIO_EVALUATED"
+  | "SCENARIO_FAILED"
+  | "COMPLETED"
+  | "ERROR";
+
+export interface CheapestRouteProgressEventBase {
+  type: CheapestRouteProgressEventType;
+  completed?: number;
+  total?: number;
+  message?: string;
+}
+
+export interface CheapestRoutePreparingEvent extends CheapestRouteProgressEventBase {
+  type: "PREPARING";
+}
+
+export interface CheapestRouteStageEvent extends CheapestRouteProgressEventBase {
+  type: "STAGE";
+  completed: number;
+  total: number;
+}
+
+export interface CheapestRouteStartedEvent extends CheapestRouteProgressEventBase {
+  type: "STARTED";
+  completed: number;
+  total: number;
+  totalCandidates?: number;
+  importIso3?: string;
+  htsCode?: string;
+}
+
+export interface CheapestRouteScenarioEvaluatedEvent
+  extends CheapestRouteProgressEventBase {
+  type: "SCENARIO_EVALUATED";
+  completed: number;
+  total: number;
+  success: true;
+  exportIso3?: string;
+  transportMode?: string;
+  scenario: DiscoveryScenarioResult;
+}
+
+export interface CheapestRouteScenarioFailedEvent
+  extends CheapestRouteProgressEventBase {
+  type: "SCENARIO_FAILED";
+  completed: number;
+  total: number;
+  success: false;
+  exportIso3?: string;
+  transportMode?: string;
+}
+
+export interface CheapestRouteCompletedEvent
+  extends CheapestRouteProgressEventBase {
+  type: "COMPLETED";
+  completed: number;
+  total: number;
+  truncated?: boolean;
+  finalResponse: CheapestRouteDiscoveryResponse;
+}
+
+export interface CheapestRouteErrorEvent
+  extends CheapestRouteProgressEventBase {
+  type: "ERROR";
+}
+
+export type CheapestRouteProgressEvent =
+  | CheapestRoutePreparingEvent
+  | CheapestRouteStageEvent
+  | CheapestRouteStartedEvent
+  | CheapestRouteScenarioEvaluatedEvent
+  | CheapestRouteScenarioFailedEvent
+  | CheapestRouteCompletedEvent
+  | CheapestRouteErrorEvent;
+
+export interface CheapestRouteStreamHandlers {
+  onEvent?: (event: CheapestRouteProgressEvent) => void;
+  onStage?: (event: CheapestRouteStageEvent) => void;
+  onPreparing?: (event: CheapestRoutePreparingEvent) => void;
+  onStarted?: (event: CheapestRouteStartedEvent) => void;
+  onScenarioEvaluated?: (event: CheapestRouteScenarioEvaluatedEvent) => void;
+  onScenarioFailed?: (event: CheapestRouteScenarioFailedEvent) => void;
+  onCompleted?: (event: CheapestRouteCompletedEvent) => void;
+  onErrorEvent?: (event: CheapestRouteErrorEvent) => void;
+}
+
+export type CheapestRouteStreamOptions = RequestOptions &
+  CheapestRouteStreamHandlers;
+
 export interface RiskAssessRequest {
   importIso3: string;
   exportIso3: string;
@@ -550,6 +643,36 @@ async function http<TResponse>(
   return (isJson ? await response.json() : await response.text()) as TResponse;
 }
 
+type ParsedSseEvent = {
+  eventName?: string;
+  data?: string;
+};
+
+function parseSseEvent(rawChunk: string): ParsedSseEvent {
+  const lines = rawChunk.split("\n");
+  let eventName: string | undefined;
+  const dataLines: string[] = [];
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    if (!line || line.startsWith(":")) {
+      continue;
+    }
+    if (line.startsWith("event:")) {
+      eventName = line.slice(6).trim().toLowerCase();
+      continue;
+    }
+    if (line.startsWith("data:")) {
+      dataLines.push(line.slice(5).trim());
+    }
+  }
+
+  return {
+    eventName,
+    data: dataLines.length > 0 ? dataLines.join("\n") : undefined,
+  };
+}
+
 export async function calculateTariff(
   data: CalculateTariffRequest,
   options?: RequestOptions
@@ -634,6 +757,234 @@ export async function discoverCheapestRoute(
       ...(options?.token ? { token: options.token } : {}),
     }
   );
+}
+
+export async function discoverCheapestRouteStream(
+  data: CheapestRouteDiscoveryRequest,
+  options?: CheapestRouteStreamOptions
+): Promise<CheapestRouteDiscoveryResponse> {
+  const {
+    token,
+    signal,
+    baseUrl,
+    headers,
+    onStage,
+    onPreparing,
+    onEvent,
+    onStarted,
+    onScenarioEvaluated,
+    onScenarioFailed,
+    onCompleted,
+    onErrorEvent,
+  } = options ?? {};
+
+  const controller = new AbortController();
+  let abortListener: (() => void) | undefined;
+
+  if (signal) {
+    if (signal.aborted) {
+      controller.abort();
+    } else {
+      abortListener = () => controller.abort();
+      signal.addEventListener("abort", abortListener, { once: true });
+    }
+  }
+
+  const urlBase = baseUrl ?? getBaseUrl();
+  const url = `${urlBase}/api/v1/discovery/cheapest-route/stream`;
+
+  const requestHeaders: HeadersInit = {
+    "Content-Type": "application/json",
+    Accept: "text/event-stream",
+    ...(headers ?? {}),
+  };
+
+  if (token) {
+    (requestHeaders as Record<string, string>).Authorization = `Bearer ${token}`;
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      body: JSON.stringify(data),
+      headers: requestHeaders,
+      signal: controller.signal,
+      cache: "no-cache",
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new Error(`Failed to start discovery stream: ${String(err)}`);
+  }
+
+  if (!response.ok) {
+    let details: unknown;
+    try {
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        details = await response.json();
+      } else {
+        details = await response.text();
+      }
+    } catch {
+      details = undefined;
+    }
+
+    const message =
+      details && typeof details === "object" && "message" in details
+        ? String((details as Record<string, unknown>).message ?? "")
+        : typeof details === "string" && details.length > 0
+        ? details
+        : `Request failed with status ${response.status}`;
+
+    throw new ApiError(message, response.status, details);
+  }
+
+  if (!response.body) {
+    throw new Error("Streaming not supported in this environment.");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalResponse: CheapestRouteDiscoveryResponse | null = null;
+
+  const handleEvent = (eventName: string, dataChunk: string) => {
+    if (!dataChunk) {
+      return;
+    }
+
+    let parsed: CheapestRouteProgressEvent;
+    try {
+      parsed = JSON.parse(dataChunk) as CheapestRouteProgressEvent;
+    } catch (err) {
+      console.warn("Failed to parse discovery stream payload", err, dataChunk);
+      return;
+    }
+
+    onEvent?.(parsed);
+
+    switch (eventName) {
+      case "stage": {
+        if (parsed.type === "STAGE") {
+          onStage?.(parsed as CheapestRouteStageEvent);
+        }
+        break;
+      }
+      case "started": {
+        if (parsed.type === "STARTED") {
+          onStarted?.(parsed as CheapestRouteStartedEvent);
+        }
+        break;
+      }
+      case "preparing": {
+        if (parsed.type === "PREPARING") {
+          onPreparing?.(parsed as CheapestRoutePreparingEvent);
+        }
+        break;
+      }
+      case "scenario": {
+        if (parsed.type === "SCENARIO_EVALUATED") {
+          onScenarioEvaluated?.(parsed as CheapestRouteScenarioEvaluatedEvent);
+        }
+        break;
+      }
+      case "scenario-error": {
+        if (parsed.type === "SCENARIO_FAILED") {
+          onScenarioFailed?.(parsed as CheapestRouteScenarioFailedEvent);
+        }
+        break;
+      }
+      case "completed": {
+        if (parsed.type === "COMPLETED") {
+          finalResponse = (parsed as CheapestRouteCompletedEvent).finalResponse;
+          onCompleted?.(parsed as CheapestRouteCompletedEvent);
+        }
+        break;
+      }
+      case "error": {
+        if (parsed.type === "ERROR") {
+          onErrorEvent?.(parsed as CheapestRouteErrorEvent);
+          const message =
+            parsed.message && parsed.message.length > 0
+              ? parsed.message
+              : "Cheapest route discovery failed";
+          throw new ApiError(message, 500, parsed);
+        }
+        break;
+      }
+      default: {
+        // Fall back to type-based dispatch
+        if (parsed.type === "COMPLETED") {
+          finalResponse = (parsed as CheapestRouteCompletedEvent).finalResponse;
+          onCompleted?.(parsed as CheapestRouteCompletedEvent);
+        } else if (parsed.type === "STAGE") {
+          onStage?.(parsed as CheapestRouteStageEvent);
+        }
+        break;
+      }
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) {
+        break;
+      }
+
+      buffer += decoder.decode(value, { stream: true });
+      buffer = buffer.replace(/\r/g, "");
+
+      let boundaryIndex;
+      // Process complete events separated by blank lines
+      while ((boundaryIndex = buffer.indexOf("\n\n")) !== -1) {
+        const rawEvent = buffer.slice(0, boundaryIndex);
+        buffer = buffer.slice(boundaryIndex + 2);
+
+        if (!rawEvent.trim()) {
+          continue;
+        }
+
+        const { eventName, data } = parseSseEvent(rawEvent);
+
+        if (!data) {
+          continue;
+        }
+
+        try {
+          handleEvent(eventName ?? "message", data);
+          if (eventName === "completed" && finalResponse) {
+            // Stop reading once completed event is received
+            await reader.cancel();
+            break;
+          }
+        } catch (error) {
+          await reader.cancel();
+          throw error;
+        }
+      }
+
+      if (finalResponse) {
+        break;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+    if (abortListener) {
+      signal?.removeEventListener("abort", abortListener);
+    }
+  }
+
+  if (!finalResponse) {
+    throw new Error("Discovery stream completed without a final response.");
+  }
+
+  controller.abort();
+  return finalResponse;
 }
 
 export async function suggestHtsCodes(
@@ -1140,6 +1491,7 @@ export const api = {
     lookupHtsCode,
     searchHtsCodes,
     discoverCheapestRoute,
+    discoverCheapestRouteStream,
     // Newsroom operations
     getNewsArticles,
     getNewsArticleById,
