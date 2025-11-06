@@ -155,23 +155,28 @@
         </dependency>
 
         <!-- Parquet reading for one-time seeding -->
+        <!-- Scope: provided - needed for compilation, excluded from JAR -->
         <dependency>
             <groupId>org.apache.parquet</groupId>
             <artifactId>parquet-avro</artifactId>
             <version>1.13.1</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.apache.hadoop</groupId>
             <artifactId>hadoop-common</artifactId>
             <version>3.3.6</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.apache.hadoop</groupId>
             <artifactId>hadoop-client-api</artifactId>
             <version>3.3.6</version>
+            <scope>provided</scope>
         </dependency>
 
         <!-- AWS Bedrock SDK for AI embeddings -->
+        <!-- Can be made optional if embeddings are not always needed -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>bedrockruntime</artifactId>
@@ -221,6 +226,8 @@
                             <artifactId>lombok</artifactId>
                         </exclude>
                     </excludes>
+                    <!-- Exclude provided-scope dependencies from the executable JAR -->
+                    <excludeGroupIds>org.apache.hadoop,org.apache.parquet</excludeGroupIds>
                 </configuration>
             </plugin>
             <plugin>

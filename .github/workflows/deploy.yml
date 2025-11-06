@@ -1,0 +1,319 @@
+name: Deploy to AWS ECS
+
+on:
+  push:
+    branches: [main]
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-1
+  PROJECT_NAME: cs203
+  ENVIRONMENT: prod # Change to 'dev' or 'staging' for other environments
+
+jobs:
+  build-and-push:
+    # Run on push to main OR approved PR targeting main
+    if: >
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request_review' && 
+       github.event.review.state == 'approved' && 
+       github.event.pull_request.base.ref == 'main')
+
+    runs-on: ubuntu-latest
+
+    outputs:
+      frontend-image: ${{ steps.images.outputs.frontend }}
+      backend-image: ${{ steps.images.outputs.backend }}
+      image-tag: ${{ steps.images.outputs.tag }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set image metadata
+        id: meta
+        run: |
+          IMAGE_TAG="${GITHUB_SHA::8}"
+          echo "tag=$IMAGE_TAG" >> $GITHUB_OUTPUT
+          echo "Using image tag: $IMAGE_TAG"
+
+      - name: Build and push frontend image
+        id: build-frontend
+        env:
+          ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          ECR_REPOSITORY: ${{ secrets.ECR_REPOSITORY_PREFIX }}/frontend
+          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          echo "Building frontend..."
+
+          # Build with build args from Secrets Manager
+          docker build \
+            --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}" \
+            --build-arg NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in" \
+            --build-arg NEXT_PUBLIC_CLERK_SIGN_UP_URL="/sign-up" \
+            --build-arg NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL="/dashboard" \
+            --build-arg NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL="/dashboard" \
+            --build-arg NEXT_PUBLIC_APP_URL="https://your-domain.com" \
+            -t frontend \
+            ./frontend
+
+          # Tag and push
+          docker tag frontend:latest "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker tag frontend:latest "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+
+          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+
+      - name: Build and push backend image
+        id: build-backend
+        env:
+          ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          ECR_REPOSITORY: ${{ secrets.ECR_REPOSITORY_PREFIX }}/backend
+          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          echo "Building backend..."
+
+          docker build -t backend ./backend
+
+          # Tag and push
+          docker tag backend:latest "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker tag backend:latest "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+
+          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+
+      - name: Set image outputs
+        id: images
+        run: |
+          echo "frontend=${{ steps.build-frontend.outputs.image }}" >> $GITHUB_OUTPUT
+          echo "backend=${{ steps.build-backend.outputs.image }}" >> $GITHUB_OUTPUT
+          echo "tag=${{ steps.meta.outputs.tag }}" >> $GITHUB_OUTPUT
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Get secrets ARNs for task definition
+        id: secrets
+        run: |
+          # Get all secret ARNs for this environment
+          SECRET_PREFIX="${{ env.PROJECT_NAME }}/${{ env.ENVIRONMENT }}"
+
+          echo "Fetching secret ARNs for $SECRET_PREFIX..."
+
+          # List all secrets and extract ARNs
+          aws secretsmanager list-secrets \
+            --region ${{ env.AWS_REGION }} \
+            --filters "Key=name,Values=$SECRET_PREFIX/" \
+            --query 'SecretList[*].[Name,ARN]' \
+            --output json > secrets.json
+
+          cat secrets.json
+
+          echo "✅ Secret ARNs retrieved"
+
+      - name: Update frontend ECS task definition
+        id: update-frontend-task
+        env:
+          CLUSTER: ${{ secrets.ECS_CLUSTER_NAME }}
+          SERVICE: ${{ secrets.FRONTEND_SERVICE_NAME }}
+          TASK_FAMILY: ${{ secrets.FRONTEND_TASK_FAMILY }}
+          CONTAINER_NAME: ${{ secrets.FRONTEND_CONTAINER_NAME }}
+          NEW_IMAGE: ${{ needs.build-and-push.outputs.frontend-image }}
+        run: |
+          set -euo pipefail
+
+          echo "Updating frontend task definition..."
+
+          # Get current task definition
+          CURRENT_TASK_ARN=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --region ${{ env.AWS_REGION }} \
+            --query "services[0].taskDefinition" \
+            --output text)
+
+          aws ecs describe-task-definition \
+            --task-definition "$CURRENT_TASK_ARN" \
+            --region ${{ env.AWS_REGION }} > current-frontend-td.json
+
+          # Update container image
+          jq --arg name "$CONTAINER_NAME" --arg image "$NEW_IMAGE" \
+            '.taskDefinition.containerDefinitions |= map(
+              if .name == $name then .image = $image else . end
+            )' current-frontend-td.json > updated-frontend-td.json
+
+          # Extract registration payload
+          jq '.taskDefinition | {
+            family: .family,
+            taskRoleArn: .taskRoleArn,
+            executionRoleArn: .executionRoleArn,
+            networkMode: .networkMode,
+            containerDefinitions: .containerDefinitions,
+            volumes: .volumes,
+            placementConstraints: .placementConstraints,
+            requiresCompatibilities: .requiresCompatibilities,
+            cpu: .cpu,
+            memory: .memory
+          }' updated-frontend-td.json > frontend-register.json
+
+          # Register new task definition
+          NEW_TASK_ARN=$(aws ecs register-task-definition \
+            --cli-input-json file://frontend-register.json \
+            --region ${{ env.AWS_REGION }} \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)
+
+          echo "New task definition: $NEW_TASK_ARN"
+          echo "task-arn=$NEW_TASK_ARN" >> $GITHUB_OUTPUT
+
+      - name: Update backend ECS task definition
+        id: update-backend-task
+        env:
+          CLUSTER: ${{ secrets.ECS_CLUSTER_NAME }}
+          SERVICE: ${{ secrets.BACKEND_SERVICE_NAME }}
+          TASK_FAMILY: ${{ secrets.BACKEND_TASK_FAMILY }}
+          CONTAINER_NAME: ${{ secrets.BACKEND_CONTAINER_NAME }}
+          NEW_IMAGE: ${{ needs.build-and-push.outputs.backend-image }}
+        run: |
+          set -euo pipefail
+
+          echo "Updating backend task definition..."
+
+          # Get current task definition
+          CURRENT_TASK_ARN=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --region ${{ env.AWS_REGION }} \
+            --query "services[0].taskDefinition" \
+            --output text)
+
+          aws ecs describe-task-definition \
+            --task-definition "$CURRENT_TASK_ARN" \
+            --region ${{ env.AWS_REGION }} > current-backend-td.json
+
+          # Update container image
+          jq --arg name "$CONTAINER_NAME" --arg image "$NEW_IMAGE" \
+            '.taskDefinition.containerDefinitions |= map(
+              if .name == $name then .image = $image else . end
+            )' current-backend-td.json > updated-backend-td.json
+
+          # Extract registration payload
+          jq '.taskDefinition | {
+            family: .family,
+            taskRoleArn: .taskRoleArn,
+            executionRoleArn: .executionRoleArn,
+            networkMode: .networkMode,
+            containerDefinitions: .containerDefinitions,
+            volumes: .volumes,
+            placementConstraints: .placementConstraints,
+            requiresCompatibilities: .requiresCompatibilities,
+            cpu: .cpu,
+            memory: .memory
+          }' updated-backend-td.json > backend-register.json
+
+          # Register new task definition
+          NEW_TASK_ARN=$(aws ecs register-task-definition \
+            --cli-input-json file://backend-register.json \
+            --region ${{ env.AWS_REGION }} \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)
+
+          echo "New task definition: $NEW_TASK_ARN"
+          echo "task-arn=$NEW_TASK_ARN" >> $GITHUB_OUTPUT
+
+      - name: Deploy frontend to ECS
+        env:
+          CLUSTER: ${{ secrets.ECS_CLUSTER_NAME }}
+          SERVICE: ${{ secrets.FRONTEND_SERVICE_NAME }}
+          TASK_ARN: ${{ steps.update-frontend-task.outputs.task-arn }}
+        run: |
+          echo "Deploying frontend service..."
+
+          aws ecs update-service \
+            --cluster "$CLUSTER" \
+            --service "$SERVICE" \
+            --task-definition "$TASK_ARN" \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+          echo "✅ Frontend deployment initiated"
+
+      - name: Deploy backend to ECS
+        env:
+          CLUSTER: ${{ secrets.ECS_CLUSTER_NAME }}
+          SERVICE: ${{ secrets.BACKEND_SERVICE_NAME }}
+          TASK_ARN: ${{ steps.update-backend-task.outputs.task-arn }}
+        run: |
+          echo "Deploying backend service..."
+
+          aws ecs update-service \
+            --cluster "$CLUSTER" \
+            --service "$SERVICE" \
+            --task-definition "$TASK_ARN" \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+          echo "✅ Backend deployment initiated"
+
+      - name: Wait for deployment completion
+        env:
+          CLUSTER: ${{ secrets.ECS_CLUSTER_NAME }}
+          FRONTEND_SERVICE: ${{ secrets.FRONTEND_SERVICE_NAME }}
+          BACKEND_SERVICE: ${{ secrets.BACKEND_SERVICE_NAME }}
+        run: |
+          echo "Waiting for services to stabilize..."
+
+          aws ecs wait services-stable \
+            --cluster "$CLUSTER" \
+            --services "$FRONTEND_SERVICE" "$BACKEND_SERVICE" \
+            --region ${{ env.AWS_REGION }}
+
+          echo "🎉 Deployment completed successfully!"
+
+      - name: Deployment summary
+        run: |
+          echo "## Deployment Summary 🚀" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** ${{ env.ENVIRONMENT }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Region:** ${{ env.AWS_REGION }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Image Tag:** ${{ needs.build-and-push.outputs.image-tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Deployed Images" >> $GITHUB_STEP_SUMMARY
+          echo "- **Frontend:** \`${{ needs.build-and-push.outputs.frontend-image }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Backend:** \`${{ needs.build-and-push.outputs.backend-image }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Services Updated" >> $GITHUB_STEP_SUMMARY
+          echo "- **Frontend Service:** ${{ secrets.FRONTEND_SERVICE_NAME }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Backend Service:** ${{ secrets.BACKEND_SERVICE_NAME }}" >> $GITHUB_STEP_SUMMARY

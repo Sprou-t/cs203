@@ -1,0 +1,71 @@
+{
+    "family": "cs203-frontend",
+    "networkMode": "awsvpc",
+    "requiresCompatibilities": [
+        "EC2"
+    ],
+    "cpu": "256",
+    "memory": "512",
+    "executionRoleArn": "arn:aws:iam::108782083795:role/cs203-task-execution-role",
+    "taskRoleArn": "arn:aws:iam::108782083795:role/cs203-task-role",
+    "containerDefinitions": [
+        {
+            "name": "frontend",
+            "image": "108782083795.dkr.ecr.ap-southeast-1.amazonaws.com/cs203/frontend:latest",
+            "cpu": 256,
+            "memory": 512,
+            "essential": true,
+            "portMappings": [
+                {
+                    "containerPort": 3000,
+                    "protocol": "tcp"
+                }
+            ],
+            "environment": [
+                {
+                    "name": "NODE_ENV",
+                    "value": "production"
+                },
+                {
+                    "name": "NEXT_PUBLIC_API_URL",
+                    "value": "http://backend.cs203.local:8080"
+                }
+            ],
+            "secrets": [
+                {
+                    "name": "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"
+                },
+                {
+                    "name": "CLERK_SECRET_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/CLERK_SECRET_KEY"
+                },
+                {
+                    "name": "NEXT_PUBLIC_CLERK_SIGN_IN_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_SIGN_IN_URL"
+                },
+                {
+                    "name": "NEXT_PUBLIC_CLERK_SIGN_UP_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_SIGN_UP_URL"
+                },
+                {
+                    "name": "NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL"
+                },
+                {
+                    "name": "NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL"
+                }
+            ],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/cs203-frontend",
+                    "awslogs-region": "ap-southeast-1",
+                    "awslogs-stream-prefix": "ecs",
+                    "awslogs-create-group": "true"
+                }
+            }
+        }
+    ]
+}
