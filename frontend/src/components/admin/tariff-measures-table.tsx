@@ -1,5 +1,6 @@
 "use client";
 
+import { useUser } from "@clerk/nextjs";
 import React, { useState } from "react";
 import { useTheme } from "next-themes";
 // TEMPORARY: Clerk disabled for debugging
@@ -288,8 +289,8 @@ export function TariffMeasuresTable({
                                 value={searchTerm}
                                 onChange={(e) => updateSearchTerm(e.target.value)}
                                 className={`block w-full pl-10 pr-3 py-2 border rounded-md leading-5 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-sm transition-colors ${isDark
-                                        ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
-                                        : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
+                                    ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
+                                    : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
                                     }`}
                             />
                         </div>
@@ -302,8 +303,8 @@ export function TariffMeasuresTable({
                                 <button
                                     type="button"
                                     className={`inline-flex items-center justify-between w-full px-3 py-2 border rounded-md leading-5 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-sm transition-colors ${isDark
-                                            ? "bg-gray-700 border-gray-600 text-white hover:bg-gray-600"
-                                            : "bg-white border-gray-300 text-gray-900 hover:bg-gray-50"
+                                        ? "bg-gray-700 border-gray-600 text-white hover:bg-gray-600"
+                                        : "bg-white border-gray-300 text-gray-900 hover:bg-gray-50"
                                         }`}
                                 >
                                     <span>
@@ -358,8 +359,8 @@ export function TariffMeasuresTable({
                                 <button
                                     type="button"
                                     className={`inline-flex items-center justify-between w-full px-3 py-2 border rounded-md leading-5 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-sm transition-colors ${isDark
-                                            ? "bg-gray-700 border-gray-600 text-white hover:bg-gray-600"
-                                            : "bg-white border-gray-300 text-gray-900 hover:bg-gray-50"
+                                        ? "bg-gray-700 border-gray-600 text-white hover:bg-gray-600"
+                                        : "bg-white border-gray-300 text-gray-900 hover:bg-gray-50"
                                         }`}
                                 >
                                     <div className="flex items-center justify-between w-full min-w-0 text-left">
@@ -563,8 +564,8 @@ export function TariffMeasuresTable({
                                                 <td className="px-6 py-4 whitespace-nowrap">
                                                     <span
                                                         className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${measure.effectiveTo
-                                                                ? "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300"
-                                                                : "bg-green-100 text-white dark:bg-green-600 dark:text-green-200"
+                                                            ? "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300"
+                                                            : "bg-green-100 text-white dark:bg-green-600 dark:text-green-200"
                                                             }`}
                                                     >
                                                         {measure.effectiveTo ? "Expired" : "Active"}
@@ -621,8 +622,8 @@ export function TariffMeasuresTable({
                                         onClick={() => setCurrentPage(currentPage - 1)}
                                         disabled={currentPage === 0 || isLoading}
                                         className={`inline-flex items-center px-3 py-2 border text-sm leading-4 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${isDark
-                                                ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
-                                                : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                                            ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
+                                            : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                                             }`}
                                     >
                                         <ChevronLeft className="h-4 w-4" />
@@ -633,8 +634,8 @@ export function TariffMeasuresTable({
                                         onClick={() => setCurrentPage(currentPage + 1)}
                                         disabled={currentPage >= totalPages - 1 || isLoading}
                                         className={`inline-flex items-center px-3 py-2 border text-sm leading-4 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${isDark
-                                                ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
-                                                : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                                            ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
+                                            : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                                             }`}
                                     >
                                         Next
@@ -724,8 +725,8 @@ export function TariffMeasuresTable({
                             type="button"
                             onClick={() => setShowDeleteConfirm(null)}
                             className={`px-4 py-2 text-sm font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 transition-colors ${isDark
-                                    ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
-                                    : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                                ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
+                                : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                                 }`}
                         >
                             Cancel
@@ -736,8 +737,8 @@ export function TariffMeasuresTable({
                                 showDeleteConfirm && handleDelete(showDeleteConfirm)
                             }
                             className={`px-4 py-2 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors ${deleteMode === "permanent"
-                                    ? "bg-red-700 hover:bg-red-800 focus:ring-red-500"
-                                    : "bg-red-600 hover:bg-red-700 focus:ring-red-500"
+                                ? "bg-red-700 hover:bg-red-800 focus:ring-red-500"
+                                : "bg-red-600 hover:bg-red-700 focus:ring-red-500"
                                 }`}
                         >
                             {deleteMode === "permanent" ? "Permanently Delete" : "Deactivate"}
