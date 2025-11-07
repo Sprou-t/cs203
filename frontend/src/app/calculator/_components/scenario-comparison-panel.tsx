@@ -173,53 +173,11 @@ export function ScenarioComparisonPanel({
                     </div>
                 ) : null}
             </header>
-                {sharedShippingData ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className={chipClasses}>
-                            <span className="font-semibold">Weight</span>
-                            {sharedShippingData.weightKg} kg
-                        </span>
-                        <span className={chipClasses}>
-                            <span className="font-semibold">Volume</span>
-                            {sharedShippingData.volumeCubicMeters} m³
-                        </span>
-                        {(["isHazardous", "isRefrigerated", "isFragile"] as const)
-                            .filter((key) => sharedShippingData[key] === "yes")
-                            .map((key) => (
-                                <span key={key} className={chipClasses}>
-                                    Special: {key.replace("is", "")}
-                                </span>
-                            ))}
-                    </div>
-                ) : null}
-            </header>
 
             {stageSteps.length > 0 ? (
                 <div className={`mt-5 rounded-xl border px-4 py-3 text-xs ${isDark
                     ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
                     : "border-cyan-200 bg-cyan-50 text-cyan-700"
-                    }`}
-                >
-                    <p className="mb-2 font-semibold tracking-wide">Discovery Progress</p>
-                    <ol className="space-y-1">
-                        {stageSteps
-                            .slice()
-                            .sort((a, b) => a.step - b.step)
-                            .map((stage) => (
-                                <li key={`${stage.step}-${stage.message}`}>
-                                    <span className="font-medium">
-                                        Step {stage.step}/{stage.total}
-                                    </span>{" "}
-                                    <span className="opacity-80">{stage.message}</span>
-                                </li>
-                            ))}
-                    </ol>
-                </div>
-            ) : null}
-            {stageSteps.length > 0 ? (
-                <div className={`mt-5 rounded-xl border px-4 py-3 text-xs ${isDark
-                        ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
-                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
                     }`}
                 >
                     <p className="mb-2 font-semibold tracking-wide">Discovery Progress</p>
@@ -778,7 +736,7 @@ export function ScenarioComparisonPanel({
                                                     {label}
                                                 </p>
                                                 <p className="font-semibold text-foreground">
-                                                    {entry.metrics ? formatMoney(entry.metrics[key]) : "—"}
+                                                    {formatMoney(entry.metrics![key])}
                                                 </p>
                                             </div>
                                         ))}
@@ -811,51 +769,38 @@ export function ScenarioComparisonPanel({
                 </section>
             ) : null}
 
-            <CostBreakdown
-                items={entry.metrics.breakdownItems as CostBreakdownItem[]}
-                openValues={expandedIds}
-                onOpenChange={(ids) =>
-                    onExpandedChange(entry.scenario.scenarioId, ids)
-                }
-            />
-        </div>
-    );
-})}
-                </div >
-            </section >
-
-    <footer className="mt-10 flex flex-col gap-4 border-t border-dashed pt-6 sm:flex-row sm:items-center sm:justify-center">
-        <button
-            onClick={onSave}
-            disabled={isSaved || !hasReadyScenario}
-            className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-all ${isSaved
-                ? isDark
-                    ? "bg-emerald-600 text-white"
-                    : "bg-emerald-500 text-white"
-                : isDark
-                    ? "bg-gray-800 hover:bg-gray-700 text-white"
-                    : "bg-gray-900 hover:bg-black text-white"
-                } disabled:opacity-60 disabled:cursor-not-allowed`}
-        >
-            {isSaved ? "Saved" : "Save Scenario Set"}
-        </button>
-        <button
-            onClick={onRestart}
-            className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-colors ${isDark
-                ? "bg-cyan-600 hover:bg-cyan-700 text-white"
-                : "bg-cyan-500 hover:bg-cyan-600 text-white"
-                }`}
-        >
-            Start New Calculation
-        </button>
-    </footer>
-{
-    saveMessage && (
-        <p className="mt-2 text-center text-sm text-emerald-500">
-            {saveMessage}
-        </p>
-    )
-}
+            <footer className="mt-10 flex flex-col gap-4 border-t border-dashed pt-6 sm:flex-row sm:items-center sm:justify-center">
+                <button
+                    onClick={onSave}
+                    disabled={isSaved || !hasReadyScenario}
+                    className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-all ${isSaved
+                        ? isDark
+                            ? "bg-emerald-600 text-white"
+                            : "bg-emerald-500 text-white"
+                        : isDark
+                            ? "bg-gray-800 hover:bg-gray-700 text-white"
+                            : "bg-gray-900 hover:bg-black text-white"
+                        } disabled:opacity-60 disabled:cursor-not-allowed`}
+                >
+                    {isSaved ? "Saved" : "Save Scenario Set"}
+                </button>
+                <button
+                    onClick={onRestart}
+                    className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-colors ${isDark
+                        ? "bg-cyan-600 hover:bg-cyan-700 text-white"
+                        : "bg-cyan-500 hover:bg-cyan-600 text-white"
+                        }`}
+                >
+                    Start New Calculation
+                </button>
+            </footer>
+            {
+                saveMessage && (
+                    <p className="mt-2 text-center text-sm text-emerald-500">
+                        {saveMessage}
+                    </p>
+                )
+            }
         </div >
     );
 }
