@@ -1383,29 +1383,6 @@ export async function getNewsImpact(
     });
 }
 
-// Get news impact predictions for calculator results
-export async function getNewsImpact(
-    htsCode: string,
-    importIso3: string,
-    exportIso3: string,
-    currentTotalDuty: number,
-    options?: RequestOptions
-): Promise<NewsImpactDTO[]> {
-    const params = new URLSearchParams({
-        htsCode,
-        importIso3,
-        exportIso3,
-        currentTotalDuty: currentTotalDuty.toString(),
-    });
-
-    return http<NewsImpactDTO[]>(`/api/news/impact?${params}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
-}
-
 // ==================== Product Management ====================
 
 export interface HtsCodeInfo {
