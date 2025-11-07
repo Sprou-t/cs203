@@ -146,6 +146,10 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 	const importCountry = watchedValues.importCountry || "";
 	const exportCountry = watchedValues.exportCountry || "";
 	const selectedYear = watchedValues.tariffYear || "";
+	const defaultTariffYearValue = initialData?.tariffYear ?? "";
+	const resetTariffYearToDefault = useCallback(() => {
+		setValue("tariffYear", defaultTariffYearValue, { shouldDirty: false });
+	}, [defaultTariffYearValue, setValue]);
 
 	const previousImportCountry = useRef<string | null>(null);
 	const previousProductName = useRef<string | null>(null);
@@ -420,10 +424,10 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 			setSelectedTariffMeasure(null);
 			setQuantityReqs({ ...DEFAULT_QUANTITY_REQUIREMENTS });
 			setAvailableYears([]);
-			setValue("tariffYear", "");
+			resetTariffYearToDefault();
 			setIsYearMenuOpen(false);
 		}
-	}, [htsDetailsEnabled, setValue]);
+	}, [htsDetailsEnabled, resetTariffYearToDefault]);
 
 	useEffect(() => {
 		const details = htsDetailsQuery.data;
@@ -672,7 +676,7 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 						onCountrySelect={(countryCode) => {
 						setValue("importCountry", countryCode);
 						setValue("exportCountry", "");
-						setValue("tariffYear", "");
+						resetTariffYearToDefault();
 						// Clear dependent fields when country changes
 						setValue("htsCode", "");
 						setSelectedHts(null);
@@ -692,7 +696,7 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 							if (watchedValues.exportCountry === value) {
 								setValue("exportCountry", "");
 							}
-							setValue("tariffYear", "");
+							resetTariffYearToDefault();
 							}}
 							label="Import Country (To) *"
 							placeholder="Select destination..."

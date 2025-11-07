@@ -549,10 +549,7 @@ const extractErrorMessage = (error: unknown): string => {
 	return "Unexpected error occurred while calculating scenarios.";
 };
 
-const getScenarioRouteLabel = (
-	exportCountry: string,
-	importCountry?: string,
-) => {
+const getScenarioRouteLabel = (exportCountry: string, importCountry?: string) => {
 	const destination = importCountry || "destination";
 	const originLabel =
 		exportCountry && exportCountry.trim().length > 0
@@ -561,7 +558,13 @@ const getScenarioRouteLabel = (
 	return `${originLabel} → ${destination}`;
 };
 
-export default function IntegratedCalculatorPage() {
+type IntegratedCalculatorPageProps = {
+	defaultTariffYear?: string;
+};
+
+export default function IntegratedCalculatorPage({
+	defaultTariffYear,
+}: IntegratedCalculatorPageProps = {}) {
 	const { isLoaded } = useUser();
 	const { resolvedTheme } = useTheme();
 	const [isClient, setIsClient] = useState(false);
@@ -595,6 +598,15 @@ export default function IntegratedCalculatorPage() {
 	);
 	const placeholderScenarioIdsRef = useRef<string[]>([]);
 	const authorizedApi = useAuthorizedApi();
+	const dynamicFormInitialData = useMemo(() => {
+		if (!dynamicFormData) {
+			return defaultTariffYear ? { tariffYear: defaultTariffYear } : {};
+		}
+		if (!dynamicFormData.tariffYear && defaultTariffYear) {
+			return { ...dynamicFormData, tariffYear: defaultTariffYear };
+		}
+		return dynamicFormData;
+	}, [dynamicFormData, defaultTariffYear]);
 
 	useEffect(() => {
 		setIsClient(true);
@@ -1423,7 +1435,7 @@ export default function IntegratedCalculatorPage() {
 					{currentStep === 1 && (
 						<DynamicTariffForm
 							onSubmit={handleDynamicFormSubmit}
-							initialData={dynamicFormData || {}}
+							initialData={dynamicFormInitialData}
 						/>
 					)}
 
