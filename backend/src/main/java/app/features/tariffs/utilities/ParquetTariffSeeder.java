@@ -28,7 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @Component
-@Profile({ "default", "dev" })
+@Profile({ "DISABLED" })  // Temporarily disabled
 public class ParquetTariffSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(ParquetTariffSeeder.class);

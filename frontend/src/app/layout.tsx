@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
-import { ClerkProvider } from '@clerk/nextjs'
 import { AppProviders } from '@/components/app-providers'
 import { Header } from '@/components/combined/header'
 import { Footer } from '@/components/combined/footer'
@@ -10,14 +9,14 @@ import { ChatBot } from '@/components/ui/chatbot'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'TariffEase - Tariff Calculator',
-  description: 'Interactive tariff and duty calculator',
+    title: 'TariffEase - Tariff Calculator',
+    description: 'Interactive tariff and duty calculator',
 }
 
 export default function RootLayout({
-  children,
+    children,
 }: {
-  children: React.ReactNode
+    children: React.ReactNode
 }) {
   return (
     <ClerkProvider>

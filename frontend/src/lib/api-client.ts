@@ -680,7 +680,7 @@ export async function calculateTariff(
   data: CalculateTariffRequest,
   options?: RequestOptions
 ): Promise<CalculateTariffResponse> {
-  return http<CalculateTariffResponse>("/api/v1/tariffs/calculate", {
+    return http<CalculateTariffResponse>("/api/v1/tariffs/calculate", {
     method: "POST",
     body: JSON.stringify(data),
     signal: options?.signal,
@@ -694,7 +694,7 @@ export async function getCustoms(
   data: CalculateCustomsRequest,
   options?: RequestOptions
 ): Promise<CalculateCustomsResponse> {
-  return http<CalculateCustomsResponse>("/api/v1/customs/calculate", {
+    return http<CalculateCustomsResponse>("/api/v1/customs/calculate", {
     method: "POST",
     body: JSON.stringify(data),
     signal: options?.signal,

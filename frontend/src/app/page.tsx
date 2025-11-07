@@ -10,31 +10,31 @@ export default function HomePage() {
   const { resolvedTheme } = useTheme()
   const { isSignedIn, isLoaded } = useUser()
 
-  const features = [
-    {
-      icon: Calculator,
-      title: 'Accurate Calculations',
-      description: 'Get precise tariff calculations using real-time data from official trade APIs and current exchange rates.'
-    },
-    {
-      icon: Zap,
-      title: 'Lightning Fast',
-      description: 'Calculate complex tariffs and shipping costs in seconds. No more waiting hours for estimates.'
-    },
-    {
-      icon: Shield,
-      title: 'Always Secure',
-      description: 'Your sensitive trade data is protected with enterprise-grade security and end-to-end encryption.'
-    }
-  ]
+    const features = [
+        {
+            icon: Calculator,
+            title: 'Accurate Calculations',
+            description: 'Get precise tariff calculations using real-time data from official trade APIs and current exchange rates.'
+        },
+        {
+            icon: Zap,
+            title: 'Lightning Fast',
+            description: 'Calculate complex tariffs and shipping costs in seconds. No more waiting hours for estimates.'
+        },
+        {
+            icon: Shield,
+            title: 'Always Secure',
+            description: 'Your sensitive trade data is protected with enterprise-grade security and end-to-end encryption.'
+        }
+    ]
 
-  const benefits = [
-    'Real-time HS code lookup and verification',
-    'Dynamic shipping cost estimation',
-    'Multi-currency support with live exchange rates',
-    'Save and manage calculation history',
-    'Export results in multiple formats',
-  ]
+    const benefits = [
+        'Real-time HS code lookup and verification',
+        'Dynamic shipping cost estimation',
+        'Multi-currency support with live exchange rates',
+        'Save and manage calculation history',
+        'Export results in multiple formats',
+    ]
 
   return (
     <div className="min-h-screen transition-all duration-300 bg-white dark:bg-gray-900 text-gray-900 dark:text-white">
@@ -139,7 +139,5 @@ export default function HomePage() {
             <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
-      </div>
-    </div>
-  )
+    )
 }
