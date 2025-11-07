@@ -27,20 +27,34 @@ import type {
 } from "./scenario-types";
 
 interface ScenarioComparisonPanelProps {
-	isDark: boolean;
-	presentations: ScenarioPresentation[];
-	sharedShippingData?: SharedShippingData | null;
-	expandedMap: Record<string, string[]>;
-	onExpandedChange: (scenarioId: string, ids: string[]) => void;
-	onRestart: () => void;
-	onSave: () => void;
-	isSaved: boolean;
-	saveMessage: string;
-	bestScenarioId: string | null;
-	discovering: boolean;
-	discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
-	stageSteps?: Array<{ step: number; total: number; message: string }>;
-	importIso3?: string;
+    isDark: boolean;
+    presentations: ScenarioPresentation[];
+    sharedShippingData?: SharedShippingData | null;
+    expandedMap: Record<string, string[]>;
+    onExpandedChange: (scenarioId: string, ids: string[]) => void;
+    onRestart: () => void;
+    onSave: () => void;
+    isSaved: boolean;
+    saveMessage: string;
+    bestScenarioId: string | null;
+    discovering: boolean;
+    discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
+    stageSteps?: Array<{ step: number; total: number; message: string }>;
+    importIso3?: string;
+    isDark: boolean;
+    presentations: ScenarioPresentation[];
+    sharedShippingData?: SharedShippingData | null;
+    expandedMap: Record<string, string[]>;
+    onExpandedChange: (scenarioId: string, ids: string[]) => void;
+    onRestart: () => void;
+    onSave: () => void;
+    isSaved: boolean;
+    saveMessage: string;
+    bestScenarioId: string | null;
+    discovering: boolean;
+    discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
+    stageSteps?: Array<{ step: number; total: number; message: string }>;
+    importIso3?: string;
 }
 
 const methodIcons: Record<
@@ -81,20 +95,20 @@ const deltaLabel = (value: number) => {
 };
 
 export function ScenarioComparisonPanel({
-	isDark,
-	presentations,
-	sharedShippingData,
-	expandedMap,
-	onExpandedChange,
-	onRestart,
-	onSave,
-	isSaved,
-	saveMessage,
-	bestScenarioId,
-	discovering,
-	discoverySummary,
-	stageSteps = [],
-	importIso3,
+    isDark,
+    presentations,
+    sharedShippingData,
+    expandedMap,
+    onExpandedChange,
+    onRestart,
+    onSave,
+    isSaved,
+    saveMessage,
+    bestScenarioId,
+    discovering,
+    discoverySummary,
+    stageSteps = [],
+    importIso3,
 }: ScenarioComparisonPanelProps) {
     const readyEntries = useMemo(
         () =>

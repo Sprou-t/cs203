@@ -52,9 +52,7 @@ export function TariffMeasuresTable({
     );
     const [deleteMode, setDeleteMode] = useState<"soft" | "permanent">("soft");
 
-    // TEMPORARY: Clerk disabled for debugging
-    // const { user } = useUser();
-    const user = null; // Stub for testing
+    const { user } = useUser();
 
     // Search and filter states
     const [searchTerm, setSearchTerm] = useState("");

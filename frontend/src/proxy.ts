@@ -1,7 +1,16 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-// TEMPORARY: Make all routes public to test without Clerk
-const isPublicRoute = createRouteMatcher(["/(.*)"]);
+// Public routes that don't require authentication
+const isPublicRoute = createRouteMatcher([
+    "/",
+    "/sign-in(.*)",
+    "/sign-up(.*)",
+    "/demo(.*)",
+    "/test-env(.*)",
+    "/api/v1/tariffs/calculate",
+    "/api/v1/hts/search",
+    "/api/v1/countries",
+]);
 
 export default clerkMiddleware(async (auth, req) => {
     if (!isPublicRoute(req)) {
