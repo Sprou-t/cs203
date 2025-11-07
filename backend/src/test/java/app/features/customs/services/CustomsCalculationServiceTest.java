@@ -213,4 +213,227 @@ public class CustomsCalculationServiceTest {
         // Verify the exact calculated value
         assertEquals(new BigDecimal("42.77"), response.getMpfPortion());
     }
+
+    @Test
+    @DisplayName("MPF exactly at minimum threshold")
+    void testMpfExactlyAtMinimumThreshold() {
+        BigDecimal thresholdValue = CustomsConfig.MPF_MINIMUM.divide(CustomsConfig.MPF_RATE, 2, RoundingMode.HALF_UP);
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(thresholdValue);
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        assertThat(response.getMpfPortion()).isGreaterThanOrEqualTo(CustomsConfig.MPF_MINIMUM);
+    }
+
+    @Test
+    @DisplayName("MPF exactly at maximum threshold")
+    void testMpfExactlyAtMaximumThreshold() {
+        BigDecimal thresholdValue = CustomsConfig.MPF_MAXIMUM.divide(CustomsConfig.MPF_RATE, 2, RoundingMode.HALF_UP);
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(thresholdValue);
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        assertThat(response.getMpfPortion()).isLessThanOrEqualTo(CustomsConfig.MPF_MAXIMUM);
+    }
+
+    @Test
+    @DisplayName("MPF just below minimum threshold")
+    void testMpfJustBelowMinimumThreshold() {
+        BigDecimal lowValue = new BigDecimal("100.00");
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(lowValue);
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        assertEquals(CustomsConfig.MPF_MINIMUM, response.getMpfPortion());
+        assertThat(response.getMpfPortion()).isEqualTo(new BigDecimal("32.71"));
+    }
+
+    @Test
+    @DisplayName("MPF just above maximum threshold")
+    void testMpfJustAboveMaximumThreshold() {
+        BigDecimal highValue = new BigDecimal("500000.00");
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(highValue);
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        assertEquals(CustomsConfig.MPF_MAXIMUM, response.getMpfPortion());
+        assertThat(response.getMpfPortion()).isEqualTo(new BigDecimal("634.62"));
+    }
+
+    @Test
+    @DisplayName("Very small customs value")
+    void testVerySmallCustomsValue() {
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(new BigDecimal("1.00"));
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        assertEquals(CustomsConfig.MPF_MINIMUM, response.getMpfPortion());
+        assertThat(response.getHmfPortion()).isGreaterThanOrEqualTo(BigDecimal.ZERO);
+        assertNotNull(response.getTotal());
+    }
+
+    @Test
+    @DisplayName("Very large customs value")
+    void testVeryLargeCustomsValue() {
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(new BigDecimal("10000000.00"));
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        assertEquals(CustomsConfig.MPF_MAXIMUM, response.getMpfPortion());
+        BigDecimal expectedHmf = new BigDecimal("10000000.00").multiply(CustomsConfig.HMF_RATE)
+                .setScale(2, RoundingMode.HALF_UP);
+        assertEquals(expectedHmf, response.getHmfPortion());
+        assertEquals(new BigDecimal("12500.00"), response.getHmfPortion());
+    }
+
+    @Test
+    @DisplayName("HMF calculation for different customs values")
+    void testHmfCalculationForDifferentValues() {
+        CustomsCalculationRequest request1 = createBaseRequest();
+        request1.setCustomsValue(new BigDecimal("1000.00"));
+        CustomsCalculationResponse response1 = service.calculateCustoms(request1);
+
+        CustomsCalculationRequest request2 = createBaseRequest();
+        request2.setCustomsValue(new BigDecimal("10000.00"));
+        CustomsCalculationResponse response2 = service.calculateCustoms(request2);
+
+        assertThat(response2.getHmfPortion()).isGreaterThan(response1.getHmfPortion());
+        assertThat(response2.getHmfPortion()).isEqualTo(response1.getHmfPortion().multiply(new BigDecimal("10")));
+    }
+
+    @Test
+    @DisplayName("HMF with decimal precision")
+    void testHmfWithDecimalPrecision() {
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(new BigDecimal("54321.98"));
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        BigDecimal expectedHmf = new BigDecimal("54321.98").multiply(CustomsConfig.HMF_RATE)
+                .setScale(2, RoundingMode.HALF_UP);
+        assertEquals(expectedHmf, response.getHmfPortion());
+        assertEquals(new BigDecimal("67.90"), response.getHmfPortion());
+    }
+
+    @Test
+    @DisplayName("Rail transport no HMF")
+    void testRailTransportNoHmf() {
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setTransportMode("rail");
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        assertEquals(BigDecimal.ZERO, response.getHmfPortion());
+        assertThat(response.getMpfPortion()).isGreaterThan(BigDecimal.ZERO);
+    }
+
+    @Test
+    @DisplayName("Multiple transport modes comparison")
+    void testMultipleTransportModesComparison() {
+        BigDecimal testValue = new BigDecimal("50000.00");
+
+        CustomsCalculationRequest seaRequest = createBaseRequest();
+        seaRequest.setCustomsValue(testValue);
+        seaRequest.setTransportMode("sea");
+        CustomsCalculationResponse seaResponse = service.calculateCustoms(seaRequest);
+
+        CustomsCalculationRequest airRequest = createBaseRequest();
+        airRequest.setCustomsValue(testValue);
+        airRequest.setTransportMode("air");
+        CustomsCalculationResponse airResponse = service.calculateCustoms(airRequest);
+
+        CustomsCalculationRequest landRequest = createBaseRequest();
+        landRequest.setCustomsValue(testValue);
+        landRequest.setTransportMode("land");
+        CustomsCalculationResponse landResponse = service.calculateCustoms(landRequest);
+
+        assertEquals(seaResponse.getMpfPortion(), airResponse.getMpfPortion());
+        assertEquals(seaResponse.getMpfPortion(), landResponse.getMpfPortion());
+
+        assertThat(seaResponse.getHmfPortion()).isGreaterThan(BigDecimal.ZERO);
+        assertEquals(BigDecimal.ZERO, airResponse.getHmfPortion());
+        assertEquals(BigDecimal.ZERO, landResponse.getHmfPortion());
+
+        assertThat(seaResponse.getTotal()).isGreaterThan(airResponse.getTotal());
+        assertEquals(airResponse.getTotal(), landResponse.getTotal());
+    }
+
+    @Test
+    @DisplayName("Total calculation verification")
+    void testTotalCalculationVerification() {
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(new BigDecimal("25000.00"));
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        BigDecimal calculatedTotal = response.getMpfPortion().add(response.getHmfPortion());
+        assertEquals(calculatedTotal, response.getTotal());
+        assertThat(response.getTotal()).isGreaterThan(BigDecimal.ZERO);
+    }
+
+    @Test
+    @DisplayName("Mixed case transport mode sea")
+    void testMixedCaseTransportModeSea() {
+        CustomsCalculationRequest request1 = createBaseRequest();
+        request1.setTransportMode("Sea");
+        CustomsCalculationResponse response1 = service.calculateCustoms(request1);
+
+        CustomsCalculationRequest request2 = createBaseRequest();
+        request2.setTransportMode("sEa");
+        CustomsCalculationResponse response2 = service.calculateCustoms(request2);
+
+        assertThat(response1.getHmfPortion()).isGreaterThan(BigDecimal.ZERO);
+        assertThat(response2.getHmfPortion()).isGreaterThan(BigDecimal.ZERO);
+        assertEquals(response1.getHmfPortion(), response2.getHmfPortion());
+    }
+
+    @Test
+    @DisplayName("Response object completeness")
+    void testResponseObjectCompleteness() {
+        CustomsCalculationRequest request = createBaseRequest();
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        assertNotNull(response);
+        assertNotNull(response.getMpfPortion());
+        assertNotNull(response.getHmfPortion());
+        assertNotNull(response.getTotal());
+        assertThat(response.getMpfPortion()).isGreaterThanOrEqualTo(BigDecimal.ZERO);
+        assertThat(response.getHmfPortion()).isGreaterThanOrEqualTo(BigDecimal.ZERO);
+        assertThat(response.getTotal()).isGreaterThanOrEqualTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    @DisplayName("MPF rounding verification")
+    void testMpfRoundingVerification() {
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(new BigDecimal("12345.678"));
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        BigDecimal expectedMpf = new BigDecimal("12345.678").multiply(CustomsConfig.MPF_RATE)
+                .setScale(2, RoundingMode.HALF_UP);
+        assertEquals(expectedMpf, response.getMpfPortion());
+        assertEquals(2, response.getMpfPortion().scale());
+    }
+
+    @Test
+    @DisplayName("HMF rounding verification")
+    void testHmfRoundingVerification() {
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(new BigDecimal("12345.678"));
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        BigDecimal expectedHmf = new BigDecimal("12345.678").multiply(CustomsConfig.HMF_RATE)
+                .setScale(2, RoundingMode.HALF_UP);
+        assertEquals(expectedHmf, response.getHmfPortion());
+        assertEquals(2, response.getHmfPortion().scale());
+    }
+
+    @Test
+    @DisplayName("Total rounding verification")
+    void testTotalRoundingVerification() {
+        CustomsCalculationRequest request = createBaseRequest();
+        request.setCustomsValue(new BigDecimal("12345.678"));
+        CustomsCalculationResponse response = service.calculateCustoms(request);
+
+        assertEquals(2, response.getTotal().scale());
+        BigDecimal manualTotal = response.getMpfPortion().add(response.getHmfPortion());
+        assertEquals(manualTotal, response.getTotal());
+    }
 }

@@ -2,7 +2,7 @@
 
 import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DynamicTariffForm } from "@/features/tariff-calculator/components/dynamic-tariff-form";
 import type { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
 import {
@@ -453,71 +453,71 @@ const buildScenarioMetrics = (
     ],
   });
 
-  // Insurance
-  if (insuranceNum > 0) {
-    const premiumRatePercent = toNumber(insuranceDetails?.insuranceRate);
-    const premiumRateDecimal =
-      premiumRatePercent > 0 ? premiumRatePercent / 100 : undefined;
-    const insuranceCost = toNumber(insuranceDetails?.insuranceCost) | 0;
-    const bufferAmount = toNumber(insuranceDetails?.insuredValue) | 0;
-    const bufferPercent =
-      insuranceCost && insuranceCost !== 0
-        ? bufferAmount! / toNumber(insuranceDetails?.customsValue!)
-        : undefined;
-    const riskLabel = formatTitleCase(insuranceDetails?.riskClass);
+	// Insurance
+	if (insuranceNum > 0) {
+		const premiumRatePercent = toNumber(insuranceDetails?.insuranceRate);
+		const premiumRateDecimal =
+			premiumRatePercent > 0 ? premiumRatePercent / 100 : undefined;
+		const insuranceCost = toNumber(insuranceDetails?.insuranceCost) | 0;
+		const bufferAmount = toNumber(insuranceDetails?.insuredValue) | 0;
+		const bufferPercent =
+			insuranceCost && insuranceCost !== 0
+				? bufferAmount! / toNumber(insuranceDetails?.customsValue!)
+				: undefined;
+		const riskLabel = formatTitleCase(insuranceDetails?.riskClass);
 
-    items.push({
-      id: "insurance",
-      title: "Freight Insurance",
-      amountLabel: formatMoney(insuranceNum),
-      icon: <Shield className="size-5" />,
-      formula: (
-        <div className="space-y-1">
-          <div>
-            {formatPercent(premiumRateDecimal ?? null, 2, 4) || "Premium rate"}{" "}
-            × {formatMoney(goodsValue)}
-            {insuranceCost != null ? ` = ${formatMoney(insuranceCost)}` : ""}
-          </div>
-          {bufferAmount != null && Math.abs(bufferAmount) > 0.01 ? (
-            <div>+ Buffer {formatMoney(bufferAmount)}</div>
-          ) : null}
-        </div>
-      ),
-      rateSource: (
-        <div className="space-y-1">
-          <div>Insurance provider premium response</div>
-          {riskLabel ? (
-            <div className="text-xs uppercase tracking-wide text-muted-foreground">
-              Risk Level: {riskLabel}
-            </div>
-          ) : null}
-        </div>
-      ),
-      reference: <div>Coverage based on HTS {tariff.htsCode} risk profile</div>,
-      dataPoints: [
-        { label: "Customs Value", value: formatMoney(goodsValue) },
-        {
-          label: "Premium Rate",
-          value: formatPercent(premiumRateDecimal ?? null, 2, 4) || "—",
-        },
-        {
-          label: "Calculated Premium",
-          value: insuranceCost != null ? formatMoney(insuranceCost) : "—",
-        },
-        {
-          label: "Buffer",
-          value:
-            bufferAmount != null
-              ? `${formatMoney(bufferAmount)}${
-                  bufferPercent != null
-                    ? ` (${formatPercent(bufferPercent, 2, 2)})`
-                    : ""
-                }`
-              : "—",
-        },
-      ],
-    });
-  }
+		items.push({
+			id: "insurance",
+			title: "Freight Insurance",
+			amountLabel: formatMoney(insuranceNum),
+			icon: <Shield className="size-5" />,
+			formula: (
+				<div className="space-y-1">
+					<div>
+						{formatPercent(premiumRateDecimal ?? null, 2, 4) || "Premium rate"}{" "}
+						× {formatMoney(goodsValue)}
+						{insuranceCost != null ? ` = ${formatMoney(insuranceCost)}` : ""}
+					</div>
+					{bufferAmount != null && Math.abs(bufferAmount) > 0.01 ? (
+						<div>+ Buffer {formatMoney(bufferAmount)}</div>
+					) : null}
+				</div>
+			),
+			rateSource: (
+				<div className="space-y-1">
+					<div>Insurance provider premium response</div>
+					{riskLabel ? (
+						<div className="text-xs uppercase tracking-wide text-muted-foreground">
+							Risk Level: {riskLabel}
+						</div>
+					) : null}
+				</div>
+			),
+			reference: <div>Coverage based on HTS {tariff.htsCode} risk profile</div>,
+			dataPoints: [
+				{ label: "Customs Value", value: formatMoney(goodsValue) },
+				{
+					label: "Premium Rate",
+					value: formatPercent(premiumRateDecimal ?? null, 2, 4) || "—",
+				},
+				{
+					label: "Calculated Premium",
+					value: insuranceCost != null ? formatMoney(insuranceCost) : "—",
+				},
+				{
+					label: "Buffer",
+					value:
+						bufferAmount != null
+							? `${formatMoney(bufferAmount)}${
+									bufferPercent != null
+										? ` (${formatPercent(bufferPercent, 2, 2)})`
+										: ""
+								}`
+							: "—",
+				},
+			],
+		});
+	}
 
   return {
     breakdownItems: items,
@@ -562,54 +562,62 @@ const getScenarioRouteLabel = (
 };
 
 export default function IntegratedCalculatorPage() {
-  const { isLoaded } = useUser();
-  const { resolvedTheme } = useTheme();
-  const [isClient, setIsClient] = useState(false);
-  const [currentStep, setCurrentStep] = useState(1);
-  const [dynamicFormData, setDynamicFormData] =
-    useState<DynamicFormData | null>(null);
-  const [sharedShippingData, setSharedShippingData] =
-    useState<SharedShippingData | null>(null);
-  const [scenarios, setScenarios] = useState<ScenarioState[]>([]);
-  const [scenarioExpandedMap, setScenarioExpandedMap] = useState<
-    Record<string, string[]>
-  >({});
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string> | null>(
-    null
-  );
-  const [isSaved, setIsSaved] = useState(false);
-  const [saveMessage, setSaveMessage] = useState("");
-  const [isDiscovering, setIsDiscovering] = useState(false);
-  const [discoveryMeta, setDiscoveryMeta] = useState<{
-    evaluated: number;
-    truncated: boolean;
-  } | null>(null);
-  const authorizedApi = useAuthorizedApi();
+	const { isLoaded } = useUser();
+	const { resolvedTheme } = useTheme();
+	const [isClient, setIsClient] = useState(false);
+	const [currentStep, setCurrentStep] = useState(1);
+	const [dynamicFormData, setDynamicFormData] =
+		useState<DynamicFormData | null>(null);
+	const [sharedShippingData, setSharedShippingData] =
+		useState<SharedShippingData | null>(null);
+	const [scenarios, setScenarios] = useState<ScenarioState[]>([]);
+	const [scenarioExpandedMap, setScenarioExpandedMap] = useState<
+		Record<string, string[]>
+	>({});
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [fieldErrors, setFieldErrors] = useState<Record<string, string> | null>(
+		null,
+	);
+	const [isSaved, setIsSaved] = useState(false);
+	const [saveMessage, setSaveMessage] = useState("");
+	const [isDiscovering, setIsDiscovering] = useState(false);
+	const [discoveryMeta, setDiscoveryMeta] = useState<{
+		completed: number;
+		total: number;
+		truncated: boolean;
+	} | null>(null);
+	const [discoveryStages, setDiscoveryStages] = useState<
+		Array<{ step: number; total: number; message: string }>
+	>([]);
+	const [discoveryStageMessage, setDiscoveryStageMessage] = useState<string | null>(
+		null,
+	);
+	const placeholderScenarioIdsRef = useRef<string[]>([]);
+	const authorizedApi = useAuthorizedApi();
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
+	useEffect(() => {
+		setIsClient(true);
+	}, []);
 
-  const isDark = isClient ? resolvedTheme === "dark" : true;
+	const isDark = isClient ? resolvedTheme === "dark" : true;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    try {
-      const stored = window.sessionStorage.getItem(COST_BREAKDOWN_SESSION_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed && typeof parsed === "object") {
-          setDynamicFormData(parsed.dynamicFormData ?? null);
-          setScenarioExpandedMap(parsed);
-        }
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+		try {
+			const stored = window.sessionStorage.getItem(COST_BREAKDOWN_SESSION_KEY);
+			if (stored) {
+				const parsed = JSON.parse(stored);
+				if (parsed && typeof parsed === "object") {
+					setDynamicFormData(parsed.dynamicFormData ?? null);
+					setScenarioExpandedMap(parsed);
+				}
+			}
+		} catch {
+			// Ignore storage errors
+		}
+	}, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -752,17 +760,19 @@ export default function IntegratedCalculatorPage() {
       return;
     }
 
-    setSharedShippingData(submission.shared);
-    setFieldErrors(null);
-    setError(null);
-    setIsSaved(false);
-    setSaveMessage("");
-    setDiscoveryMeta(null);
-    setCurrentStep(3);
-    setLoading(true);
-    setIsDiscovering(true);
-    setScenarios([]);
-    setScenarioExpandedMap({});
+		setSharedShippingData(submission.shared);
+		setFieldErrors(null);
+		setError(null);
+		setIsSaved(false);
+		setSaveMessage("");
+		setDiscoveryMeta(null);
+		setDiscoveryStages([]);
+		setDiscoveryStageMessage(null);
+		setCurrentStep(3);
+		setLoading(true);
+		setIsDiscovering(true);
+		setScenarios([]);
+		setScenarioExpandedMap({});
 
     const customsValue = Math.max(toNumber(dynamicFormData.customsValue), 0);
 
@@ -844,91 +854,274 @@ export default function IntegratedCalculatorPage() {
       return normalized;
     };
 
-    const buildScenarioState = (
-      scenario: DiscoveryScenarioResult,
-      index: number
-    ): ScenarioState => {
-      const scenarioId = createScenarioId();
-      const rawMode = (scenario.transportMode ?? "sea").toLowerCase();
-      const transportMode: ShippingInfoForm["shippingMethod"] =
-        rawMode === "air" || rawMode === "land" || rawMode === "sea"
-          ? rawMode
-          : "sea";
-      const shipping = normalizeShippingResponse(
-        (scenario.freight ?? {}) as ShippingInfoResponse &
-          Record<string, unknown>
-      );
-      const insuranceCost =
-        scenario.insuranceCost != null
-          ? toNumber(scenario.insuranceCost)
-          : toNumber(scenario.insurance?.insuranceCost ?? 0);
-      return {
-        scenarioId,
-        name: `Auto ${index + 1}: ${
-          scenario.exportIso3
-        } • ${transportMode.toUpperCase()}`,
-        exportCountry: scenario.exportIso3,
-        shippingMethod: transportMode,
-        status: "ready",
-        autoMeta: {
-          heuristicScore: scenario.heuristicScore,
-          distanceKm: scenario.distanceKm,
-          source: "auto",
-          isBest: scenario.bestOption,
-        },
-        result: {
-          tariff: scenario.tariff,
-          customs: scenario.customs,
-          shipping,
-          insuranceDetails: scenario.insurance ?? null,
-          insuranceCost,
-        },
-      };
-    };
+		const buildScenarioState = (
+			scenario: DiscoveryScenarioResult,
+			index: number,
+			overrideId?: string,
+			overrideName?: string,
+		): ScenarioState => {
+			const scenarioId = overrideId ?? createScenarioId();
+			const rawMode = (scenario.transportMode ?? "sea").toLowerCase();
+			const transportMode: ShippingInfoForm["shippingMethod"] =
+				rawMode === "air" || rawMode === "land" || rawMode === "sea"
+					? rawMode
+					: "sea";
+			const shipping = normalizeShippingResponse(
+				(scenario.freight ?? {}) as ShippingInfoResponse &
+					Record<string, unknown>,
+			);
+			const insuranceCost =
+				scenario.insuranceCost != null
+					? toNumber(scenario.insuranceCost)
+					: toNumber(scenario.insurance?.insuranceCost ?? 0);
+			const resolvedName =
+				overrideName && overrideName.trim().length > 0
+					? overrideName
+					: `Auto ${index + 1}: ${
+								scenario.exportIso3
+							} • ${transportMode.toUpperCase()}`;
+			return {
+				scenarioId,
+				name: resolvedName,
+				exportCountry: scenario.exportIso3,
+				shippingMethod: transportMode,
+				status: "ready",
+				autoMeta: {
+					heuristicScore: scenario.heuristicScore,
+					distanceKm: scenario.distanceKm,
+					source: "auto",
+					isBest: scenario.bestOption,
+				},
+				result: {
+					tariff: scenario.tariff,
+					customs: scenario.customs,
+					shipping,
+					insuranceDetails: scenario.insurance ?? null,
+					insuranceCost,
+				},
+			};
+		};
 
-    try {
-      const discoveryResponse: CheapestRouteDiscoveryResponse =
-        await authorizedApi.discoverCheapestRoute(payload);
+		const finalizeDiscoveryResponse = (
+			discoveryResponse: CheapestRouteDiscoveryResponse,
+		) => {
+			const mappedScenarios = discoveryResponse.scenarios.map(
+				(scenario, index) => buildScenarioState(scenario, index),
+			);
 
-      const mappedScenarios = discoveryResponse.scenarios.map(
-        (scenario, index) => buildScenarioState(scenario, index)
-      );
+			if (mappedScenarios.length === 0) {
+				setError("Discovery did not return any viable scenarios.");
+				setScenarios([]);
+				setScenarioExpandedMap({});
+			} else {
+				setError(null);
+				setScenarios(mappedScenarios);
+				setScenarioExpandedMap(
+					mappedScenarios.reduce<Record<string, string[]>>((acc, scenario) => {
+						acc[scenario.scenarioId] = [];
+						return acc;
+					}, {}),
+				);
+			}
 
-      if (mappedScenarios.length === 0) {
-        setError("Discovery did not return any viable scenarios.");
-        setScenarios([]);
-      } else {
-        setScenarios(mappedScenarios);
-        setScenarioExpandedMap(
-          mappedScenarios.reduce<Record<string, string[]>>((acc, scenario) => {
-            acc[scenario.scenarioId] = [];
-            return acc;
-          }, {})
-        );
-      }
+			setDiscoveryMeta({
+				completed: discoveryResponse.evaluatedScenarios,
+				total: discoveryResponse.evaluatedScenarios,
+				truncated: discoveryResponse.truncated,
+			});
+			setDiscoveryStageMessage("Evaluations complete.");
+			placeholderScenarioIdsRef.current = [];
+		};
 
-      setDiscoveryMeta({
-        evaluated: discoveryResponse.evaluatedScenarios,
-        truncated: discoveryResponse.truncated,
-      });
-    } catch (err) {
-      const message = extractErrorMessage(err);
-      setError(message);
-      if (submission.scenarios.length > 0) {
-        setScenarios(
-          submission.scenarios.map((scenario) => ({
-            ...scenario,
-            status: "error" as const,
-            error: message,
-            autoMeta: { source: "manual" },
-          }))
-        );
-      }
-    } finally {
-      setLoading(false);
-      setIsDiscovering(false);
-    }
-  };
+		let completionHandled = false;
+		placeholderScenarioIdsRef.current = [];
+
+		try {
+			const discoveryResponse =
+				await authorizedApi.discoverCheapestRouteStream(payload, {
+					onPreparing: (event) => {
+						placeholderScenarioIdsRef.current = [];
+						setDiscoveryMeta({ completed: 0, total: 0, truncated: false });
+						setDiscoveryStages([]);
+						setDiscoveryStageMessage(event.message ?? "Preparing discovery...");
+					},
+					onStage: (event) => {
+						if (event.message) {
+							setDiscoveryStageMessage(event.message);
+						}
+						setDiscoveryStages((prev) => {
+							const step = event.completed ?? prev.length + 1;
+							const total = event.total ?? Math.max(step, prev.length + 1);
+							const filtered = prev.filter(
+								(entry) => !(entry.step === step && entry.total === total),
+							);
+							return [
+								...filtered,
+								{
+									step,
+									total,
+									message: event.message ?? "",
+								},
+							];
+						});
+					},
+					onStarted: (event) => {
+						const placeholderIds = Array.from({ length: event.total }, () =>
+							createScenarioId(),
+						);
+						placeholderScenarioIdsRef.current = placeholderIds;
+						setScenarios(
+							placeholderIds.map((id, index) => ({
+								scenarioId: id,
+								name: `Evaluating candidate ${index + 1}`,
+								exportCountry: "",
+								shippingMethod: "sea",
+								status: "loading",
+								autoMeta: { source: "auto", isBest: false },
+							})),
+						);
+						setScenarioExpandedMap(
+							placeholderIds.reduce<Record<string, string[]>>((acc, id) => {
+								acc[id] = [];
+								return acc;
+							}, {}),
+						);
+						setDiscoveryMeta({
+							completed: 0,
+							total: event.total,
+							truncated:
+								event.totalCandidates != null
+									? event.totalCandidates > event.total
+									: false,
+						});
+						setDiscoveryStageMessage(
+							`Evaluating top ${event.total} shortlisted candidates...`,
+						);
+					},
+					onScenarioEvaluated: (event) => {
+						setError(null);
+						setScenarios((prev) => {
+							const next = [...prev];
+							const placeholderIds = placeholderScenarioIdsRef.current;
+							const suggestedIndex = Math.max(0, event.completed - 1);
+							const targetIndex =
+								suggestedIndex < next.length
+									? suggestedIndex
+									: next.findIndex((scenario) => scenario.status === "loading");
+							const resolvedIndex =
+								targetIndex >= 0 ? targetIndex : next.length - 1;
+							const existing = next[resolvedIndex];
+							const overrideId = existing?.scenarioId ?? placeholderIds[resolvedIndex];
+							const scenarioState = buildScenarioState(
+								event.scenario,
+								resolvedIndex,
+								overrideId,
+								existing?.name,
+							);
+							scenarioState.autoMeta = {
+								...(scenarioState.autoMeta ?? {}),
+								source: "auto",
+								isBest: false,
+							};
+							next[resolvedIndex] = scenarioState;
+							return next;
+						});
+					setDiscoveryMeta((prev) => ({
+						completed: event.completed,
+						total:
+							prev?.total ?? event.total ?? Math.max(event.completed, prev?.completed ?? 0),
+						truncated: prev?.truncated ?? false,
+					}));
+					setDiscoveryStageMessage(
+						`Evaluated candidate ${event.completed} of ${event.total}`,
+					);
+					},
+					onScenarioFailed: (event) => {
+						setScenarios((prev) => {
+							const next = [...prev];
+							const placeholderIds = placeholderScenarioIdsRef.current;
+							const normalizedMode = (event.transportMode ?? "sea").toLowerCase();
+							const shippingMethod: ShippingInfoForm["shippingMethod"] =
+								normalizedMode === "air" || normalizedMode === "land"
+									? (normalizedMode as ShippingInfoForm["shippingMethod"])
+									: "sea";
+							const suggestedIndex = Math.max(0, event.completed - 1);
+							const targetIndex =
+								suggestedIndex < next.length
+									? suggestedIndex
+									: next.findIndex((scenario) => scenario.status === "loading");
+							const resolvedIndex =
+								targetIndex >= 0 ? targetIndex : next.length - 1;
+							const existing = next[resolvedIndex];
+							const scenarioId = existing?.scenarioId ?? placeholderIds[resolvedIndex] ?? createScenarioId();
+							const scenarioNamePrefix = existing?.name?.split(":")[0] ?? `Auto ${resolvedIndex + 1}`;
+							const scenarioExport = event.exportIso3?.toUpperCase() ?? "?";
+							const scenarioState: ScenarioState = {
+								scenarioId,
+								name: `${scenarioNamePrefix}: ${scenarioExport} • ${shippingMethod.toUpperCase()}`,
+								exportCountry: event.exportIso3 ?? "",
+								shippingMethod,
+								status: "error",
+								error:
+									event.message && event.message.length > 0
+										? event.message
+										: "Scenario evaluation failed.",
+								autoMeta: {
+									source: "auto",
+									isBest: false,
+								},
+							};
+							next[resolvedIndex] = scenarioState;
+							return next;
+						});
+					setDiscoveryMeta((prev) => ({
+						completed: event.completed,
+						total:
+							prev?.total ?? event.total ?? Math.max(event.completed, prev?.completed ?? 0),
+						truncated: prev?.truncated ?? false,
+					}));
+					setDiscoveryStageMessage(
+						`Candidate ${event.completed} of ${event.total} failed${
+							event.exportIso3 ? ` (${event.exportIso3.toUpperCase()})` : ""
+						}`,
+					);
+					},
+					onCompleted: (event) => {
+						completionHandled = true;
+						finalizeDiscoveryResponse(event.finalResponse);
+					},
+					onErrorEvent: (event) => {
+						if (event.message) {
+							setError(event.message);
+						}
+					},
+				});
+
+			if (!completionHandled) {
+				finalizeDiscoveryResponse(discoveryResponse);
+			}
+		} catch (err) {
+			const message = extractErrorMessage(err);
+			setError(message);
+			if (submission.scenarios.length > 0) {
+				setScenarios(
+					submission.scenarios.map((scenario) => ({
+						...scenario,
+						status: "error" as const,
+						error: message,
+						autoMeta: { source: "manual" },
+					})),
+				);
+			}
+			setDiscoveryMeta(null);
+			setDiscoveryStages([]);
+			setDiscoveryStageMessage(null);
+			placeholderScenarioIdsRef.current = [];
+		} finally {
+			setLoading(false);
+			setIsDiscovering(false);
+		}
+	};
 
   const handleScenarioPlanningSubmit = async ({
     shared,
@@ -944,15 +1137,17 @@ export default function IntegratedCalculatorPage() {
       return;
     }
 
-    setSharedShippingData(shared);
-    setFieldErrors(null);
-    setError(null);
-    setIsSaved(false);
-    setSaveMessage("");
-    setIsDiscovering(false);
-    setDiscoveryMeta(null);
-    setCurrentStep(3);
-    setLoading(true);
+		setSharedShippingData(shared);
+	setFieldErrors(null);
+	setError(null);
+	setIsSaved(false);
+	setSaveMessage("");
+	setIsDiscovering(false);
+	setDiscoveryMeta(null);
+	setDiscoveryStages([]);
+	setDiscoveryStageMessage(null);
+	setCurrentStep(3);
+	setLoading(true);
 
     const normalizedScenarios: ScenarioState[] = scenarioInputs.map(
       (input, index) => ({
@@ -1165,19 +1360,21 @@ export default function IntegratedCalculatorPage() {
     }
   };
 
-  const handleRestart = () => {
-    setCurrentStep(1);
-    setDynamicFormData(null);
-    setSharedShippingData(null);
-    setScenarios([]);
-    setScenarioExpandedMap({});
-    setError(null);
-    setFieldErrors(null);
-    setIsSaved(false);
-    setSaveMessage("");
-    setIsDiscovering(false);
-    setDiscoveryMeta(null);
-  };
+	const handleRestart = () => {
+		setCurrentStep(1);
+		setDynamicFormData(null);
+		setSharedShippingData(null);
+		setScenarios([]);
+		setScenarioExpandedMap({});
+		setError(null);
+		setFieldErrors(null);
+		setIsSaved(false);
+	setSaveMessage("");
+	setIsDiscovering(false);
+	setDiscoveryMeta(null);
+	setDiscoveryStages([]);
+	setDiscoveryStageMessage(null);
+};
 
   if (!isLoaded) {
     return (
@@ -1210,12 +1407,12 @@ export default function IntegratedCalculatorPage() {
         }}
       />
 
-      <div className="container px-4 py-8 mx-auto max-w-6xl relative z-10">
-        <PageHeader
-          isDark={isDark}
-          title="Smart Tariff Calculator"
-          subtitle="Calculate import duties and fees for your international shipments with precision."
-        />
+			<div className="container px-4 py-8 mx-auto max-w-6xl relative z-10">
+				<PageHeader
+					isDark={isDark}
+					title="Tariff Calculator"
+					subtitle="Calculate import duties and fees for your international shipments with precision."
+				/>
 
         <ProgressSteps
           isDark={isDark}
@@ -1246,12 +1443,13 @@ export default function IntegratedCalculatorPage() {
           )}
         </div>
 
-        <StatusPanel
-          isDark={isDark}
-          loading={aggregatedLoading}
-          error={displayError}
-          fieldErrors={fieldErrors}
-        />
+			<StatusPanel
+				isDark={isDark}
+				loading={aggregatedLoading}
+				error={displayError}
+				fieldErrors={fieldErrors}
+				progressMessage={discoveryStageMessage ?? undefined}
+			/>
 
         {dynamicFormData && currentStep >= 2 && (
           <ProductSummaryCard
@@ -1294,23 +1492,24 @@ export default function IntegratedCalculatorPage() {
           />
         )}
 
-        {currentStep === 3 && scenarios.length > 0 && (
-          <ScenarioComparisonPanel
-            isDark={isDark}
-            presentations={scenarioPresentations}
-            sharedShippingData={sharedShippingData}
-            expandedMap={scenarioExpandedMap}
-            onExpandedChange={handleScenarioExpandedChange}
-            onRestart={handleRestart}
-            onSave={handleSaveCalculation}
-            isSaved={isSaved}
-            saveMessage={saveMessage}
-            bestScenarioId={bestScenarioId}
-            discovering={isDiscovering}
-            discoverySummary={discoveryMeta}
-          />
-        )}
-      </div>
-    </div>
-  );
+				{currentStep === 3 && scenarios.length > 0 && (
+				<ScenarioComparisonPanel
+					isDark={isDark}
+					presentations={scenarioPresentations}
+					sharedShippingData={sharedShippingData}
+					expandedMap={scenarioExpandedMap}
+					onExpandedChange={handleScenarioExpandedChange}
+					onRestart={handleRestart}
+					onSave={handleSaveCalculation}
+					isSaved={isSaved}
+					saveMessage={saveMessage}
+					bestScenarioId={bestScenarioId}
+					discovering={isDiscovering}
+					discoverySummary={discoveryMeta}
+					stageSteps={discoveryStages}
+				/>
+			)}
+			</div>
+		</div>
+	);
 }

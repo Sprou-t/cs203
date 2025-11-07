@@ -50,13 +50,13 @@ export default function NewsroomPage() {
     const totalPages = data?.totalPages || 0;
 
     return (
-        <div className="min-h-screen bg-gray-900">
+        <div className="min-h-screen bg-white dark:bg-gray-900">
             <div className="container mx-auto py-8 space-y-6">
                 {/* Header */}
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-4xl font-bold">Trade Newsroom</h1>
-                        <p className="text-gray-400 mt-2">
+                        <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Trade Newsroom</h1>
+                        <p className="text-gray-600 dark:text-gray-400 mt-2">
                             Stay updated with the latest tariff changes and trade policy news
                         </p>
                     </div>
@@ -64,10 +64,10 @@ export default function NewsroomPage() {
 
                 {/* News Grid */}
                 {articles.length === 0 ? (
-                    <Card className="bg-gray-800 border-gray-600">
+                    <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600">
                         <CardContent className="py-12 text-center">
-                            <p className="text-gray-400">No news articles available yet.</p>
-                            <p className="text-sm text-gray-500 mt-2">
+                            <p className="text-gray-600 dark:text-gray-400">No news articles available yet.</p>
+                            <p className="text-sm text-gray-500 dark:text-gray-500 mt-2">
                                 Check back later for the latest trade news updates.
                             </p>
                         </CardContent>
@@ -126,7 +126,7 @@ function NewsCard({ article }: { article: NewsArticle }) {
 
     return (
         <Link href={`/newsroom/${article.newsId}`} className="block h-full">
-            <Card className="group h-full hover:shadow-lg hover:border-cyan-500/50 transition-all duration-200 flex flex-col bg-gray-800 border-gray-600 hover:bg-gray-700 cursor-pointer">
+            <Card className="group h-full hover:shadow-lg hover:border-cyan-500/50 transition-all duration-200 flex flex-col bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
                 <CardHeader className="flex-none">
                     <div className="flex items-start justify-between gap-2 mb-2">
                         <Badge
@@ -136,7 +136,7 @@ function NewsCard({ article }: { article: NewsArticle }) {
                             {article.urgencyLevel?.toUpperCase()}
                         </Badge>
                         {article.affectedDirection && (
-                            <Badge variant="outline" className="flex items-center gap-1 border-gray-600">
+                            <Badge variant="outline" className="flex items-center gap-1 border-gray-300 dark:border-gray-600">
                                 {article.affectedDirection === 'POSITIVE' ? (
                                     <>
                                         <TrendingUp className="h-3 w-3" />
@@ -152,17 +152,17 @@ function NewsCard({ article }: { article: NewsArticle }) {
                             </Badge>
                         )}
                     </div>
-                    <CardTitle className="text-lg leading-tight line-clamp-2 text-white group-hover:text-cyan-500 transition-colors">
+                    <CardTitle className="text-lg leading-tight line-clamp-2 text-gray-900 dark:text-white group-hover:text-cyan-500 transition-colors">
                         {article.headline}
                     </CardTitle>
-                    <CardDescription className="text-xs text-gray-400">
+                    <CardDescription className="text-xs text-gray-600 dark:text-gray-400">
                         {format(new Date(article.createdAt), 'MMM d, yyyy • h:mm a')}
                     </CardDescription>
                 </CardHeader>
 
                 <CardContent className="flex-1 flex flex-col justify-between space-y-4">
                     <div>
-                        <p className="text-sm line-clamp-3 text-gray-400">
+                        <p className="text-sm line-clamp-3 text-gray-600 dark:text-gray-400">
                             {article.summary}
                         </p>
                     </div>
@@ -171,12 +171,12 @@ function NewsCard({ article }: { article: NewsArticle }) {
                     {parsedTags.length > 0 && (
                         <div className="flex flex-wrap gap-1">
                             {parsedTags.slice(0, 3).map((tag: string, i: number) => (
-                                <Badge key={i} variant="secondary" className="text-xs bg-gray-700 text-gray-300 border-gray-600">
+                                <Badge key={i} variant="secondary" className="text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600">
                                     {tag}
                                 </Badge>
                             ))}
                             {parsedTags.length > 3 && (
-                                <Badge variant="secondary" className="text-xs bg-gray-700 text-gray-300 border-gray-600">
+                                <Badge variant="secondary" className="text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600">
                                     +{parsedTags.length - 3}
                                 </Badge>
                             )}
@@ -184,7 +184,7 @@ function NewsCard({ article }: { article: NewsArticle }) {
                     )}
 
                     {/* Metadata Footer */}
-                    <div className="flex items-center justify-between text-xs text-gray-400 border-t border-gray-600 pt-3">
+                    <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-600 pt-3">
                         <div className="flex items-center gap-3">
                             <span className="flex items-center gap-1">
                                 <Eye className="h-3 w-3" />

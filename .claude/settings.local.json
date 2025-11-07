@@ -28,7 +28,8 @@
       "Bash(./gradlew test:*)",
       "Bash(.mvnw.cmd test:*)",
       "Bash(java:*)",
-      "mcp__serena__find_symbol"
+      "mcp__serena__find_symbol",
+      "mcp__serena__find_file"
     ],
     "deny": [],
     "ask": []

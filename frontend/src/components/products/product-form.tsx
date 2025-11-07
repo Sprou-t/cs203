@@ -23,7 +23,6 @@ import {
   DollarSign,
   Weight,
   Box,
-  FileText,
   MapPin,
   CheckCircle,
   AlertCircle,
@@ -216,6 +215,10 @@ export function ProductForm({ product, mode }: ProductFormProps) {
   const canSubmit =
     htsCodeData?.id && !createMutation.isPending && !updateMutation.isPending;
 
+  const hasDescriptionForSuggestions = Boolean(
+    formData.name.trim() || formData.notes.trim()
+  );
+
   return (
     <div
       className={`min-h-screen transition-all duration-300 ${
@@ -332,7 +335,38 @@ export function ProductForm({ product, mode }: ProductFormProps) {
                     isDark ? "text-gray-400" : "text-gray-500"
                   }`}
                 >
-                  Optional - Used for AI-powered HTS code suggestions
+                  Optional - Helps power AI HTS suggestions when combined with notes
+                </div>
+              </div>
+
+              {/* Product Notes */}
+              <div>
+                <label
+                  htmlFor={notesId}
+                  className={`block text-sm font-medium mb-2 ${
+                    isDark ? "text-gray-300" : "text-gray-700"
+                  }`}
+                >
+                  Additional Notes
+                </label>
+                <textarea
+                  id={notesId}
+                  rows={3}
+                  value={formData.notes}
+                  onChange={(e) => handleInputChange("notes", e.target.value)}
+                  placeholder="Describe materials, use cases, or unique product details to refine suggestions..."
+                  className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-cyan-500 focus:border-cyan-500 transition-colors ${
+                    isDark
+                      ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
+                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
+                  }`}
+                />
+                <div
+                  className={`text-xs mt-1 ${
+                    isDark ? "text-gray-400" : "text-gray-500"
+                  }`}
+                >
+                  Optional - Add keywords or descriptions to improve semantic search results
                 </div>
               </div>
 
@@ -345,9 +379,9 @@ export function ProductForm({ product, mode }: ProductFormProps) {
                   }`}
                 >
                   HTS Code *
-                  {!formData.name && (
+                  {!hasDescriptionForSuggestions && (
                     <span className="text-xs font-normal ml-2 text-amber-500">
-                      - Enter product name first for AI suggestions
+                      - Add product name or notes for AI suggestions
                     </span>
                   )}
                 </label>
@@ -355,11 +389,12 @@ export function ProductForm({ product, mode }: ProductFormProps) {
                   value={formData.htsCode}
                   onChange={(value) => handleInputChange("htsCode", value)}
                   productName={formData.name}
+                  productDescription={formData.notes}
                   destinationCountry={formData.importCountryIso3 || "USA"}
                   placeholder={
-                    !formData.name
-                      ? "Type HTS code directly or add product name for suggestions..."
-                      : "Type to search HTS codes or enter directly..."
+                    hasDescriptionForSuggestions
+                      ? "Type to search HTS codes or enter directly..."
+                      : "Type HTS code directly or describe your product for AI help..."
                   }
                 />
 
@@ -611,48 +646,6 @@ export function ProductForm({ product, mode }: ProductFormProps) {
               All specifications are optional and can be updated later
             </div>
           </div>
-
-          {/* Additional Notes */}
-          <div
-            className={`rounded-lg p-6 border ${
-              isDark
-                ? "bg-gray-800 border-gray-700"
-                : "bg-white border-gray-200"
-            }`}
-          >
-            <h3
-              className={`text-base font-semibold mb-4 flex items-center gap-2 ${
-                isDark ? "text-white" : "text-gray-900"
-              }`}
-            >
-              <FileText className="w-4 h-4 text-cyan-500" />
-              Additional Notes
-            </h3>
-
-            <div>
-              <label
-                htmlFor={notesId}
-                className={`block text-sm font-medium mb-2 ${
-                  isDark ? "text-gray-300" : "text-gray-700"
-                }`}
-              >
-                Notes
-              </label>
-              <textarea
-                id={notesId}
-                rows={4}
-                value={formData.notes}
-                onChange={(e) => handleInputChange("notes", e.target.value)}
-                placeholder="Add any additional notes or descriptions about this product..."
-                className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-cyan-500 focus:border-cyan-500 transition-colors ${
-                  isDark
-                    ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
-                    : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
-                }`}
-              />
-            </div>
-          </div>
-
           {/* Form Actions */}
           <div className="flex justify-end gap-3 pt-6">
             <Link

@@ -37,7 +37,8 @@ interface ScenarioComparisonPanelProps {
 	saveMessage: string;
 	bestScenarioId: string | null;
 	discovering: boolean;
-	discoverySummary?: { evaluated: number; truncated: boolean } | null;
+	discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
+	stageSteps?: Array<{ step: number; total: number; message: string }>;
 }
 
 const methodIcons: Record<
@@ -90,6 +91,7 @@ export function ScenarioComparisonPanel({
 	bestScenarioId,
 	discovering,
 	discoverySummary,
+	stageSteps = [],
 }: ScenarioComparisonPanelProps) {
 	const readyEntries = useMemo(
 		() =>
@@ -126,6 +128,9 @@ export function ScenarioComparisonPanel({
 
 	const hasReadyScenario = readyEntries.length > 0;
 	const showWinnerBanner = hasReadyScenario && readyEntries.length > 1;
+	const progressLabel = discoverySummary && discoverySummary.total > 0
+		? `${discoverySummary.completed}/${discoverySummary.total}`
+		: null;
 
 	return (
 		<div className={containerClasses}>
@@ -167,7 +172,31 @@ export function ScenarioComparisonPanel({
 							))}
 					</div>
 				) : null}
-	</header>
+			</header>
+
+			{stageSteps.length > 0 ? (
+				<div className={`mt-5 rounded-xl border px-4 py-3 text-xs ${
+					isDark
+						? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
+						: "border-cyan-200 bg-cyan-50 text-cyan-700"
+				}`}
+				>
+					<p className="mb-2 font-semibold tracking-wide">Discovery Progress</p>
+					<ol className="space-y-1">
+						{stageSteps
+							.slice()
+							.sort((a, b) => a.step - b.step)
+							.map((stage) => (
+								<li key={`${stage.step}-${stage.message}`}>
+									<span className="font-medium">
+										Step {stage.step}/{stage.total}
+									</span>{" "}
+									<span className="opacity-80">{stage.message}</span>
+								</li>
+							))}
+					</ol>
+				</div>
+			) : null}
 
 		{discovering && !hasReadyScenario ? (
 			<div
@@ -182,6 +211,7 @@ export function ScenarioComparisonPanel({
 					<p className="font-semibold">Searching for cost-effective routes…</p>
 					<p className="text-xs opacity-80">
 						We’ll surface options as soon as the backend finishes each evaluation.
+						{progressLabel ? ` (${progressLabel})` : ""}
 					</p>
 				</div>
 			</div>
@@ -196,7 +226,9 @@ export function ScenarioComparisonPanel({
 			>
 				<Loader2 className="h-3.5 w-3.5 animate-spin" />
 				<span>
-					Still evaluating additional routes; the table will update as cheaper options appear.
+					Still evaluating additional routes
+					{progressLabel ? ` (${progressLabel})` : ""}; the table will
+					update as cheaper options appear.
 				</span>
 			</div>
 		) : null}
@@ -290,17 +322,17 @@ export function ScenarioComparisonPanel({
 							>
 								Includes duties, customs fees, freight, insurance, and the value of goods.
 							</p>
-							{discoverySummary ? (
-								<p
-									className={`mt-2 text-xs ${
-										isDark ? "text-emerald-200/80" : "text-emerald-700"
-									}`}
-								>
-									Evaluated {discoverySummary.evaluated} scenario
-									{discoverySummary.evaluated === 1 ? "" : "s"}
-									{discoverySummary.truncated ? " (more available on demand)" : ""}.
-								</p>
-							) : null}
+		{discoverySummary ? (
+			<p
+				className={`mt-2 text-xs ${
+					isDark ? "text-emerald-200/80" : "text-emerald-700"
+				}`}
+			>
+				Evaluated {discoverySummary.completed} of {discoverySummary.total} scenario
+				{discoverySummary.total === 1 ? "" : "s"}
+				{discoverySummary.truncated ? " (more available on demand)" : ""}.
+			</p>
+		) : null}
 						</div>
 
 							<div className="space-y-3">
@@ -459,9 +491,9 @@ export function ScenarioComparisonPanel({
 								items={
 									bestReady.metrics.breakdownItems as CostBreakdownItem[]
 								}
-								openValues={expandedMap[bestReady.scenario.scenarioId] ?? []}
+								openValues={expandedMap[`${bestReady.scenario.scenarioId}-best`] ?? []}
 								onOpenChange={(ids) =>
-									onExpandedChange(bestReady.scenario.scenarioId, ids)
+									onExpandedChange(`${bestReady.scenario.scenarioId}-best`, ids)
 								}
 							/>
 						</div>

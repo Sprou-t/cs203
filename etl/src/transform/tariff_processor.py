@@ -65,9 +65,10 @@ class TariffProcessor:
             logger.error(f"Error creating agreement dimension: {e}")
             raise
     
-    def process_tariff_measures(self, raw_tariff_df: pd.DataFrame, 
-                              hts_codes_df: pd.DataFrame, 
+    def process_tariff_measures(self, raw_tariff_df: pd.DataFrame,
+                              hts_codes_df: pd.DataFrame,
                               agreement_types_df: pd.DataFrame,
+                              country_agreements_df: pd.DataFrame,
                               import_country_id: int = 237,
                               year: int = 2025) -> pd.DataFrame:
         """
@@ -147,7 +148,20 @@ class TariffProcessor:
                     if col_name not in temp_df.columns:
                         temp_df[col_name] = 0.0
                 
-                all_measures.append(temp_df)
+                matching_pairs = country_agreements_df[
+                    country_agreements_df['agreement_type_id'] == agreement_type_id
+                ] if country_agreements_df is not None else pd.DataFrame()
+
+                if not matching_pairs.empty:
+                    for _, pair_row in matching_pairs.iterrows():
+                        export_country_id = int(pair_row['export_country_id'])
+                        temp_copy = temp_df.copy()
+                        temp_copy['export_country_id'] = export_country_id
+                        all_measures.append(temp_copy)
+                else:
+                    temp_df['export_country_id'] = import_country_id
+                    all_measures.append(temp_df)
+
                 logger.info(f"Processed {len(temp_df)} measures for {agreement_type}")
             
             # Combine all measures
@@ -171,7 +185,7 @@ class TariffProcessor:
             tariff_measure_df['import_country_id'] = import_country_id
             
             final_tariff_measure_table = tariff_measure_df[[
-                'measure_id', 'hts_code_id', 'agreement_type_id', 'import_country_id', 'year',
+                'measure_id', 'hts_code_id', 'agreement_type_id', 'export_country_id', 'import_country_id', 'year',
                 'rate_type_code', 'ad_val_rate', 'specific_rate', 'other_rate'
             ]]
             
@@ -248,9 +262,10 @@ class TariffProcessor:
             raise
 
 
-def process_tariff_measures(raw_tariff_df: pd.DataFrame, 
-                          hts_codes_df: pd.DataFrame, 
+def process_tariff_measures(raw_tariff_df: pd.DataFrame,
+                          hts_codes_df: pd.DataFrame,
                           agreement_df: pd.DataFrame,
+                          country_agreements_df: pd.DataFrame,
                           import_country_id: int = 237,
                           year: int = 2025) -> pd.DataFrame:
     """
@@ -273,7 +288,8 @@ def process_tariff_measures(raw_tariff_df: pd.DataFrame,
         agreement_df = processor.create_agreement_dimension()
     
     # Process tariff measures
-    tariff_measure_df = processor.process_tariff_measures(raw_tariff_df, hts_codes_df, agreement_df, import_country_id, year)
+    tariff_measure_df = processor.process_tariff_measures(
+        raw_tariff_df, hts_codes_df, agreement_df, country_agreements_df, import_country_id, year)
     
     # Validate data
     return processor.validate_tariff_measures(tariff_measure_df)

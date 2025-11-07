@@ -9,14 +9,19 @@ public class HtsDetailsResponse {
     private String quantity1Code;
     private String quantity2Code;
     private List<RateTypeInfo> availableRateTypes;
+    private List<Integer> availableYears;
+    private Integer selectedYear;
 
-    public HtsDetailsResponse(String htsCode, String briefDescription, String quantity1Code, 
-                             String quantity2Code, List<RateTypeInfo> availableRateTypes) {
+    public HtsDetailsResponse(String htsCode, String briefDescription, String quantity1Code,
+                             String quantity2Code, List<RateTypeInfo> availableRateTypes,
+                             List<Integer> availableYears, Integer selectedYear) {
         this.htsCode = htsCode;
         this.briefDescription = briefDescription;
         this.quantity1Code = quantity1Code;
         this.quantity2Code = quantity2Code;
         this.availableRateTypes = availableRateTypes;
+        this.availableYears = availableYears;
+        this.selectedYear = selectedYear;
     }
 
     public String getHtsCode() {
@@ -39,6 +44,14 @@ public class HtsDetailsResponse {
         return availableRateTypes;
     }
 
+    public List<Integer> getAvailableYears() {
+        return availableYears;
+    }
+
+    public Integer getSelectedYear() {
+        return selectedYear;
+    }
+
     public static class RateTypeInfo {
         private Long tariffMeasureId;
         private String rateTypeCode;
@@ -51,11 +64,12 @@ public class HtsDetailsResponse {
         private Double otherRate;
         private String createdAt;
         private String createdBy;
+        private Integer year;
 
         public RateTypeInfo(Long tariffMeasureId, String rateTypeCode, String agreementName,
                            boolean needsQuantity1, boolean needsQuantity2, boolean needsCustomsValue,
                            Double adValRate, Double specificRate, Double otherRate,
-                           String createdAt, String createdBy) {
+                           String createdAt, String createdBy, Integer year) {
             this.tariffMeasureId = tariffMeasureId;
             this.rateTypeCode = rateTypeCode;
             this.agreementName = agreementName;
@@ -67,6 +81,7 @@ public class HtsDetailsResponse {
             this.otherRate = otherRate;
             this.createdAt = createdAt;
             this.createdBy = createdBy;
+            this.year = year;
         }
 
         public String getRateTypeCode() {
@@ -111,6 +126,10 @@ public class HtsDetailsResponse {
 
         public String getCreatedBy() {
             return createdBy;
+        }
+
+        public Integer getYear() {
+            return year;
         }
     }
 }

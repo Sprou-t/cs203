@@ -9,6 +9,7 @@ export interface CalculateTariffRequest {
   quantity2?: number;
   agreementName?: string;
   rateTypeCode?: string;
+  year?: number;
 }
 
 export interface CalculateTariffResponse {
@@ -217,6 +218,102 @@ export interface CheapestRouteDiscoveryResponse {
   scenarios: DiscoveryScenarioResult[];
 }
 
+export type CheapestRouteProgressEventType =
+  | "PREPARING"
+  | "STAGE"
+  | "STARTED"
+  | "SCENARIO_EVALUATED"
+  | "SCENARIO_FAILED"
+  | "COMPLETED"
+  | "ERROR";
+
+export interface CheapestRouteProgressEventBase {
+  type: CheapestRouteProgressEventType;
+  completed?: number;
+  total?: number;
+  message?: string;
+}
+
+export interface CheapestRoutePreparingEvent
+  extends CheapestRouteProgressEventBase {
+  type: "PREPARING";
+}
+
+export interface CheapestRouteStageEvent
+  extends CheapestRouteProgressEventBase {
+  type: "STAGE";
+  completed: number;
+  total: number;
+}
+
+export interface CheapestRouteStartedEvent
+  extends CheapestRouteProgressEventBase {
+  type: "STARTED";
+  completed: number;
+  total: number;
+  totalCandidates?: number;
+  importIso3?: string;
+  htsCode?: string;
+}
+
+export interface CheapestRouteScenarioEvaluatedEvent
+  extends CheapestRouteProgressEventBase {
+  type: "SCENARIO_EVALUATED";
+  completed: number;
+  total: number;
+  success: true;
+  exportIso3?: string;
+  transportMode?: string;
+  scenario: DiscoveryScenarioResult;
+}
+
+export interface CheapestRouteScenarioFailedEvent
+  extends CheapestRouteProgressEventBase {
+  type: "SCENARIO_FAILED";
+  completed: number;
+  total: number;
+  success: false;
+  exportIso3?: string;
+  transportMode?: string;
+}
+
+export interface CheapestRouteCompletedEvent
+  extends CheapestRouteProgressEventBase {
+  type: "COMPLETED";
+  completed: number;
+  total: number;
+  truncated?: boolean;
+  finalResponse: CheapestRouteDiscoveryResponse;
+}
+
+export interface CheapestRouteErrorEvent
+  extends CheapestRouteProgressEventBase {
+  type: "ERROR";
+}
+
+export type CheapestRouteProgressEvent =
+  | CheapestRoutePreparingEvent
+  | CheapestRouteStageEvent
+  | CheapestRouteStartedEvent
+  | CheapestRouteScenarioEvaluatedEvent
+  | CheapestRouteScenarioFailedEvent
+  | CheapestRouteCompletedEvent
+  | CheapestRouteErrorEvent;
+
+export interface CheapestRouteStreamHandlers {
+  onEvent?: (event: CheapestRouteProgressEvent) => void;
+  onStage?: (event: CheapestRouteStageEvent) => void;
+  onPreparing?: (event: CheapestRoutePreparingEvent) => void;
+  onStarted?: (event: CheapestRouteStartedEvent) => void;
+  onScenarioEvaluated?: (event: CheapestRouteScenarioEvaluatedEvent) => void;
+  onScenarioFailed?: (event: CheapestRouteScenarioFailedEvent) => void;
+  onCompleted?: (event: CheapestRouteCompletedEvent) => void;
+  onErrorEvent?: (event: CheapestRouteErrorEvent) => void;
+}
+
+export type CheapestRouteStreamOptions = RequestOptions &
+  CheapestRouteStreamHandlers;
+
 export interface RiskAssessRequest {
   importIso3: string;
   exportIso3: string;
@@ -252,22 +349,46 @@ export interface HtsSuggestionRequest {
   limit?: number;
 }
 
+export type HtsSemanticSearchMethod = "VECTOR" | "HYBRID" | "FULLTEXT";
+
+export interface HtsSemanticSearchRequest {
+  productDescription: string;
+  countryCode?: string | null;
+  limit?: number;
+  searchMethod?: HtsSemanticSearchMethod;
+}
+
+export interface HtsSemanticSearchResult {
+  htsCodeId?: number;
+  htsCode: string;
+  briefDescription: string;
+  countryCode?: string;
+  quantity1Code?: string;
+  quantity2Code?: string;
+  similarityScore?: number;
+  confidenceLevel?: string;
+  matchExplanation?: string;
+}
+
 export interface Country {
-    id: number;
-    iso3: string;
-    name: string;
-    coordinate?: {
-        latitude: number;
-        longitude: number;
-    };
+  id: number;
+  iso3: string;
+  name: string;
+  coordinate?: {
+    latitude: number;
+    longitude: number;
+  };
 }
 
 export interface HtsSuggestion {
   htsCode: string;
   description: string;
   matchScore: number;
-  matchReason: string;
-  countryCode: string;
+  countryCode?: string;
+  matchReason?: string;
+  similarityScore?: number;
+  confidenceLevel?: string;
+  htsCodeId?: number;
 }
 
 export interface HtsSuggestionResponse {
@@ -278,6 +399,7 @@ export interface HtsDetailsRequest {
   htsCode: string;
   importCountryCode: string;
   exportCountryCode: string;
+  year?: number;
 }
 
 export interface RateTypeDetails {
@@ -292,6 +414,7 @@ export interface RateTypeDetails {
   otherRate?: number;
   createdAt: string;
   createdBy?: string;
+  year?: number;
 }
 
 export interface HtsDetailsResponse {
@@ -300,6 +423,8 @@ export interface HtsDetailsResponse {
   quantity1Code?: string;
   quantity2Code?: string;
   availableRateTypes: RateTypeDetails[];
+  availableYears?: number[];
+  selectedYear?: number;
 }
 
 // HTS Code entity interface for lookups
@@ -458,7 +583,7 @@ export type RequestOptions = {
 };
 
 const getBaseUrl = () => {
-    return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+  return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 };
 
 async function http<TResponse>(
@@ -519,6 +644,36 @@ async function http<TResponse>(
     return undefined as unknown as TResponse;
   }
   return (isJson ? await response.json() : await response.text()) as TResponse;
+}
+
+type ParsedSseEvent = {
+  eventName?: string;
+  data?: string;
+};
+
+function parseSseEvent(rawChunk: string): ParsedSseEvent {
+  const lines = rawChunk.split("\n");
+  let eventName: string | undefined;
+  const dataLines: string[] = [];
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    if (!line || line.startsWith(":")) {
+      continue;
+    }
+    if (line.startsWith("event:")) {
+      eventName = line.slice(6).trim().toLowerCase();
+      continue;
+    }
+    if (line.startsWith("data:")) {
+      dataLines.push(line.slice(5).trim());
+    }
+  }
+
+  return {
+    eventName,
+    data: dataLines.length > 0 ? dataLines.join("\n") : undefined,
+  };
 }
 
 export async function calculateTariff(
@@ -607,6 +762,236 @@ export async function discoverCheapestRoute(
   );
 }
 
+export async function discoverCheapestRouteStream(
+  data: CheapestRouteDiscoveryRequest,
+  options?: CheapestRouteStreamOptions
+): Promise<CheapestRouteDiscoveryResponse> {
+  const {
+    token,
+    signal,
+    baseUrl,
+    headers,
+    onStage,
+    onPreparing,
+    onEvent,
+    onStarted,
+    onScenarioEvaluated,
+    onScenarioFailed,
+    onCompleted,
+    onErrorEvent,
+  } = options ?? {};
+
+  const controller = new AbortController();
+  let abortListener: (() => void) | undefined;
+
+  if (signal) {
+    if (signal.aborted) {
+      controller.abort();
+    } else {
+      abortListener = () => controller.abort();
+      signal.addEventListener("abort", abortListener, { once: true });
+    }
+  }
+
+  const urlBase = baseUrl ?? getBaseUrl();
+  const url = `${urlBase}/api/v1/discovery/cheapest-route/stream`;
+
+  const requestHeaders: HeadersInit = {
+    "Content-Type": "application/json",
+    Accept: "text/event-stream",
+    ...(headers ?? {}),
+  };
+
+  if (token) {
+    (
+      requestHeaders as Record<string, string>
+    ).Authorization = `Bearer ${token}`;
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      body: JSON.stringify(data),
+      headers: requestHeaders,
+      signal: controller.signal,
+      cache: "no-cache",
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new Error(`Failed to start discovery stream: ${String(err)}`);
+  }
+
+  if (!response.ok) {
+    let details: unknown;
+    try {
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        details = await response.json();
+      } else {
+        details = await response.text();
+      }
+    } catch {
+      details = undefined;
+    }
+
+    const message =
+      details && typeof details === "object" && "message" in details
+        ? String((details as Record<string, unknown>).message ?? "")
+        : typeof details === "string" && details.length > 0
+        ? details
+        : `Request failed with status ${response.status}`;
+
+    throw new ApiError(message, response.status, details);
+  }
+
+  if (!response.body) {
+    throw new Error("Streaming not supported in this environment.");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalResponse: CheapestRouteDiscoveryResponse | null = null;
+
+  const handleEvent = (eventName: string, dataChunk: string) => {
+    if (!dataChunk) {
+      return;
+    }
+
+    let parsed: CheapestRouteProgressEvent;
+    try {
+      parsed = JSON.parse(dataChunk) as CheapestRouteProgressEvent;
+    } catch (err) {
+      console.warn("Failed to parse discovery stream payload", err, dataChunk);
+      return;
+    }
+
+    onEvent?.(parsed);
+
+    switch (eventName) {
+      case "stage": {
+        if (parsed.type === "STAGE") {
+          onStage?.(parsed as CheapestRouteStageEvent);
+        }
+        break;
+      }
+      case "started": {
+        if (parsed.type === "STARTED") {
+          onStarted?.(parsed as CheapestRouteStartedEvent);
+        }
+        break;
+      }
+      case "preparing": {
+        if (parsed.type === "PREPARING") {
+          onPreparing?.(parsed as CheapestRoutePreparingEvent);
+        }
+        break;
+      }
+      case "scenario": {
+        if (parsed.type === "SCENARIO_EVALUATED") {
+          onScenarioEvaluated?.(parsed as CheapestRouteScenarioEvaluatedEvent);
+        }
+        break;
+      }
+      case "scenario-error": {
+        if (parsed.type === "SCENARIO_FAILED") {
+          onScenarioFailed?.(parsed as CheapestRouteScenarioFailedEvent);
+        }
+        break;
+      }
+      case "completed": {
+        if (parsed.type === "COMPLETED") {
+          finalResponse = (parsed as CheapestRouteCompletedEvent).finalResponse;
+          onCompleted?.(parsed as CheapestRouteCompletedEvent);
+        }
+        break;
+      }
+      case "error": {
+        if (parsed.type === "ERROR") {
+          onErrorEvent?.(parsed as CheapestRouteErrorEvent);
+          const message =
+            parsed.message && parsed.message.length > 0
+              ? parsed.message
+              : "Cheapest route discovery failed";
+          throw new ApiError(message, 500, parsed);
+        }
+        break;
+      }
+      default: {
+        // Fall back to type-based dispatch
+        if (parsed.type === "COMPLETED") {
+          finalResponse = (parsed as CheapestRouteCompletedEvent).finalResponse;
+          onCompleted?.(parsed as CheapestRouteCompletedEvent);
+        } else if (parsed.type === "STAGE") {
+          onStage?.(parsed as CheapestRouteStageEvent);
+        }
+        break;
+      }
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) {
+        break;
+      }
+
+      buffer += decoder.decode(value, { stream: true });
+      buffer = buffer.replace(/\r/g, "");
+
+      let boundaryIndex;
+      // Process complete events separated by blank lines
+      while ((boundaryIndex = buffer.indexOf("\n\n")) !== -1) {
+        const rawEvent = buffer.slice(0, boundaryIndex);
+        buffer = buffer.slice(boundaryIndex + 2);
+
+        if (!rawEvent.trim()) {
+          continue;
+        }
+
+        const { eventName, data } = parseSseEvent(rawEvent);
+
+        if (!data) {
+          continue;
+        }
+
+        try {
+          handleEvent(eventName ?? "message", data);
+          if (eventName === "completed" && finalResponse) {
+            // Stop reading once completed event is received
+            await reader.cancel();
+            break;
+          }
+        } catch (error) {
+          await reader.cancel();
+          throw error;
+        }
+      }
+
+      if (finalResponse) {
+        break;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+    if (abortListener) {
+      signal?.removeEventListener("abort", abortListener);
+    }
+  }
+
+  if (!finalResponse) {
+    throw new Error("Discovery stream completed without a final response.");
+  }
+
+  controller.abort();
+  return finalResponse;
+}
+
 export async function suggestHtsCodes(
   data: HtsSuggestionRequest,
   options?: RequestOptions
@@ -617,6 +1002,19 @@ export async function suggestHtsCodes(
     signal: options?.signal,
     baseUrl: options?.baseUrl,
     // Custom option consumed by http() to attach Authorization header
+    ...(options?.token ? { token: options.token } : {}),
+  });
+}
+
+export async function searchHtsCodes(
+  data: HtsSemanticSearchRequest,
+  options?: RequestOptions
+): Promise<HtsSemanticSearchResult[]> {
+  return http<HtsSemanticSearchResult[]>("/api/v1/hts/search", {
+    method: "POST",
+    body: JSON.stringify(data),
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
     ...(options?.token ? { token: options.token } : {}),
   });
 }
@@ -824,12 +1222,15 @@ export async function lookupHtsCode(
     countryCode,
   });
 
-    return http<HtsCode>(`/api/v1/tariffs/hts-codes/current?${params.toString()}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<HtsCode>(
+    `/api/v1/tariffs/hts-codes/current?${params.toString()}`,
+    {
+      method: "GET",
+      signal: options?.signal,
+      baseUrl: options?.baseUrl,
+      ...(options?.token ? { token: options.token } : {}),
+    }
+  );
 }
 
 // ============================================================================
@@ -837,277 +1238,286 @@ export async function lookupHtsCode(
 // ============================================================================
 
 export interface NewsArticle {
-    newsId: number;
-    headline: string;
-    summary: string;
-    adminImpact: string;
-    userImpact: string;
-    originalUrl: string;
-    tags: string;
-    perplexityId: string;
-    urgencyLevel: string;
-    htsCodes: string;
-    citations: string;
-    affectedPercentage?: number;
-    affectedDirection?: 'POSITIVE' | 'NEGATIVE';
-    effectiveDate?: string;
-    importCountry?: Country;
-    exportCountry?: Country;
-    viewCount: number;
-    likeCount: number;
-    commentCount: number;
-    createdAt: string;
-    updatedAt: string;
+  newsId: number;
+  headline: string;
+  summary: string;
+  adminImpact: string;
+  userImpact: string;
+  originalUrl: string;
+  tags: string;
+  perplexityId: string;
+  urgencyLevel: string;
+  htsCodes: string;
+  citations: string;
+  affectedPercentage?: number;
+  affectedDirection?: "POSITIVE" | "NEGATIVE";
+  effectiveDate?: string;
+  importCountry?: Country;
+  exportCountry?: Country;
+  viewCount: number;
+  likeCount: number;
+  commentCount: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface NewsProcessingResponse {
-    status: string;
-    message: string;
-    newArticles: number;
-    duplicates: number;
-    errors: number;
-    durationMs: number;
+  status: string;
+  message: string;
+  newArticles: number;
+  duplicates: number;
+  errors: number;
+  durationMs: number;
 }
 
 export interface PaginatedNewsResponse {
-    content: NewsArticle[];
-    totalPages: number;
-    totalElements: number;
-    size: number;
-    number: number;
-    first: boolean;
-    last: boolean;
+  content: NewsArticle[];
+  totalPages: number;
+  totalElements: number;
+  size: number;
+  number: number;
+  first: boolean;
+  last: boolean;
 }
 
 // Get paginated news articles
 export async function getNewsArticles(
-    page: number = 0,
-    size: number = 20,
-    options?: RequestOptions
+  page: number = 0,
+  size: number = 20,
+  options?: RequestOptions
 ): Promise<PaginatedNewsResponse> {
-    const params = new URLSearchParams({
-        page: page.toString(),
-        size: size.toString(),
-    });
+  const params = new URLSearchParams({
+    page: page.toString(),
+    size: size.toString(),
+  });
 
-    return http<PaginatedNewsResponse>(`/api/news?${params.toString()}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<PaginatedNewsResponse>(`/api/news?${params.toString()}`, {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Get single news article by ID
 export async function getNewsArticleById(
-    newsId: number,
-    options?: RequestOptions
+  newsId: number,
+  options?: RequestOptions
 ): Promise<NewsArticle> {
-    return http<NewsArticle>(`/api/news/${newsId}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<NewsArticle>(`/api/news/${newsId}`, {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Admin: Manually trigger news processing
-export async function processNews(options?: RequestOptions): Promise<NewsProcessingResponse> {
-    return http<NewsProcessingResponse>('/api/admin/newsroom/process-news', {
-        method: 'POST',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+export async function processNews(
+  options?: RequestOptions
+): Promise<NewsProcessingResponse> {
+  return http<NewsProcessingResponse>("/api/admin/newsroom/process-news", {
+    method: "POST",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Admin: Test Perplexity API
-export async function testPerplexity(options?: RequestOptions): Promise<{ status: string; message: string; response: string }> {
-    return http<{ status: string; message: string; response: string }>('/api/admin/newsroom/test-perplexity', {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+export async function testPerplexity(
+  options?: RequestOptions
+): Promise<{ status: string; message: string; response: string }> {
+  return http<{ status: string; message: string; response: string }>(
+    "/api/admin/newsroom/test-perplexity",
+    {
+      method: "GET",
+      signal: options?.signal,
+      baseUrl: options?.baseUrl,
+      ...(options?.token ? { token: options.token } : {}),
+    }
+  );
 }
 
 // ==================== Product Management ====================
 
 export interface HtsCodeInfo {
-    id: number;
-    htsCode: string;
-    briefDescription: string;
-    countryCode: string;
+  id: number;
+  htsCode: string;
+  briefDescription: string;
+  countryCode: string;
 }
 
 export interface Product {
-    id: number;
-    name?: string;
-    notes?: string;
-    htsCode: HtsCodeInfo;
-    importCountryIso3?: string;
-    exportCountryIso3?: string;
-    weightKg?: number;
-    volumeCubicMeters?: number;
-    goodsValue?: number;
-    createdAt: string;
-    updatedAt: string;
+  id: number;
+  name?: string;
+  notes?: string;
+  htsCode: HtsCodeInfo;
+  importCountryIso3?: string;
+  exportCountryIso3?: string;
+  weightKg?: number;
+  volumeCubicMeters?: number;
+  goodsValue?: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CreateProductRequest {
-    name?: string;
-    notes?: string;
-    htsCodeId: number;
-    importCountryIso3?: string | null;
-    exportCountryIso3?: string | null;
-    weightKg?: number;
-    volumeCubicMeters?: number;
-    goodsValue?: number;
+  name?: string;
+  notes?: string;
+  htsCodeId: number;
+  importCountryIso3?: string | null;
+  exportCountryIso3?: string | null;
+  weightKg?: number;
+  volumeCubicMeters?: number;
+  goodsValue?: number;
 }
 
 export interface UpdateProductRequest {
-    name?: string;
-    notes?: string;
-    htsCodeId?: number;
-    importCountryIso3?: string | null;
-    exportCountryIso3?: string | null;
-    weightKg?: number;
-    volumeCubicMeters?: number;
-    goodsValue?: number;
+  name?: string;
+  notes?: string;
+  htsCodeId?: number;
+  importCountryIso3?: string | null;
+  exportCountryIso3?: string | null;
+  weightKg?: number;
+  volumeCubicMeters?: number;
+  goodsValue?: number;
 }
 
 export interface DeleteProductResponse {
-    message: string;
-    productId: number;
-    productName?: string;
+  message: string;
+  productId: number;
+  productName?: string;
 }
 
 // Get all products for the current user
 export async function getProducts(
-    options?: RequestOptions
+  options?: RequestOptions
 ): Promise<Product[]> {
-    return http<Product[]>('/api/v1/products', {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product[]>("/api/v1/products", {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Get a specific product by ID
 export async function getProductById(
-    id: number,
-    options?: RequestOptions
+  id: number,
+  options?: RequestOptions
 ): Promise<Product> {
-    return http<Product>(`/api/v1/products/${id}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product>(`/api/v1/products/${id}`, {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Create a new product
 export async function createProduct(
-    data: CreateProductRequest,
-    options?: RequestOptions
+  data: CreateProductRequest,
+  options?: RequestOptions
 ): Promise<Product> {
-    return http<Product>('/api/v1/products', {
-        method: 'POST',
-        body: JSON.stringify(data),
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product>("/api/v1/products", {
+    method: "POST",
+    body: JSON.stringify(data),
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Update an existing product
 export async function updateProduct(
-    id: number,
-    data: UpdateProductRequest,
-    options?: RequestOptions
+  id: number,
+  data: UpdateProductRequest,
+  options?: RequestOptions
 ): Promise<Product> {
-    return http<Product>(`/api/v1/products/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product>(`/api/v1/products/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Delete a product
 export async function deleteProduct(
-    id: number,
-    options?: RequestOptions
+  id: number,
+  options?: RequestOptions
 ): Promise<DeleteProductResponse> {
-    return http<DeleteProductResponse>(`/api/v1/products/${id}`, {
-        method: 'DELETE',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<DeleteProductResponse>(`/api/v1/products/${id}`, {
+    method: "DELETE",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Get product count for the current user
 export async function getProductCount(
-    options?: RequestOptions
+  options?: RequestOptions
 ): Promise<number> {
-    return http<number>('/api/v1/products/count', {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<number>("/api/v1/products/count", {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Get products by HTS code
 export async function getProductsByHtsCode(
-    htsCodeId: number,
-    options?: RequestOptions
+  htsCodeId: number,
+  options?: RequestOptions
 ): Promise<Product[]> {
-    return http<Product[]>(`/api/v1/products/by-hts-code/${htsCodeId}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product[]>(`/api/v1/products/by-hts-code/${htsCodeId}`, {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 export const api = {
-    calculateTariff,
-    suggestHtsCodes,
-    getCountries,
-    getHtsDetails,
-    getShippingInfo,
-    getCustoms,
-    getInsuranceInfo,
-    assessRisk,
-    // Tariff Measure CRUD operations
-    getTariffMeasures,
-    getTariffMeasureById,
-    createTariffMeasure,
-    updateTariffMeasure,
-    deleteTariffMeasure,
-    permanentlyDeleteTariffMeasure,
-    // Agreement operations
-    getAgreementNames,
-    getRateTypeCodes,
-    getAgreementsBetweenCountries,
-    // HTS code operations
-    lookupHtsCode,
-    discoverCheapestRoute,
-    // Newsroom operations
-    getNewsArticles,
-    getNewsArticleById,
-    processNews,
-    testPerplexity,
-    // Product operations
-    getProducts,
-    getProductById,
-    createProduct,
-    updateProduct,
-    deleteProduct,
-    getProductCount,
-    getProductsByHtsCode,
+  calculateTariff,
+  suggestHtsCodes,
+  getCountries,
+  getHtsDetails,
+  getShippingInfo,
+  getCustoms,
+  getInsuranceInfo,
+  assessRisk,
+  // Tariff Measure CRUD operations
+  getTariffMeasures,
+  getTariffMeasureById,
+  createTariffMeasure,
+  updateTariffMeasure,
+  deleteTariffMeasure,
+  permanentlyDeleteTariffMeasure,
+  // Agreement operations
+  getAgreementNames,
+  getRateTypeCodes,
+  getAgreementsBetweenCountries,
+  // HTS code operations
+  lookupHtsCode,
+  searchHtsCodes,
+  discoverCheapestRoute,
+  discoverCheapestRouteStream,
+  // Newsroom operations
+  getNewsArticles,
+  getNewsArticleById,
+  processNews,
+  testPerplexity,
+  // Product operations
+  getProducts,
+  getProductById,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  getProductCount,
+  getProductsByHtsCode,
 };

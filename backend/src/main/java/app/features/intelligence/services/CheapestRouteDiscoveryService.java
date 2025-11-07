@@ -1,9 +1,13 @@
 package app.features.intelligence.services;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,12 +16,22 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import app.features.customs.configs.CustomsConfig;
 import app.features.customs.dto.CustomsCalculationRequest;
@@ -35,6 +49,7 @@ import app.features.intelligence.config.TradeLaneHeuristicsProvider;
 import app.features.intelligence.dto.CheapestRouteDiscoveryRequest;
 import app.features.intelligence.dto.CheapestRouteDiscoveryResponse;
 import app.features.intelligence.dto.CheapestRouteDiscoveryResponse.ScenarioResult;
+import app.features.intelligence.dto.CheapestRouteProgressEvent;
 import app.features.risk.dto.RiskAssessRequest;
 import app.features.risk.dto.RiskAssessResponse;
 import app.features.risk.entities.RiskClass;
@@ -59,6 +74,7 @@ public class CheapestRouteDiscoveryService {
     private static final List<String> DEFAULT_SHIPPING_MODES = List.of("sea", "air", "land");
     private static final BigDecimal BIG_DECIMAL_HUNDRED = BigDecimal.valueOf(100);
     private static final BigDecimal ONE_POINT_ONE = BigDecimal.valueOf(1.10);
+    private static final Duration DEFAULT_CACHE_TTL = Duration.ofMinutes(15);
 
     private final TariffMeasureRepository tariffMeasureRepository;
     private final TariffCalculatorService tariffCalculatorService;
@@ -69,6 +85,11 @@ public class CheapestRouteDiscoveryService {
     private final TradeLaneHeuristicsProvider heuristicsProvider;
     private final CountryRepository countryRepository;
     private final RiskAssessService riskAssessService;
+
+    private final ConcurrentMap<String, CacheEntry<List<TariffMeasure>>> tariffMeasureCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, CacheEntry<List<app.features.tariffs.entities.Country>>> countryCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, CacheEntry<Optional<CoordinateDTO>>> coordinateCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, CacheEntry<List<String>>> preferredExportsCache = new ConcurrentHashMap<>();
 
     public CheapestRouteDiscoveryService(
             TariffMeasureRepository tariffMeasureRepository,
@@ -95,63 +116,184 @@ public class CheapestRouteDiscoveryService {
 
     @Transactional
     public CheapestRouteDiscoveryResponse discover(CheapestRouteDiscoveryRequest request) {
-        // Query tariff measures for this HTS + import country combination
-        // Note: Database only stores non-zero tariffs, so missing = 0% duty (free trade)
-        List<TariffMeasure> measures = tariffMeasureRepository
-                .findByHtsCodeAndImportCountry(request.getHtsCode(), request.getImportIso3());
+        DiscoveryPreparation preparation = prepareDiscovery(request, null);
+        List<ScenarioResult> evaluated = evaluateShortlist(preparation.shortlist(), preparation.context());
+        return buildResponse(
+                request,
+                preparation.context(),
+                evaluated,
+                preparation.shortlist().size(),
+                preparation.totalCombinationCount());
+    }
+
+    @Transactional
+    public void discoverStream(CheapestRouteDiscoveryRequest request, SseEmitter emitter) {
+        StageReporter stageReporter = (step, total, message) -> {
+            try {
+                emitter.send(SseEmitter.event()
+                        .name("stage")
+                        .data(CheapestRouteProgressEvent.stage(message, step, total)));
+            } catch (IOException ioEx) {
+                throw new StreamingAbortedException(ioEx);
+            }
+        };
+
+        DiscoveryPreparation preparation;
+        try {
+            emitter.send(SseEmitter.event()
+                    .name("preparing")
+                    .data(CheapestRouteProgressEvent.preparing(
+                            "Building candidate shortlist...")));
+
+            preparation = prepareDiscovery(request, stageReporter);
+            emitter.send(SseEmitter.event()
+                    .name("started")
+                    .data(CheapestRouteProgressEvent.started(
+                            preparation.shortlist().size(),
+                            preparation.totalCombinationCount(),
+                            request)));
+        } catch (StreamingAbortedException aborted) {
+            LOGGER.debug("Cheapest route discovery streaming aborted during preparation: {}",
+                    aborted.getMessage());
+            emitter.completeWithError(aborted.getCause() != null ? aborted.getCause() : aborted);
+            return;
+        } catch (IOException ioEx) {
+            LOGGER.debug("Client closed discovery stream before start: {}", ioEx.getMessage());
+            emitter.completeWithError(ioEx);
+            return;
+        } catch (Exception ex) {
+            handleStreamingError(emitter, ex);
+            return;
+        }
+
+        List<ScenarioResult> aggregated = Collections.synchronizedList(new ArrayList<>());
+        AtomicInteger completed = new AtomicInteger();
+
+        try {
+            evaluateShortlistDetailed(preparation.shortlist(), preparation.context(), outcome -> {
+                int current = completed.incrementAndGet();
+                try {
+                    if (outcome.isSuccess()) {
+                        aggregated.add(outcome.result());
+                        emitter.send(SseEmitter.event()
+                                .name("scenario")
+                                .data(CheapestRouteProgressEvent.scenarioEvaluated(
+                                        outcome.result(),
+                                        current,
+                                        preparation.shortlist().size())));
+                    } else {
+                        emitter.send(SseEmitter.event()
+                                .name("scenario-error")
+                                .data(CheapestRouteProgressEvent.scenarioFailed(
+                                        outcome.combination().exportIso3(),
+                                        outcome.combination().transportMode(),
+                                        outcome.errorMessage(),
+                                        current,
+                                        preparation.shortlist().size())));
+                    }
+                } catch (IOException ioEx) {
+                    throw new StreamingAbortedException(ioEx);
+                }
+            }, true);
+
+            CheapestRouteDiscoveryResponse finalResponse = buildResponse(
+                    request,
+                    preparation.context(),
+                    aggregated,
+                    preparation.shortlist().size(),
+                    preparation.totalCombinationCount());
+
+            emitter.send(SseEmitter.event()
+                    .name("completed")
+                    .data(CheapestRouteProgressEvent.completed(finalResponse)));
+            emitter.complete();
+        } catch (StreamingAbortedException aborted) {
+            LOGGER.debug("Cheapest route discovery streaming aborted: {}", aborted.getMessage());
+            emitter.completeWithError(aborted.getCause() != null ? aborted.getCause() : aborted);
+        } catch (Exception ex) {
+            handleStreamingError(emitter, ex);
+        }
+    }
+
+    private DiscoveryPreparation prepareDiscovery(CheapestRouteDiscoveryRequest request, StageReporter stageReporter) {
+        final int totalStages = 5;
+        int stageIndex = 0;
+
+        List<TariffMeasure> measures = getCachedTariffMeasures(request.getImportIso3(), request.getHtsCode());
+        reportStage(stageReporter, ++stageIndex, totalStages,
+                "Tariff measures ready (%d entries)".formatted(measures.size()));
 
         DiscoveryContext context = DiscoveryContext.fromRequest(request);
 
-        // Build export candidates from ALL countries, not just those with tariff measures
+        List<app.features.tariffs.entities.Country> allCountries = getCachedCountries();
+        reportStage(stageReporter, ++stageIndex, totalStages,
+                "Loaded country directory (%d countries)".formatted(allCountries.size()));
+
         Map<String, ExportCandidate> exportCandidates = buildExportCandidates(
-                request.getImportIso3(), measures, context);
+                request.getImportIso3(), measures, context, allCountries);
 
         if (exportCandidates.isEmpty()) {
             throw new IllegalStateException("Unable to derive export candidates for HTS " + request.getHtsCode());
         }
 
-        CoordinateDTO importCoordinate = coordinateService.getCoordinateByCountryIso3(request.getImportIso3())
+        CoordinateDTO importCoordinate = getCachedCoordinate(request.getImportIso3())
                 .orElseThrow(() -> new IllegalStateException(
                         "Coordinates not available for import country " + request.getImportIso3()));
 
-        List<String> preferredExports = heuristicsProvider.getPreferredExports(request.getImportIso3());
+        List<String> preferredExports = getCachedPreferredExports(request.getImportIso3());
+        reportStage(stageReporter, ++stageIndex, totalStages,
+                "Loaded trade-lane heuristics (%d preferred partners)".formatted(preferredExports.size()));
         List<String> shippingModes = normaliseShippingModes(request.getShippingModes());
         Set<String> excluded = toUpperCaseSet(request.getExcludedExportCountries());
 
         List<CandidateCombination> combinations = buildCombinations(
                 exportCandidates.values(), shippingModes, importCoordinate, context, preferredExports, excluded);
+        reportStage(stageReporter, ++stageIndex, totalStages,
+                "Generated %d candidate combinations".formatted(combinations.size()));
 
         if (combinations.isEmpty()) {
             throw new IllegalStateException("No viable export & shipping combinations found for discovery request");
         }
 
-        // Shortlist top 50 candidates based on heuristic scores to avoid evaluating 700+ combinations
-        // This balances comprehensiveness (considers all countries) with performance (only evaluates promising ones)
-        int maxToEvaluate = 50; // Evaluate top 50 candidates (down from 700+)
-        List<CandidateCombination> shortlisted = combinations.size() <= maxToEvaluate
-            ? combinations
-            : combinations.subList(0, maxToEvaluate);
+        int maxToEvaluate = Math.min(50, Math.max(1, context.getMaxEvaluations()));
+        List<CandidateCombination> shortlisted;
+        if (combinations.size() <= maxToEvaluate) {
+            shortlisted = new ArrayList<>(combinations);
+        } else {
+            shortlisted = new ArrayList<>(combinations.subList(0, maxToEvaluate));
+        }
+        reportStage(stageReporter, ++stageIndex, totalStages,
+                "Shortlisted top %d candidates (of %d)".formatted(shortlisted.size(), combinations.size()));
 
         LOGGER.info("Evaluating top {} of {} combinations (shortlisted by heuristic scores)",
                     shortlisted.size(), combinations.size());
 
-        List<ScenarioResult> evaluated = evaluateShortlist(shortlisted, context);
-        evaluated.sort(Comparator.comparing(ScenarioResult::getTotalLandedCost));
+        return new DiscoveryPreparation(context, combinations, shortlisted);
+    }
 
-        // Return top 20 results + worst case (for educational/comparison purposes)
+    private CheapestRouteDiscoveryResponse buildResponse(
+            CheapestRouteDiscoveryRequest request,
+            DiscoveryContext context,
+            List<ScenarioResult> evaluated,
+            int shortlistedCount,
+            int totalCombinations) {
+
+        List<ScenarioResult> sorted = new ArrayList<>(evaluated);
+        sorted.sort(Comparator.comparing(ScenarioResult::getTotalLandedCost));
+
         int maxResults = 20;
         List<ScenarioResult> finalResults;
-
-        if (evaluated.size() <= maxResults) {
-            // Return all if 20 or fewer
-            finalResults = new ArrayList<>(evaluated);
+        if (sorted.size() <= maxResults) {
+            finalResults = new ArrayList<>(sorted);
+        } else if (sorted.isEmpty()) {
+            finalResults = new ArrayList<>();
         } else {
-            // Return top 20 + worst case (last in sorted list)
-            finalResults = new ArrayList<>(evaluated.subList(0, maxResults));
-            ScenarioResult worstCase = evaluated.get(evaluated.size() - 1);
-            finalResults.add(worstCase); // Append worst case at the end
+            finalResults = new ArrayList<>(sorted.subList(0, maxResults));
+            ScenarioResult worstCase = sorted.get(sorted.size() - 1);
+            finalResults.add(worstCase);
         }
 
+        finalResults.forEach(result -> result.setBestOption(false));
         if (!finalResults.isEmpty()) {
             finalResults.get(0).setBestOption(true);
         }
@@ -163,19 +305,29 @@ public class CheapestRouteDiscoveryService {
         response.setQuantity(context.getQuantity());
         response.setQuantity2(context.getQuantity2());
         response.setScenarios(finalResults);
-        response.setEvaluatedScenarios(shortlisted.size()); // Total evaluated (before truncating to top 20)
-        response.setTruncated(shortlisted.size() < combinations.size()); // Truncated if shortlisted < total combinations
+        response.setEvaluatedScenarios(shortlistedCount);
+        response.setTruncated(shortlistedCount < totalCombinations);
         return response;
     }
 
+    private void handleStreamingError(SseEmitter emitter, Exception ex) {
+        LOGGER.error("Failed to stream cheapest route discovery", ex);
+        try {
+            emitter.send(SseEmitter.event()
+                    .name("error")
+                    .data(CheapestRouteProgressEvent.error(ex.getMessage())));
+        } catch (IOException ioEx) {
+            LOGGER.debug("Unable to emit discovery error event: {}", ioEx.getMessage());
+        }
+        emitter.completeWithError(ex);
+    }
+
     private Map<String, ExportCandidate> buildExportCandidates(
-            String importIso3, List<TariffMeasure> measures, DiscoveryContext context) {
+            String importIso3,
+            List<TariffMeasure> measures,
+            DiscoveryContext context,
+            List<app.features.tariffs.entities.Country> allCountries) {
 
-        // Get ALL countries from database
-        List<app.features.tariffs.entities.Country> allCountries = countryRepository.findAll();
-
-        // TODO: Fix this to work with new schema - need to join through CountryAgreement table
-        // For now, skip country grouping until proper implementation
         Map<String, List<TariffMeasure>> measuresByCountry = new HashMap<>();
         for (TariffMeasure measure : measures) {
             String exportIso = measure.getAgreement().getExportCountry().getIso3();
@@ -244,49 +396,45 @@ public class CheapestRouteDiscoveryService {
             List<String> preferredExports,
             Set<String> excludedExports) {
 
-        List<CandidateCombination> combinations = new ArrayList<>();
+        List<CandidateCombination> combinations = exportCandidates.parallelStream()
+                .filter(candidate -> !excludedExports.contains(candidate.getExportIso3()))
+                .flatMap(candidate -> {
+                    Optional<CoordinateDTO> exportCoordinateOpt = getCachedCoordinate(candidate.getExportIso3());
+                    if (exportCoordinateOpt.isEmpty()) {
+                        LOGGER.warn("Skipping export {} due to missing coordinates (geocoding failed)",
+                                candidate.getExportIso3());
+                        return Stream.empty();
+                    }
 
-        for (ExportCandidate exportCandidate : exportCandidates) {
-            if (excludedExports.contains(exportCandidate.getExportIso3())) {
-                continue;
-            }
-            // Fetch coordinates from database or geocode via API if missing
-            Optional<CoordinateDTO> exportCoordinateOpt = coordinateService
-                    .getCoordinateByCountryIso3(exportCandidate.getExportIso3());
-            if (exportCoordinateOpt.isEmpty()) {
-                LOGGER.warn("Skipping export {} due to missing coordinates (geocoding failed)", exportCandidate.getExportIso3());
-                continue;
-            }
+                    CoordinateDTO exportCoordinate = exportCoordinateOpt.get();
+                    double distanceKm = DistanceCalculator.calculateDistance(
+                            exportCoordinate.getLatitude(), exportCoordinate.getLongitude(),
+                            importCoordinate.getLatitude(), importCoordinate.getLongitude());
 
-            CoordinateDTO exportCoordinate = exportCoordinateOpt.get();
-            double distanceKm = DistanceCalculator.calculateDistance(
-                    exportCoordinate.getLatitude(), exportCoordinate.getLongitude(),
-                    importCoordinate.getLatitude(), importCoordinate.getLongitude());
+                    return shippingModes.stream().map(mode -> {
+                        BigDecimal freightEstimate = estimateFreightCost(mode, context, distanceKm);
+                        BigDecimal customsEstimate = estimateCustomsFees(mode, context.getCustomsValue());
+                        BigDecimal insuranceEstimate = estimateInsuranceCost(mode, context);
+                        BigDecimal totalEstimate = candidate.getDutyEstimate()
+                                .add(freightEstimate)
+                                .add(customsEstimate)
+                                .add(insuranceEstimate);
 
-            for (String mode : shippingModes) {
-                BigDecimal freightEstimate = estimateFreightCost(mode, context, distanceKm);
-                BigDecimal customsEstimate = estimateCustomsFees(mode, context.getCustomsValue());
-                BigDecimal insuranceEstimate = estimateInsuranceCost(mode, context);
-                BigDecimal totalEstimate = exportCandidate.getDutyEstimate()
-                        .add(freightEstimate)
-                        .add(customsEstimate)
-                        .add(insuranceEstimate);
+                        int preferenceRank = preferenceRank(preferredExports, candidate.getExportIso3());
 
-                int preferenceRank = preferenceRank(preferredExports, exportCandidate.getExportIso3());
-
-                CandidateCombination combination = new CandidateCombination(
-                        exportCandidate.getExportIso3(),
-                        mode,
-                        exportCandidate.getRepresentativeMeasure(),
-                        distanceKm,
-                        freightEstimate,
-                        customsEstimate,
-                        insuranceEstimate,
-                        totalEstimate,
-                        preferenceRank);
-                combinations.add(combination);
-            }
-        }
+                        return new CandidateCombination(
+                                candidate.getExportIso3(),
+                                mode,
+                                candidate.getRepresentativeMeasure(),
+                                distanceKm,
+                                freightEstimate,
+                                customsEstimate,
+                                insuranceEstimate,
+                                totalEstimate,
+                                preferenceRank);
+                    });
+                })
+                .collect(Collectors.toCollection(ArrayList::new));
 
         combinations.sort(Comparator
                 .comparingInt(CandidateCombination::preferenceRank)
@@ -303,7 +451,8 @@ public class CheapestRouteDiscoveryService {
     }
 
     private BigDecimal estimateFreightCost(String transportMode, DiscoveryContext context, double distanceKm) {
-        BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(transportMode, distanceKm, context.getVolumeCubicMeters(), context.getWeightKg());
+        BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(transportMode, distanceKm,
+                context.getVolumeCubicMeters(), context.getWeightKg());
         BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(
                 transportMode,
                 context.getWeightKg(),
@@ -332,11 +481,15 @@ public class CheapestRouteDiscoveryService {
 
     private BigDecimal estimateInsuranceCost(String transportMode, DiscoveryContext context) {
         int riskIndex = riskClassificationService.classifyProductRisk(context.getHtsCode());
-        riskIndex += riskClassificationService.classifyCountryRisk("", context.getImportIso3()); // "" for export country as it's unknown at this stage
+        riskIndex += riskClassificationService.classifyCountryRisk("", context.getImportIso3()); // "" for export
+                                                                                                 // country as it's
+                                                                                                 // unknown at this
+                                                                                                 // stage
         riskIndex /= 2;
         RiskClass riskClass = RiskClass.fromRiskIndex(riskIndex);
 
-        return InsuranceRateCalculator.calculateInsuranceCost(context.getCustomsValue(), transportMode, riskClass.toString());
+        return InsuranceRateCalculator.calculateInsuranceCost(context.getCustomsValue(), transportMode,
+                riskClass.toString());
     }
 
     private List<CandidateCombination> shortlistCandidates(List<CandidateCombination> combinations,
@@ -345,10 +498,14 @@ public class CheapestRouteDiscoveryService {
             return combinations;
         }
 
-        // DON'T re-sort! Combinations are already sorted by (preferenceRank, heuristicScore)
-        // from buildCombinations(). Re-sorting by cost alone discards preference hierarchy,
-        // leading to unrealistic routes (e.g., AFG, BHS) dominating over preferred partners
-        // (e.g., CAN, MEX). Instead, filter while preserving the existing multi-criteria order.
+        // DON'T re-sort! Combinations are already sorted by (preferenceRank,
+        // heuristicScore)
+        // from buildCombinations(). Re-sorting by cost alone discards preference
+        // hierarchy,
+        // leading to unrealistic routes (e.g., AFG, BHS) dominating over preferred
+        // partners
+        // (e.g., CAN, MEX). Instead, filter while preserving the existing
+        // multi-criteria order.
 
         BigDecimal bestScore = combinations.get(0).heuristicScore();
         BigDecimal threshold = bestScore.multiply(ONE_POINT_ONE); // Allow 10% tolerance
@@ -358,7 +515,7 @@ public class CheapestRouteDiscoveryService {
             // Take up to maxEvaluations preferred candidates
             // PLUS any additional candidates within 10% of best cost
             if (shortlisted.size() < maxEvaluations ||
-                combo.heuristicScore().compareTo(threshold) <= 0) {
+                    combo.heuristicScore().compareTo(threshold) <= 0) {
                 shortlisted.add(combo);
             } else {
                 // Once we exceed maxEvaluations AND cost threshold, stop
@@ -370,19 +527,59 @@ public class CheapestRouteDiscoveryService {
 
     private List<ScenarioResult> evaluateShortlist(List<CandidateCombination> shortlist, DiscoveryContext context) {
         List<ScenarioResult> results = new ArrayList<>();
-
-        for (CandidateCombination combination : shortlist) {
-            try {
-                ScenarioResult scenarioResult = evaluateCombination(combination, context);
-                results.add(scenarioResult);
-            } catch (Exception ex) {
-                LOGGER.warn("Failed to evaluate combination {} -> {} ({}): {}",
-                        combination.exportIso3(), context.getImportIso3(), combination.transportMode(),
-                        ex.getMessage());
+        evaluateShortlistDetailed(shortlist, context, outcome -> {
+            if (outcome.isSuccess()) {
+                results.add(outcome.result());
             }
+        }, false);
+        return results;
+    }
+
+    private void evaluateShortlistDetailed(
+            List<CandidateCombination> shortlist,
+            DiscoveryContext context,
+            Consumer<ScenarioEvaluationOutcome> listener,
+            boolean parallel) {
+        if (!parallel || shortlist.size() <= 1) {
+            for (CandidateCombination combination : shortlist) {
+                ScenarioEvaluationOutcome outcome = evaluateCombinationSafely(combination, context);
+                if (listener != null) {
+                    listener.accept(outcome);
+                }
+            }
+            return;
         }
 
-        return results;
+        int poolSize = Math.min(shortlist.size(), Math.max(2, Runtime.getRuntime().availableProcessors()));
+        ExecutorService executor = Executors.newFixedThreadPool(poolSize);
+        try {
+            List<CompletableFuture<Void>> futures = new ArrayList<>(shortlist.size());
+            for (CandidateCombination combination : shortlist) {
+                futures.add(CompletableFuture.runAsync(() -> {
+                    ScenarioEvaluationOutcome outcome = evaluateCombinationSafely(combination, context);
+                    if (listener != null) {
+                        listener.accept(outcome);
+                    }
+                }, executor));
+            }
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+        } finally {
+            executor.shutdown();
+        }
+    }
+
+    private ScenarioEvaluationOutcome evaluateCombinationSafely(
+            CandidateCombination combination,
+            DiscoveryContext context) {
+        try {
+            ScenarioResult scenarioResult = evaluateCombination(combination, context);
+            return ScenarioEvaluationOutcome.success(combination, scenarioResult);
+        } catch (Exception ex) {
+            LOGGER.warn("Failed to evaluate combination {} -> {} ({}): {}",
+                    combination.exportIso3(), context.getImportIso3(), combination.transportMode(),
+                    ex.getMessage());
+            return ScenarioEvaluationOutcome.failure(combination, ex);
+        }
     }
 
     private ScenarioResult evaluateCombination(CandidateCombination combination, DiscoveryContext context) {
@@ -446,7 +643,7 @@ public class CheapestRouteDiscoveryService {
         scenarioResult.setExportIso3(combination.exportIso3());
         scenarioResult.setTransportMode(combination.transportMode());
         scenarioResult.setDistanceKm(freightResponse.getDistanceKm() != null ? freightResponse.getDistanceKm()
-                : combination.distanceKm());        
+                : combination.distanceKm());
 
         BigDecimal goodsValue = context.getCustomsValue().setScale(2, RoundingMode.HALF_UP);
         BigDecimal duty = safe(tariffResponse.getTotalDuty());
@@ -471,6 +668,44 @@ public class CheapestRouteDiscoveryService {
         scenarioResult.setRiskAssessment(riskResponse);
 
         return scenarioResult;
+    }
+
+    private List<TariffMeasure> getCachedTariffMeasures(String importIso3, String htsCode) {
+        String key = importIso3.toUpperCase() + "|" + htsCode.toUpperCase();
+        return getCachedValue(key, tariffMeasureCache,
+                () -> List.copyOf(tariffMeasureRepository.findByHtsCodeAndImportCountry(htsCode, importIso3)),
+                DEFAULT_CACHE_TTL);
+    }
+
+    private List<app.features.tariffs.entities.Country> getCachedCountries() {
+        return getCachedValue("ALL", countryCache,
+                () -> List.copyOf(countryRepository.findAll()),
+                DEFAULT_CACHE_TTL);
+    }
+
+    private Optional<CoordinateDTO> getCachedCoordinate(String iso3) {
+        String key = iso3.toUpperCase();
+        return getCachedValue(key, coordinateCache,
+                () -> coordinateService.getCoordinateByCountryIso3(iso3),
+                DEFAULT_CACHE_TTL);
+    }
+
+    private List<String> getCachedPreferredExports(String importIso3) {
+        String key = importIso3.toUpperCase();
+        return getCachedValue(key, preferredExportsCache,
+                () -> List.copyOf(heuristicsProvider.getPreferredExports(importIso3)),
+                DEFAULT_CACHE_TTL);
+    }
+
+    private <T> T getCachedValue(String key, ConcurrentMap<String, CacheEntry<T>> cache,
+            Supplier<T> loader, Duration ttl) {
+        CacheEntry<T> existing = cache.get(key);
+        if (existing != null && !existing.isExpired()) {
+            return existing.value();
+        }
+        T value = loader.get();
+        cache.put(key, new CacheEntry<>(value, ttl));
+        return value;
     }
 
     private BigDecimal safe(BigDecimal value) {
@@ -573,6 +808,24 @@ public class CheapestRouteDiscoveryService {
         }
     }
 
+    private static final class CacheEntry<T> {
+        private final T value;
+        private final Instant expiresAt;
+
+        CacheEntry(T value, Duration ttl) {
+            this.value = value;
+            this.expiresAt = Instant.now().plus(ttl);
+        }
+
+        boolean isExpired() {
+            return Instant.now().isAfter(expiresAt);
+        }
+
+        T value() {
+            return value;
+        }
+    }
+
     private record CandidateCombination(
             String exportIso3,
             String transportMode,
@@ -583,6 +836,92 @@ public class CheapestRouteDiscoveryService {
             BigDecimal insuranceEstimate,
             BigDecimal heuristicScore,
             int preferenceRank) {
+    }
+
+    @FunctionalInterface
+    private interface StageReporter {
+        void report(int step, int total, String message);
+    }
+
+    private void reportStage(StageReporter reporter, int step, int total, String message) {
+        if (reporter != null) {
+            reporter.report(step, total, message);
+        }
+    }
+
+    private static class ScenarioEvaluationOutcome {
+        private final CandidateCombination combination;
+        private final ScenarioResult result;
+        private final String errorMessage;
+
+        private ScenarioEvaluationOutcome(
+                CandidateCombination combination,
+                ScenarioResult result,
+                String errorMessage) {
+            this.combination = combination;
+            this.result = result;
+            this.errorMessage = errorMessage;
+        }
+
+        static ScenarioEvaluationOutcome success(CandidateCombination combination, ScenarioResult result) {
+            return new ScenarioEvaluationOutcome(combination, result, null);
+        }
+
+        static ScenarioEvaluationOutcome failure(CandidateCombination combination, Exception ex) {
+            String message = ex != null && ex.getMessage() != null
+                    ? ex.getMessage()
+                    : "Unknown error during scenario evaluation";
+            return new ScenarioEvaluationOutcome(combination, null, message);
+        }
+
+        boolean isSuccess() {
+            return result != null;
+        }
+
+        CandidateCombination combination() {
+            return combination;
+        }
+
+        ScenarioResult result() {
+            return result;
+        }
+
+        String errorMessage() {
+            return errorMessage;
+        }
+    }
+
+    private static class DiscoveryPreparation {
+        private final DiscoveryContext context;
+        private final List<CandidateCombination> combinations;
+        private final List<CandidateCombination> shortlist;
+
+        DiscoveryPreparation(
+                DiscoveryContext context,
+                List<CandidateCombination> combinations,
+                List<CandidateCombination> shortlist) {
+            this.context = context;
+            this.combinations = List.copyOf(combinations);
+            this.shortlist = List.copyOf(shortlist);
+        }
+
+        DiscoveryContext context() {
+            return context;
+        }
+
+        List<CandidateCombination> shortlist() {
+            return shortlist;
+        }
+
+        int totalCombinationCount() {
+            return combinations.size();
+        }
+    }
+
+    private static class StreamingAbortedException extends RuntimeException {
+        StreamingAbortedException(Throwable cause) {
+            super(cause != null ? cause.getMessage() : "Streaming aborted", cause);
+        }
     }
 
     private static class DiscoveryContext {

@@ -61,7 +61,7 @@ export default function NewsArticleDetailPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-900">
+        <div className="min-h-screen bg-white dark:bg-gray-900">
             <div className="container mx-auto py-8 max-w-4xl space-y-6">
                 {/* Back Button */}
                 <Link href="/newsroom">
@@ -71,7 +71,7 @@ export default function NewsArticleDetailPage() {
                 </Link>
 
                 {/* Article Header */}
-                <Card className="bg-gray-800 border-gray-600">
+                <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600">
                     <CardHeader>
                         <div className="flex flex-wrap items-center gap-2 mb-4">
                             <Badge
@@ -81,7 +81,7 @@ export default function NewsArticleDetailPage() {
                                 {article.urgencyLevel?.toUpperCase()}
                             </Badge>
                             {article.affectedDirection && (
-                                <Badge variant="outline" className="flex items-center gap-1 border-gray-600">
+                                <Badge variant="outline" className="flex items-center gap-1 border-gray-300 dark:border-gray-600">
                                     {article.affectedDirection === 'POSITIVE' ? (
                                         <>
                                             <TrendingUp className="h-3 w-3" />
@@ -96,17 +96,17 @@ export default function NewsArticleDetailPage() {
                                     {article.affectedPercentage && ` ${article.affectedPercentage}%`}
                                 </Badge>
                             )}
-                            <Badge variant="secondary" className="flex items-center gap-1 bg-gray-700 text-gray-300 border-gray-600">
+                            <Badge variant="secondary" className="flex items-center gap-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600">
                                 <Eye className="h-3 w-3" />
                                 {article.viewCount} views
                             </Badge>
                         </div>
 
-                        <CardTitle className="text-3xl font-bold leading-tight text-white">
+                        <CardTitle className="text-3xl font-bold leading-tight text-gray-900 dark:text-white">
                             {article.headline}
                         </CardTitle>
 
-                        <div className="flex flex-wrap items-center gap-4 text-sm text-gray-400 mt-4">
+                        <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mt-4">
                             <span className="flex items-center gap-1">
                                 <Calendar className="h-4 w-4" />
                                 {format(new Date(article.createdAt), 'MMMM d, yyyy • h:mm a')}
@@ -129,22 +129,22 @@ export default function NewsArticleDetailPage() {
                     <CardContent className="space-y-6">
                         {/* Summary */}
                         <div>
-                            <h3 className="text-lg font-semibold mb-2 text-white">Summary</h3>
-                            <p className="text-gray-400 leading-relaxed whitespace-pre-line">
+                            <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Summary</h3>
+                            <p className="text-gray-600 dark:text-gray-400 leading-relaxed whitespace-pre-line">
                                 {article.summary}
                             </p>
                         </div>
 
-                        <Separator className="bg-gray-600" />
+                        <Separator className="bg-gray-200 dark:bg-gray-600" />
 
                         {/* Admin Impact */}
                         {article.adminImpact && (
-                            <div className="bg-blue-500/10 dark:bg-blue-500/10 p-4 rounded-lg border border-blue-500/20">
-                                <h3 className="text-lg font-semibold mb-2 flex items-center gap-2 text-white">
+                            <div className="bg-blue-500/10 p-4 rounded-lg border border-blue-500/20">
+                                <h3 className="text-lg font-semibold mb-2 flex items-center gap-2 text-gray-900 dark:text-white">
                                     <span className="text-blue-600 dark:text-blue-400">👔</span>
                                     Impact for Administrators
                                 </h3>
-                                <p className="text-sm leading-relaxed whitespace-pre-line text-gray-400">
+                                <p className="text-sm leading-relaxed whitespace-pre-line text-gray-600 dark:text-gray-400">
                                     {article.adminImpact}
                                 </p>
                             </div>
@@ -152,26 +152,26 @@ export default function NewsArticleDetailPage() {
 
                         {/* User Impact */}
                         {article.userImpact && (
-                            <div className="bg-green-500/10 dark:bg-green-500/10 p-4 rounded-lg border border-green-500/20">
-                                <h3 className="text-lg font-semibold mb-2 flex items-center gap-2 text-white">
+                            <div className="bg-green-500/10 p-4 rounded-lg border border-green-500/20">
+                                <h3 className="text-lg font-semibold mb-2 flex items-center gap-2 text-gray-900 dark:text-white">
                                     <span className="text-green-600 dark:text-green-400">👤</span>
                                     Impact for Importers/Exporters
                                 </h3>
-                                <p className="text-sm leading-relaxed whitespace-pre-line text-gray-400">
+                                <p className="text-sm leading-relaxed whitespace-pre-line text-gray-600 dark:text-gray-400">
                                     {article.userImpact}
                                 </p>
                             </div>
                         )}
 
-                        <Separator className="bg-gray-600" />
+                        <Separator className="bg-gray-200 dark:bg-gray-600" />
 
                         {/* HTS Codes */}
                         {parsedHtsCodes.length > 0 && (
                             <div>
-                                <h3 className="text-lg font-semibold mb-3 text-white">Affected HTS Codes</h3>
+                                <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-white">Affected HTS Codes</h3>
                                 <div className="flex flex-wrap gap-2">
                                     {parsedHtsCodes.map((code: string, i: number) => (
-                                        <Badge key={i} variant="outline" className="font-mono border-gray-600 text-gray-300">
+                                        <Badge key={i} variant="outline" className="font-mono border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300">
                                             {code}
                                         </Badge>
                                     ))}
@@ -182,10 +182,10 @@ export default function NewsArticleDetailPage() {
                         {/* Tags */}
                         {parsedTags.length > 0 && (
                             <div>
-                                <h3 className="text-lg font-semibold mb-3 text-white">Tags</h3>
+                                <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-white">Tags</h3>
                                 <div className="flex flex-wrap gap-2">
                                     {parsedTags.map((tag: string, i: number) => (
-                                        <Badge key={i} variant="secondary" className="bg-gray-700 text-gray-300 border-gray-600">
+                                        <Badge key={i} variant="secondary" className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600">
                                             {tag}
                                         </Badge>
                                     ))}
@@ -193,12 +193,12 @@ export default function NewsArticleDetailPage() {
                             </div>
                         )}
 
-                        <Separator className="bg-gray-600" />
+                        <Separator className="bg-gray-200 dark:bg-gray-600" />
 
                         {/* Citations */}
                         {parsedCitations.length > 0 && (
                             <div>
-                                <h3 className="text-lg font-semibold mb-3 text-white">Sources & Citations</h3>
+                                <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-white">Sources & Citations</h3>
                                 <ul className="space-y-2">
                                     {parsedCitations.map((citation: string, i: number) => (
                                         <li key={i}>
@@ -225,7 +225,7 @@ export default function NewsArticleDetailPage() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
-                                    <Button variant="outline" className="w-full bg-gray-700 border-gray-600 text-white hover:bg-gray-600 hover:text-cyan-500">
+                                    <Button variant="outline" className="w-full bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-600 hover:text-cyan-500">
                                         <ExternalLink className="h-4 w-4 mr-2" />
                                         Read Full Article
                                     </Button>

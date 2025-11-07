@@ -17,6 +17,11 @@ export const productInfoSchema = z.object({
     .min(1, 'HTS code is required')
     .regex(/^\d{6,10}$/,
       'HTS code must be 6-10 digits'),
+  tariffYear: z.string()
+    .optional()
+    .refine((value) => !value || /^\d{4}$/.test(value), {
+      message: 'Select a valid year',
+    }),
   value: z.string()
     .min(1, 'Product value is required')
     .regex(/^\s*-?(\d{1,3}(,\d{3})*|\d+)(\.\d+)?\s*$/,
