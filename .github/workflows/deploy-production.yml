@@ -119,6 +119,14 @@ jobs:
           tags: ${{ env.ECR_REGISTRY }}/cs203/frontend:latest
           cache-from: type=registry,ref=${{ env.ECR_REGISTRY }}/cs203/frontend:buildcache
           cache-to: type=registry,ref=${{ env.ECR_REGISTRY }}/cs203/frontend:buildcache,mode=max
+          build-args: |
+            NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_ZmxleGlibGUtcGlnbGV0LTM4LmNsZXJrLmFjY291bnRzLmRldiQ
+            NEXT_PUBLIC_CLERK_SIGN_IN_URL=https://tariffease.org/sign-in
+            NEXT_PUBLIC_CLERK_SIGN_UP_URL=https://tariffease.org/sign-up
+            NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=https://tariffease.org/dashboard
+            NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=https://tariffease.org/dashboard
+            NEXT_PUBLIC_APP_URL=https://tariffease.org
+            NEXT_PUBLIC_BASE_URL=https://tariffease.org
 
       - name: Deploy Frontend to ECS
         run: |
