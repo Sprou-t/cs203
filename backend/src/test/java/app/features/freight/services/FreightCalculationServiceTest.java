@@ -111,9 +111,9 @@ public class FreightCalculationServiceTest {
         assertNotNull(response.getWeightSurcharge());
         assertNotNull(response.getSpecialHandlingSurcharge());
         assertNotNull(response.getFuelSurcharge());
-        
-        // Weight surcharge is now always zero (weight is included in base rate)
-        assertEquals(BigDecimal.ZERO, response.getWeightSurcharge());
+
+        // Weight surcharge should be shown separately (not zero)
+        assertThat(response.getWeightSurcharge()).isGreaterThan(BigDecimal.ZERO);
 
         // Total should be sum of components
         BigDecimal expectedTotal = response.getBaseRate()
@@ -252,13 +252,13 @@ public class FreightCalculationServiceTest {
         heavyRequest.setWeightKg(new BigDecimal("2000"));
         FreightCalculationResponse heavyResponse = service.calculateFreight(heavyRequest);
 
-        // Weight is now included in base rate, so weightSurcharge is always zero
-        assertEquals(BigDecimal.ZERO, heavyResponse.getWeightSurcharge());
-        assertEquals(BigDecimal.ZERO, lightResponse.getWeightSurcharge());
-        
-        // But heavier cargo should still increase total freight cost via base rate
+        // Weight surcharge should be shown separately
+        assertThat(heavyResponse.getWeightSurcharge()).isGreaterThan(BigDecimal.ZERO);
+        assertThat(lightResponse.getWeightSurcharge()).isGreaterThan(BigDecimal.ZERO);
+
+        // Heavier cargo should have higher weight surcharge
+        assertThat(heavyResponse.getWeightSurcharge()).isGreaterThan(lightResponse.getWeightSurcharge());
         assertThat(heavyResponse.getFreightCost()).isGreaterThan(lightResponse.getFreightCost());
-        assertThat(heavyResponse.getBaseRate()).isGreaterThan(lightResponse.getBaseRate());
     }
 
     @Test
@@ -272,12 +272,12 @@ public class FreightCalculationServiceTest {
         largeRequest.setVolumeCubicMeters(new BigDecimal("5"));
         FreightCalculationResponse largeResponse = service.calculateFreight(largeRequest);
 
-        // Weight surcharge is now always zero (weight is in base rate)
-        assertEquals(BigDecimal.ZERO, largeResponse.getWeightSurcharge());
-        assertEquals(BigDecimal.ZERO, smallResponse.getWeightSurcharge());
-        
-        // But larger volume should increase total cost via base rate (both volume component and dimensional weight)
-        assertThat(largeResponse.getBaseRate()).isGreaterThan(smallResponse.getBaseRate());
+        // Weight surcharge should be shown separately
+        assertThat(largeResponse.getWeightSurcharge()).isGreaterThan(BigDecimal.ZERO);
+        assertThat(smallResponse.getWeightSurcharge()).isGreaterThan(BigDecimal.ZERO);
+
+        // Larger volume should increase weight surcharge due to dimensional weight
+        assertThat(largeResponse.getWeightSurcharge()).isGreaterThanOrEqualTo(smallResponse.getWeightSurcharge());
         assertThat(largeResponse.getFreightCost()).isGreaterThan(smallResponse.getFreightCost());
     }
 

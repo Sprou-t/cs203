@@ -9,11 +9,11 @@ public class FreightConstants {
 
     // ==================== DISTANCE COMPONENT ====================
     // Fixed rate per kilometer (base transportation cost)
-    // Distance should be a major cost driver for freight
-    public static final double SEA_RATE_PER_KM = 0.20; // $0.20 per km (reduced from $0.30)
-    public static final double AIR_RATE_PER_KM = 0.70; // $0.70 per km (reduced from $1.00)
-    public static final double LAND_RATE_PER_KM = 0.80; // $0.80 per km (reduced from $1.20)
-    public static final double RAIL_RATE_PER_KM = 0.15; // $0.15 per km (reduced from $0.25)
+    // Reduced significantly to prevent distance from dominating costs
+    public static final double SEA_RATE_PER_KM = 0.05; // $0.05 per km (reduced from $0.20)
+    public static final double AIR_RATE_PER_KM = 0.15; // $0.15 per km (reduced from $0.70)
+    public static final double LAND_RATE_PER_KM = 0.20; // $0.20 per km (reduced from $0.80)
+    public static final double RAIL_RATE_PER_KM = 0.04; // $0.08 per km (reduced from $0.15)
 
     // ==================== VOLUME COMPONENT ====================
     // Rate per cubic meter (space utilization cost)
