@@ -41,6 +41,20 @@ interface ScenarioComparisonPanelProps {
     discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
     stageSteps?: Array<{ step: number; total: number; message: string }>;
     importIso3?: string;
+    isDark: boolean;
+    presentations: ScenarioPresentation[];
+    sharedShippingData?: SharedShippingData | null;
+    expandedMap: Record<string, string[]>;
+    onExpandedChange: (scenarioId: string, ids: string[]) => void;
+    onRestart: () => void;
+    onSave: () => void;
+    isSaved: boolean;
+    saveMessage: string;
+    bestScenarioId: string | null;
+    discovering: boolean;
+    discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
+    stageSteps?: Array<{ step: number; total: number; message: string }>;
+    importIso3?: string;
 }
 
 const methodIcons: Record<
