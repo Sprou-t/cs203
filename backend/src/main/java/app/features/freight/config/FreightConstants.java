@@ -6,11 +6,11 @@ package app.features.freight.config;
  */
 public class FreightConstants {
 
-    // Default transport rates per kilometer (in USD)
-    public static final double SEA_TRANSPORT_RATE_PER_KM = 0.20;
-    public static final double AIR_TRANSPORT_RATE_PER_KM = 1.50;
-    public static final double LAND_TRANSPORT_RATE_PER_KM = 0.50;
-    public static final double RAIL_TRANSPORT_RATE_PER_KM = 0.35;
+    // Default transport rates per kilometer per cubic meter (in USD)
+    public static final double SEA_TRANSPORT_RATE_PER_KM_PER_M3_PER_KG = 0.057; // Average value within $0.036 – $0.078 $/km/m3/kg
+    public static final double AIR_TRANSPORT_RATE_PER_KM_PER_M3_PER_KG = 0.217; // Average value within ~$0.162 – $0.272 $/km/m3/kg
+    public static final double LAND_TRANSPORT_RATE_PER_KM_PER_M3_PER_KG = 0.11; // Typical value (range: ~$0.11 $/km/m3/kg)
+    public static final double RAIL_TRANSPORT_RATE_PER_KM_PER_M3_PER_KG = 0.0083; // Typical value (range: ~$0.0083 $/km/m3/kg)
 
     // Default transport speeds (km per day)
     public static final double SEA_TRANSPORT_SPEED = 800.0; // ~33 km/h
@@ -45,6 +45,12 @@ public class FreightConstants {
     public static final int AIR_ADDITIONAL_DAYS = 1;
     public static final int LAND_ADDITIONAL_DAYS = 1;
     public static final int RAIL_ADDITIONAL_DAYS = 1;
+
+    // weight surcharge
+    public static final double SEA_WEIGHT_SURCHARGE_RATE = 0.01; // $0.10 per kg for sea
+    public static final double AIR_WEIGHT_SURCHARGE_RATE = 0.1; // $1.00 per kg for air
+    public static final double LAND_WEIGHT_SURCHARGE_RATE = 0.02; // $0.20 per kg for land
+    public static final double RAIL_WEIGHT_SURCHARGE_RATE = 0.015; // $0.15 per kg
 
     private FreightConstants() {
         // Prevent instantiation of this utility class

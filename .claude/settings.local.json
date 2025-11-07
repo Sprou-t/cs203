@@ -27,7 +27,8 @@
       "Bash(mvnw.cmd spring-boot:*)",
       "Bash(./gradlew test:*)",
       "Bash(.mvnw.cmd test:*)",
-      "Bash(java:*)"
+      "Bash(java:*)",
+      "mcp__serena__find_symbol"
     ],
     "deny": [],
     "ask": []

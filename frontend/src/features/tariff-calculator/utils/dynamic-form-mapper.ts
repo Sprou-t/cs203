@@ -3,9 +3,9 @@ import { ProductInfoForm, ShippingInfoForm } from '@/features/tariff-calculator/
 
 export interface DynamicTariffForm {
     importCountry: string
-    exportCountry: string
+    exportCountry?: string
     htsCode: string
-    customsValue: string
+    customsValue?: string  // Optional initially, but validated conditionally before submission
     quantity?: string
     quantity2?: string
     productName?: string
@@ -27,24 +27,28 @@ export function mapDynamicFormToSchemas(data: DynamicTariffForm): {
     shippingInfo: ShippingInfoForm
 } {
     // Map to ProductInfoForm
+    // Extract Q1 and Q2 separately - don't fall back from Q1 to Q2
     const primaryQuantity = data.quantity && data.quantity.trim() !== ''
         ? data.quantity
-        : '0';
+        : '1'; // Default to 1 if not provided (API requires at least Q1)
     const secondaryQuantity = data.quantity2 && data.quantity2.trim() !== ''
         ? data.quantity2
-        : '0';
-    const resolvedQuantity = primaryQuantity !== '0' ? primaryQuantity : secondaryQuantity;
+        : undefined; // Q2 is truly optional
+
     const productInfo: ProductInfoForm = {
         productName: data.productName || '',
         productDescription: data.productDescription || '',
         htsCode: data.htsCode,
-        value: data.customsValue,
+        value: data.customsValue || '0', // Default to '0' if not provided (will be validated later)
         currency: 'USD', // Default currency
         weight: data.weight ? data.weight.toString() : primaryQuantity,
         weightUnit: 'kg', // This would come from HTS metadata in real implementation
-        quantity: resolvedQuantity,
+        quantity: primaryQuantity,
+        quantity2: secondaryQuantity, // Preserve Q2 separately
         quantityUnit: 'pieces', // This would come from HTS metadata
-        originCountry: data.exportCountry,
+        originCountry: data.exportCountry && data.exportCountry.trim().length > 0
+            ? data.exportCountry
+            : data.importCountry,
         destinationCountry: data.importCountry
     }
 

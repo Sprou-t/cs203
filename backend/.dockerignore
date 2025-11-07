@@ -1,12 +1,45 @@
-# frontend
-/frontend/node_modules/
-.env
+# Build artifacts (keep final JAR)
+target/
+!target/*.jar
 
-# backend
-/backend/target/*
-
-# wb's todo file
-TODO
-
-# IDE settings
+# IDE files
 .idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Environment files (security)
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+README.md
+docs/
+*.md
+
+# Logs
+*.log
+logs/
+
+# Test files
+src/test/
+**/test-results/
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+
+# TODO and notes
+TODO
+notes.txt

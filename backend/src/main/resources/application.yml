@@ -8,7 +8,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
@@ -65,8 +65,26 @@ google:
     api:
       key: ${GOOGLE_MAPS_API_KEY}
 
+perplexity:
+  api:
+    key: ${PERPLEXITY_API_KEY}
+    url: ${PERPLEXITY_API_URL:https://api.perplexity.ai/chat/completions}
+    model: ${PERPLEXITY_MODEL:sonar}
+
 seed:
   tariffs:
     enabled: false
   coordinates:
     enabled: false
+
+# AWS Bedrock Configuration
+aws:
+  region: ${AWS_REGION:us-east-1}
+  # AWS credentials will be auto-discovered from:
+  # 1. Environment variables (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)
+  # 2. AWS credentials file (~/.aws/credentials)
+  # 3. EC2 instance profile (if running on AWS)
+
+# Embedding Generation (one-time setup)
+embeddings:
+  generate: ${GENERATE_EMBEDDINGS:false} # Set to true to generate embeddings on startup

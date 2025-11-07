@@ -4,45 +4,38 @@ import { ThemeAwareAuth } from '@/components/custom/theme-aware-clerk'
 import { useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 export default function SignUpPage() {
-  const { isSignedIn, isLoaded } = useUser()
-  const router = useRouter()
-  const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
+    const { isSignedIn, isLoaded } = useUser()
+    const router = useRouter()
+    const { resolvedTheme } = useTheme()
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+    useEffect(() => {
+        if (isLoaded && isSignedIn) {
+            router.push('/dashboard')
+        }
+    }, [isLoaded, isSignedIn, router])
 
-  useEffect(() => {
+    const isDark = resolvedTheme === 'dark'
+
     if (isLoaded && isSignedIn) {
-      router.push('/dashboard')
+        return (
+            <div
+                className={`min-h-screen flex items-center justify-center p-8 transition-all duration-300 ${isDark ? 'bg-gray-900' : 'bg-white'
+                    }`}
+            >
+                <div className={isDark ? 'text-white' : 'text-gray-900'}>Redirecting to dashboard...</div>
+            </div>
+        )
     }
-  }, [isLoaded, isSignedIn, router])
 
-  const isDark = mounted ? resolvedTheme === 'dark' : true
-
-  if (isLoaded && isSignedIn) {
     return (
-      <div
-        className={`min-h-screen flex items-center justify-center p-8 transition-all duration-300 ${
-          isDark ? 'bg-gray-900' : 'bg-white'
-        }`}
-      >
-        <div className={isDark ? 'text-white' : 'text-gray-900'}>Redirecting to dashboard...</div>
-      </div>
+        <div
+            className={`min-h-screen flex items-center justify-center p-8 transition-all duration-300 ${isDark ? 'bg-gray-900' : 'bg-white'
+                }`}
+        >
+            <ThemeAwareAuth type="signup" />
+        </div>
     )
-  }
-
-  return (
-    <div
-      className={`min-h-screen flex items-center justify-center p-8 transition-all duration-300 ${
-        isDark ? 'bg-gray-900' : 'bg-white'
-      }`}
-    >
-      <ThemeAwareAuth type="signup" />
-    </div>
-  )
 }

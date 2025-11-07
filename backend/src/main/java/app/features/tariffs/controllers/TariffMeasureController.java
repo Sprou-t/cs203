@@ -63,29 +63,23 @@ public class TariffMeasureController {
 
     @GetMapping("/current")
     @Operation(summary = "Get current active tariff measures")
-    public ResponseEntity<List<TariffMeasure>> getCurrentActiveMeasures(@RequestParam String htsCode,
-                                                                       @RequestParam String importIso3,
-                                                                       @RequestParam String exportIso3) {
-        List<TariffMeasure> measures = tariffMeasureService.findCurrentActiveMeasures(htsCode, importIso3, exportIso3);
+    public ResponseEntity<List<TariffMeasure>> getCurrentActiveMeasures(@RequestParam String htsCode) {
+        List<TariffMeasure> measures = tariffMeasureService.findCurrentActiveMeasures(htsCode);
         return ResponseEntity.ok(measures);
     }
 
     @GetMapping("/at-date")
     @Operation(summary = "Get tariff measures valid at specific date")
     public ResponseEntity<List<TariffMeasure>> getMeasuresAtDate(@RequestParam String htsCode,
-                                                               @RequestParam String importIso3,
-                                                               @RequestParam String exportIso3,
                                                                @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime date) {
-        List<TariffMeasure> measures = tariffMeasureService.findMeasuresValidAtDate(htsCode, importIso3, exportIso3, date);
+        List<TariffMeasure> measures = tariffMeasureService.findMeasuresValidAtDate(htsCode, date);
         return ResponseEntity.ok(measures);
     }
 
     @GetMapping("/by-hts-code-id")
     @Operation(summary = "Get current active measures by HTS code ID")
-    public ResponseEntity<List<TariffMeasure>> getMeasuresByHtsCodeId(@RequestParam Long htsCodeId,
-                                                                    @RequestParam String importIso3,
-                                                                    @RequestParam String exportIso3) {
-        List<TariffMeasure> measures = tariffMeasureService.findCurrentActiveMeasuresByHtsCodeId(htsCodeId, importIso3, exportIso3);
+    public ResponseEntity<List<TariffMeasure>> getMeasuresByHtsCodeId(@RequestParam Long htsCodeId) {
+        List<TariffMeasure> measures = tariffMeasureService.findCurrentActiveMeasuresByHtsCodeId(htsCodeId);
         return ResponseEntity.ok(measures);
     }
 

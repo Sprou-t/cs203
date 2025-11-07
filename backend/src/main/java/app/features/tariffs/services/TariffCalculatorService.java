@@ -42,41 +42,58 @@ public class TariffCalculatorService {
                 .orElseGet(() -> htsCodeRepository.findByHtsCode(req.getHtsCode()).stream().findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("HTS not found for " + req.getHtsCode()
                                 + " in import country " + importCountry.getIso3())));
-
-        Agreement agreement = null;
-        if (req.getAgreementName() != null && !req.getAgreementName().isBlank()) {
-            agreement = agreementRepository
-                    .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(req.getAgreementName(),
-                            importCountry.getIso3(), exportCountry.getIso3())
-                    .orElse(null);
-        }
-        if (agreement == null) {
-            var candidates = agreementRepository
-                    .findByImportCountry_Iso3AndExportCountry_Iso3(importCountry.getIso3(), exportCountry.getIso3());
-            if (candidates.isEmpty()) {
-                throw new IllegalArgumentException("No agreement found between " + req.getExportIso3() + " and "
-                        + req.getImportIso3());
-            }
-            agreement = candidates.getFirst();
+        String requestedImportIso = importCountry.getIso3();
+        String effectiveImportIso = hts.getCountryCode();
+        boolean usedFallback = !requestedImportIso.equalsIgnoreCase(effectiveImportIso);
+        if (!usedFallback && requestedImportIso.equalsIgnoreCase(exportCountry.getIso3())) {
+            throw new IllegalArgumentException("Import and export country cannot be the same");
         }
 
-        var measures = tariffMeasureRepository
-                .findByHtsCode_HtsCodeAndAgreement_ImportCountry_Iso3AndAgreement_ExportCountry_Iso3(
-                        req.getHtsCode(), importCountry.getIso3(), exportCountry.getIso3());
+        // TODO: Update queries to work with new schema - for now use simplified approach
+        var measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode()).stream()
+                .filter(m -> m.getAgreement() != null
+                        && m.getAgreement().getImportCountry() != null
+                        && effectiveImportIso.equalsIgnoreCase(m.getAgreement().getImportCountry().getIso3()))
+                .filter(m -> req.getAgreementName() == null || req.getAgreementName().isBlank()
+                        || req.getAgreementName().trim().equalsIgnoreCase(m.getAgreement().getAgreement()))
+                .toList();
         if (measures.isEmpty()) {
-            // fallback: any measure by code
+            // Try fallback: any measure with this HTS code
             measures = tariffMeasureRepository.findByHtsCode_HtsCode(req.getHtsCode());
-        }
-
-        if (measures.isEmpty()) {
-            throw new IllegalArgumentException("No tariff measure found for HTS=" + req.getHtsCode()
-                    + " between " + req.getExportIso3() + " -> " + req.getImportIso3());
+            
+            if (measures.isEmpty()) {
+                return new CalculateTariffResponse(
+                        hts.getHtsCode(),
+                        "No applicable tariff",
+                        null,
+                        req.getCustomsValue(),
+                        req.getQuantity(),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            }
         }
 
         TariffMeasure measure = measures.stream()
                 .filter(m -> req.getRateTypeCode() == null || req.getRateTypeCode().equals(m.getRateTypeCode()))
                 .findFirst()
-                .orElse(measures.getFirst());
+                .orElse(measures.get(0));
+
+        Agreement agreement = measure.getAgreement();
+
+        double multiplier = 1.0;
+        if (DeterministicRateAdjuster.shouldAdjust(requestedImportIso, usedFallback)) {
+            multiplier = DeterministicRateAdjuster.computeMultiplier(
+                    requestedImportIso,
+                    exportCountry.getIso3(),
+                    req.getHtsCode(),
+                    measure.getRateTypeCode());
+        }
+
+        BigDecimal adValRate = DeterministicRateAdjuster.apply(measure.getAdValRate(), multiplier);
+        BigDecimal specificRate = DeterministicRateAdjuster.apply(measure.getSpecificRate(), multiplier);
+        BigDecimal otherRate = DeterministicRateAdjuster.apply(measure.getOtherRate(), multiplier);
 
         BigDecimal adValPortion = BigDecimal.ZERO.setScale(2);
         BigDecimal specificPortion = BigDecimal.ZERO.setScale(2);
@@ -94,48 +111,50 @@ public class TariffCalculatorService {
                 break;
             case "1":
                 // Specific * Q1
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
+                specificPortion = multiplyDefaultZero(specificRate, q1);
                 break;
             case "2":
                 // Specific * Q2
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q2);
+                specificPortion = multiplyDefaultZero(specificRate, q2);
                 break;
             case "3":
                 // (Specific * Q1) + (Other * Q2)
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
-                otherPortion = multiplyDefaultZero(measure.getOtherRate(), q2);
+                specificPortion = multiplyDefaultZero(specificRate, q1);
+                otherPortion = multiplyDefaultZero(otherRate, q2);
                 break;
             case "4":
                 // (Specific * Q1) + (Ad Valorem * Value)
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                specificPortion = multiplyDefaultZero(specificRate, q1);
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
                 break;
             case "5":
                 // (Specific * Q2) + (Ad Valorem * Value)
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q2);
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                specificPortion = multiplyDefaultZero(specificRate, q2);
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
                 break;
             case "6":
                 // (Specific * Q1) + (Other * Q2) + (Ad Valorem * Value)
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
-                otherPortion = multiplyDefaultZero(measure.getOtherRate(), q2);
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                specificPortion = multiplyDefaultZero(specificRate, q1);
+                otherPortion = multiplyDefaultZero(otherRate, q2);
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
                 break;
             case "7":
                 // Ad Valorem * Value
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
                 break;
             default:
                 // Fallback to legacy behavior: ad valorem + specific * Q1
-                adValPortion = percentage(req.getCustomsValue(), measure.getAdValRate());
-                specificPortion = multiplyDefaultZero(measure.getSpecificRate(), q1);
+                adValPortion = percentage(req.getCustomsValue(), adValRate);
+                specificPortion = multiplyDefaultZero(specificRate, q1);
                 break;
         }
 
         BigDecimal total = adValPortion.add(specificPortion).add(otherPortion).setScale(2, RoundingMode.HALF_UP);
 
         return new CalculateTariffResponse(
-                hts.getHtsCode(), agreement.getAgreement(), measure.getRateTypeCode(),
+                hts.getHtsCode(),
+                agreement.getAgreement(),
+                measure.getRateTypeCode(),
                 req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, total);
     }
 
@@ -145,9 +164,9 @@ public class TariffCalculatorService {
         return base.multiply(rate).setScale(2, RoundingMode.HALF_UP);
     }
 
-    private static BigDecimal multiplyDefaultZero(BigDecimal a, BigDecimal b) {
-        if (a == null || b == null)
+    private static BigDecimal multiplyDefaultZero(BigDecimal rate, BigDecimal quantity) {
+        if (rate == null || quantity == null)
             return BigDecimal.ZERO;
-        return a.multiply(b).setScale(2, RoundingMode.HALF_UP);
+        return rate.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
     }
 }

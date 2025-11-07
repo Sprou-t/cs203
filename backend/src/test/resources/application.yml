@@ -43,6 +43,12 @@ google:
     api:
       key: test-api-key-for-unit-tests
 
+perplexity:
+  api:
+    key: test-perplexity-api-key-for-unit-tests
+    url: https://api.perplexity.ai/chat/completions
+    model: sonar
+
 # Explicitly disable seeding for tests
 seed:
   tariffs:

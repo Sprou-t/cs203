@@ -19,6 +19,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.stream.Collectors;
 
+
 @RestController
 @RequestMapping(ApiConstants.BASE_PATH + "/countries")
 @CrossOrigin(origins = "http://localhost:3000") // Allow frontend calls
@@ -32,8 +33,6 @@ public class CountryController {
     }
 
     @GetMapping
-    @Operation(summary = "Get all countries", description = "Retrieve a list of all countries without coordinate data for better performance")
-    @ApiResponse(responseCode = "200", description = "List of countries retrieved successfully", content = @Content(mediaType = "application/json", schema = @Schema(implementation = CountryDTO.class)))
     public List<CountryDTO> getAllCountries() {
         // Use the new method that explicitly avoids loading coordinates
         return countryRepository.findAllByOrderByIso3AscWithoutCoordinates().stream()
@@ -42,10 +41,7 @@ public class CountryController {
     } 
 
     @GetMapping("/{iso3}")
-    @Operation(summary = "Get country by ISO3 code", description = "Retrieve a specific country by its ISO3 code without coordinate data")
-    @ApiResponse(responseCode = "200", description = "Country found and returned successfully", content = @Content(mediaType = "application/json", schema = @Schema(implementation = CountryDTO.class)))
-    @ApiResponse(responseCode = "404", description = "Country not found")
-    public CountryDTO getCountryByIso3(@Parameter(description = "ISO3 country code") @PathVariable String iso3) {
+    public CountryDTO getCountryByIso3(@PathVariable String iso3) {
         // Use the new method that explicitly avoids loading coordinates
         return countryRepository.findByIso3WithoutCoordinates(iso3)
                 .map(CountryDTO::fromEntityWithoutCoordinates)

@@ -63,7 +63,7 @@ public class TariffMeasureService {
     public Page<TariffMeasure> findTariffMeasuresWithFilters(Pageable pageable, String search, 
             String agreement, String countryCode, String rateType) {
         return tariffMeasureRepository.findTariffMeasuresWithFilters(
-                pageable, search, agreement, countryCode, rateType);
+                pageable, search, agreement, rateType);
     }
 
     // READ - Find all tariff measures with pagination (original method)
@@ -81,20 +81,20 @@ public class TariffMeasureService {
 
     // READ - Find current active measures
     @Transactional(readOnly = true)
-    public List<TariffMeasure> findCurrentActiveMeasures(String htsCode, String importIso3, String exportIso3) {
-        return tariffMeasureRepository.findCurrentActiveMeasures(htsCode, importIso3, exportIso3);
+    public List<TariffMeasure> findCurrentActiveMeasures(String htsCode) {
+        return tariffMeasureRepository.findCurrentActiveMeasures(htsCode);
     }
 
     // READ - Find measures valid at specific date
     @Transactional(readOnly = true)
-    public List<TariffMeasure> findMeasuresValidAtDate(String htsCode, String importIso3, String exportIso3, LocalDateTime date) {
-        return tariffMeasureRepository.findMeasuresValidAtDate(htsCode, importIso3, exportIso3, date);
+    public List<TariffMeasure> findMeasuresValidAtDate(String htsCode, LocalDateTime date) {
+        return tariffMeasureRepository.findMeasuresValidAtDate(htsCode, date);
     }
 
     // READ - Find current active measures by HTS code ID
     @Transactional(readOnly = true)
-    public List<TariffMeasure> findCurrentActiveMeasuresByHtsCodeId(Long htsCodeId, String importIso3, String exportIso3) {
-        return tariffMeasureRepository.findCurrentActiveMeasuresByHtsCodeId(htsCodeId, importIso3, exportIso3);
+    public List<TariffMeasure> findCurrentActiveMeasuresByHtsCodeId(Long htsCodeId) {
+        return tariffMeasureRepository.findCurrentActiveMeasuresByHtsCodeId(htsCodeId);
     }
 
     // UPDATE - Update tariff measure (creates new temporal version)
@@ -113,7 +113,8 @@ public class TariffMeasureService {
         }
 
         Agreement nextAgreement = currentMeasure.getAgreement();
-        if (request.getAgreementId() != null && !request.getAgreementId().equals(currentMeasure.getAgreement().getId())) {
+        if (request.getAgreementId() != null && (currentMeasure.getAgreement() == null ||
+                !request.getAgreementId().equals(currentMeasure.getAgreement().getId()))) {
             nextAgreement = agreementRepository.findById(request.getAgreementId())
                     .orElseThrow(() -> new ResourceNotFoundException("Agreement not found with id: " + request.getAgreementId()));
         }

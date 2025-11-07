@@ -1,0 +1,194 @@
+# ===========================================
+# TARIFF MAKER PROJECT - .gitignore
+# ===========================================
+# This file ignores unnecessary files when attaching 
+# this project to a larger codebase.
+
+# ===========================================
+# PYTHON CORE IGNORES
+# ===========================================
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ===========================================
+# VIRTUAL ENVIRONMENT (CRITICAL - 876MB)
+# ===========================================
+# Virtual environment - should never be committed
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ===========================================
+# DATA FOLDER (CRITICAL - Manual Sharing)
+# ===========================================
+# Ignore entire data folder - shared manually with team
+# This includes processed CSVs, dataframes, and generated files
+data/
+
+# Exception: Keep the base raw data file (small, essential)
+!data/raw/tariff_database_2025.txt
+
+# ===========================================
+# DATABASE FILES
+# ===========================================
+# SQLite databases (if any)
+*.db
+*.sqlite
+*.sqlite3
+data/tariff_data.db
+
+# ===========================================
+# DEVELOPMENT TOOLS
+# ===========================================
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+
+# ===========================================
+# TEMPORARY & LOG FILES
+# ===========================================
+# Log files
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# ===========================================
+# OS-SPECIFIC FILES
+# ===========================================
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+*.lnk
+
+# Linux
+*~
+
+# ===========================================
+# DATA SCIENCE & LARGE FILES
+# ===========================================
+# Data science files
+*.pkl
+*.pickle
+*.h5
+*.hdf5
+
+# Large archives
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# ===========================================
+# CONFIGURATION & SECRETS
+# ===========================================
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Secrets
+.secrets
+secrets.yaml
+local_config.py
+
+# ===========================================
+# STREAMLIT SPECIFIC
+# ===========================================
+.streamlit/
+
+# ===========================================
+# DOCKER
+# ===========================================
+.dockerignore
+
+# ===========================================
+# PROFILING & DEBUGGING
+# ===========================================
+# Profiling
+*.prof
+
+# Memory dumps
+*.dmp
+core.*
+
+# ===========================================
+# DOCUMENTATION BUILD
+# ===========================================
+# Sphinx
+docs/_build/
+
+# ===========================================
+# TYPE CHECKING
+# ===========================================
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre
+.pyre/
+
+# pytype
+.pytype/

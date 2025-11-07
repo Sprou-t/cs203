@@ -1,0 +1,97 @@
+Classification_Level,HS_Code,Description,Risk_Index (0-100),Risk_Class
+Chapter,1,Live animals,92,VERY_HIGH
+Chapter,2,Meat and edible meat offal,88,VERY_HIGH
+Chapter,3,"Fish and crustaceans, molluscs and other aquatic invertebrates",82,VERY_HIGH
+Chapter,4,Dairy produce; birds' eggs; natural honey,85,VERY_HIGH
+Chapter,5,"Products of animal origin, not elsewhere specified or included",65,HIGH
+Chapter,6,"Live trees and other plants; bulbs, roots and the like; cut flowers",78,HIGH
+Chapter,7,Edible vegetables and certain roots and tubers,72,HIGH
+Chapter,8,Edible fruit and nuts; peel of citrus fruit or melons,71,HIGH
+Chapter,9,"Coffee, tea, maté and spices",63,HIGH
+Chapter,10,Cereals,55,MEDIUM
+Chapter,11,Products of the milling industry; malt; starches; inulin; wheat gluten,52,MEDIUM
+Chapter,12,"Oil seeds and oleaginous fruits; miscellaneous grains, seeds and fruit",61,HIGH
+Chapter,13,"Lac; gums, resins and other vegetable saps and extracts",45,MEDIUM
+Chapter,14,Vegetable plaiting materials; vegetable products not elsewhere specified,38,LOW
+Chapter,15,Animal or vegetable fats and oils and their cleavage products,48,MEDIUM
+Chapter,16,"Preparations of meat, of fish or of crustaceans, molluscs or other aquatic invertebrates",74,HIGH
+Chapter,17,Sugars and sugar confectionery,68,HIGH
+Chapter,18,Cocoa and cocoa preparations,65,HIGH
+Chapter,19,"Preparations of cereals, flour, starch or milk; bakers' wares",62,HIGH
+Chapter,20,"Preparations of vegetables, fruit, nuts or other parts of plants",66,HIGH
+Chapter,21,Miscellaneous edible preparations,64,HIGH
+Chapter,22,"Beverages, spirits and vinegar",67,HIGH
+Chapter,23,Residues and waste from the food industries; prepared animal feed,58,MEDIUM
+Chapter,24,Tobacco and manufactured tobacco substitutes,79,HIGH
+Chapter,25,"Salt; sulfur; earths and stone; plastering materials, lime and cement",15,VERY_LOW
+Chapter,26,"Ores, slag and ash",35,LOW
+Chapter,27,"Mineral fuels, mineral oils and products of their distillation",78,HIGH
+Chapter,28,Inorganic chemicals; organic or inorganic compounds of precious metals,76,HIGH
+Chapter,29,Organic chemicals,75,HIGH
+Chapter,30,Pharmaceutical products,80,HIGH
+Chapter,31,Fertilizers,45,MEDIUM
+Chapter,32,"Tanning or dyeing extracts; dyes, pigments, paints, varnishes, putty",60,MEDIUM
+Chapter,33,"Essential oils and resinoids; perfumery, cosmetic or toilet preparations",58,MEDIUM
+Chapter,34,"Soap, organic surface-active agents, washing preparations, etc.",50,MEDIUM
+Chapter,35,Albuminoidal substances; modified starches; glues; enzymes,53,MEDIUM
+Chapter,36,Explosives; pyrotechnic products; matches; pyrophoric alloys,95,VERY_HIGH
+Chapter,37,Photographic or cinematographic goods,40,LOW
+Chapter,38,Miscellaneous chemical products,68,HIGH
+Chapter,39,Plastics and articles thereof,55,MEDIUM
+Chapter,40,Rubber and articles thereof,54,MEDIUM
+Chapter,41,Raw hides and skins (other than furskins) and leather,50,MEDIUM
+Chapter,42,"Articles of leather; saddlery and harness; travel goods, handbags",52,MEDIUM
+Chapter,43,Furskins and artificial fur; manufactures thereof,51,MEDIUM
+Chapter,44,Wood and articles of wood; wood charcoal,60,MEDIUM
+Chapter,45,Cork and articles of cork,35,LOW
+Chapter,46,"Manufactures of straw, of esparto or of other plaiting materials",33,LOW
+Chapter,47,Pulp of wood or of other fibrous cellulosic material; recovered paper,28,LOW
+Chapter,48,"Paper and paperboard; articles of paper pulp, of paper or of paperboard",22,LOW
+Chapter,49,"Printed books, newspapers, pictures and other products of the printing industry",18,VERY_LOW
+Chapter,50,Silk,56,MEDIUM
+Chapter,51,"Wool, fine or coarse animal hair; horsehair yarn and woven fabric",57,MEDIUM
+Chapter,52,Cotton,65,HIGH
+Chapter,53,Other vegetable textile fibers; paper yarn and woven fabrics of paper yarn,55,MEDIUM
+Chapter,54,Man-made filaments,58,MEDIUM
+Chapter,55,Man-made staple fibers,59,MEDIUM
+Chapter,56,"Wadding, felt and nonwovens; special yarns; twine, cordage, ropes",54,MEDIUM
+Chapter,57,Carpets and other textile floor coverings,53,MEDIUM
+Chapter,58,Special woven fabrics; tufted textile fabrics; lace; tapestries,56,MEDIUM
+Chapter,59,"Impregnated, coated, covered or laminated textile fabrics",57,MEDIUM
+Chapter,60,Knitted or crocheted fabrics,58,MEDIUM
+Chapter,61,"Articles of apparel and clothing accessories, knitted or crocheted",58,MEDIUM
+Chapter,62,"Articles of apparel and clothing accessories, not knitted or crocheted",59,MEDIUM
+Chapter,63,Other made up textile articles; sets; worn clothing and worn textile articles,57,MEDIUM
+Chapter,64,"Footwear, gaiters and the like; parts of such articles",50,MEDIUM
+Chapter,65,Headgear and parts thereof,48,MEDIUM
+Chapter,66,"Umbrellas, sun umbrellas, walking-sticks, seat-sticks, whips",42,MEDIUM
+Chapter,67,Prepared feathers and down and articles thereof; artificial flowers,44,MEDIUM
+Chapter,68,"Articles of stone, plaster, cement, asbestos, mica or similar materials",32,LOW
+Chapter,69,Ceramic products,20,VERY_LOW
+Chapter,70,Glass and glassware,34,LOW
+Chapter,71,"Natural or cultured pearls, precious or semi-precious stones, precious metals",70,HIGH
+Chapter,72,Iron and steel,70,HIGH
+Chapter,73,Articles of iron or steel,78,HIGH
+Chapter,74,Copper and articles thereof,68,HIGH
+Chapter,75,Nickel and articles thereof,65,HIGH
+Chapter,76,Aluminum and articles thereof,69,HIGH
+Chapter,78,Lead and articles thereof,62,HIGH
+Chapter,79,Zinc and articles thereof,61,HIGH
+Chapter,80,Tin and articles thereof,60,MEDIUM
+Chapter,81,Other base metals; cermets; articles thereof,72,HIGH
+Chapter,82,"Tools, implements, cutlery, spoons and forks, of base metal",55,MEDIUM
+Chapter,83,Miscellaneous articles of base metal,53,MEDIUM
+Chapter,84,"Nuclear reactors, boilers, machinery and mechanical appliances",85,VERY_HIGH
+Chapter,85,Electrical machinery and equipment and parts thereof,90,VERY_HIGH
+Chapter,86,"Railway or tramway locomotives, rolling-stock and parts thereof",78,HIGH
+Chapter,87,"Vehicles other than railway or tramway rolling stock, and parts thereof",82,VERY_HIGH
+Chapter,88,"Aircraft, spacecraft, and parts thereof",93,VERY_HIGH
+Chapter,89,"Ships, boats and floating structures",75,HIGH
+Chapter,90,"Optical, photographic, cinematographic, measuring, checking, precision, medical or surgical instruments",76,HIGH
+Chapter,91,Clocks and watches and parts thereof,48,MEDIUM
+Chapter,92,Musical instruments; parts and accessories of such articles,35,LOW
+Chapter,93,Arms and ammunition; parts and accessories thereof,99,VERY_HIGH
+Chapter,94,"Furniture; bedding, mattresses, mattress supports, cushions",58,MEDIUM
+Chapter,95,"Toys, games and sports requisites; parts and accessories thereof",55,MEDIUM
+Chapter,96,Miscellaneous manufactured articles,45,MEDIUM
+Chapter,97,"Works of art, collectors' pieces and antiques",30,LOW

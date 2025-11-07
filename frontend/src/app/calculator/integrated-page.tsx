@@ -1,910 +1,1309 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { DynamicTariffForm } from "@/features/tariff-calculator/components/dynamic-tariff-form";
-import { ShippingInfoFormComponent } from "@/features/tariff-calculator/components/shipping-info-form";
-import { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
+import type { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
 import {
-  CheckCircle,
-  ArrowRight,
-  Calculator,
-  Truck,
-  FileText,
-  Landmark,
-  Package,
-  Save,
-  History,
-  Ship,
-  Shield,
-  Scale,
-} from "lucide-react";
-import {
-  CalculateCustomsResponse,
-  ShippingInfoResponse,
-  type CalculateTariffResponse,
-} from "@/lib/api-client";
-import {
-  mapFormsToCalculateCustomsRequest,
-  mapFormsToCalculateTariffRequest,
-  mapFormsToInsuranceInfoRequest,
-  mapFormsToShippingInfoRequest,
+    mapFormsToCalculateCustomsRequest,
+    mapFormsToCalculateTariffRequest,
+    mapFormsToInsuranceInfoRequest,
+    mapFormsToShippingInfoRequest,
+    mapFormsToRiskAssessRequest,
 } from "@/features/tariff-calculator/utils/mappers";
 import {
-  mapDynamicFormToSchemas,
-  type DynamicTariffForm as DynamicFormData,
+    mapDynamicFormToSchemas,
+    type DynamicTariffForm as DynamicFormData,
 } from "@/features/tariff-calculator/utils/dynamic-form-mapper";
 import { useAuthorizedApi } from "@/lib/use-authorized-api";
-import { NumberTicker } from "@/components/ui/number-ticker";
+import { PageHeader } from "./_components/page-header";
+import { ProgressSteps, type ProgressStep } from "./_components/progress-steps";
+import { StatusPanel } from "./_components/status-panel";
+import { ProductSummaryCard } from "./_components/product-summary-card";
+import { ScenarioPlanner } from "./_components/scenario-planner";
+import { ScenarioComparisonPanel } from "./_components/scenario-comparison-panel";
+import type { CostBreakdownItem } from "@/features/tariff-calculator/components/cost-breakdown";
+import {
+    createScenarioId,
+    type ScenarioMetrics,
+    type ScenarioPlannerSubmission,
+    type ScenarioPresentation,
+    type ScenarioState,
+    type SharedShippingData,
+} from "./_components/scenario-types";
+import {
+    CalculateCustomsResponse,
+    ShippingInfoResponse,
+    type CalculateTariffResponse,
+    type InsuranceInfoResponse,
+    type CheapestRouteDiscoveryRequest,
+    type CheapestRouteDiscoveryResponse,
+    type DiscoveryScenarioResult,
+    type RiskAssessResponse,
+} from "@/lib/api-client";
+import {
+    Calculator,
+    CheckCircle,
+    FileText,
+    Landmark,
+    Scale,
+    Ship,
+    Shield,
+    Truck,
+} from "lucide-react";
 
 // Money formatter
 const formatMoney = (n: number | string | null | undefined) => {
-  const num =
-    typeof n === "string"
-      ? Number(n)
-      : typeof n === "number"
-      ? n
-      : n == null
-      ? 0
-      : Number(n);
-  return num.toLocaleString(undefined, { style: "currency", currency: "USD" });
+    const num =
+        typeof n === "string"
+            ? Number(n)
+            : typeof n === "number"
+                ? n
+                : n == null
+                    ? 0
+                    : Number(n);
+    return num.toLocaleString(undefined, { style: "currency", currency: "USD" });
 };
 
 // Safe number helper
 const toNumber = (v: unknown): number => {
-  if (typeof v === "number") return v;
-  if (typeof v === "string") {
-    const n = Number(v);
-    return Number.isFinite(n) ? n : 0;
-  }
-  return 0;
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    if (typeof v === "string" && v.trim().length > 0) {
+        const n = Number(v.replace(/,/g, ""));
+        return Number.isFinite(n) ? n : 0;
+    }
+    return 0;
+};
+
+const COST_BREAKDOWN_SESSION_KEY = "tariffCalculator.scenarioCostBreakdownOpen";
+
+const formatPercent = (
+    value: number | null | undefined,
+    minimumFractionDigits = 2,
+    maximumFractionDigits = 2
+) => {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+        return null;
+    }
+
+    return new Intl.NumberFormat(undefined, {
+        style: "percent",
+        minimumFractionDigits,
+        maximumFractionDigits,
+    }).format(value);
+};
+
+const formatNumber = (
+    value: number | null | undefined,
+    options?: Intl.NumberFormatOptions
+) => {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+        return "—";
+    }
+    return new Intl.NumberFormat(undefined, {
+        maximumFractionDigits: 2,
+        ...options,
+    }).format(value);
+};
+
+const formatTransportMode = (mode?: string | null) => {
+    if (!mode) return "—";
+    return mode.charAt(0).toUpperCase() + mode.slice(1);
+};
+
+const formatTitleCase = (value?: string | null) => {
+    if (!value) return undefined;
+    return value
+        .replace(/_/g, " ")
+        .toLowerCase()
+        .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const MPF_MINIMUM = 32.71;
+const MPF_MAXIMUM = 634.62;
+const MPF_RATE = 0.003464;
+const HMF_RATE = 0.00125;
+const SCENARIO_PLANNER_FORM_ID = "scenario-planner-form";
+
+const extractSharedShippingData = (
+    shippingInfo: ShippingInfoForm
+): SharedShippingData => ({
+    volumeCubicMeters: shippingInfo.volumeCubicMeters,
+    weightKg: shippingInfo.weightKg,
+    isHazardous: shippingInfo.isHazardous,
+    isRefrigerated: shippingInfo.isRefrigerated,
+    isFragile: shippingInfo.isFragile,
+});
+
+type ScenarioComputationResult = {
+    tariff: CalculateTariffResponse;
+    customs: CalculateCustomsResponse;
+    shipping: ShippingInfoResponse;
+    insuranceDetails: InsuranceInfoResponse | null;
+    insuranceCost: number | null;
+};
+
+const buildScenarioMetrics = (
+    result: ScenarioComputationResult,
+    shared: SharedShippingData | null | undefined
+): ScenarioMetrics => {
+    const { tariff, customs, shipping, insuranceDetails, insuranceCost } = result;
+
+    const freightCost = toNumber(shipping.freightCost);
+    const insuranceNum = toNumber(insuranceCost ?? 0);
+    const goodsValue = toNumber(tariff.customsValue);
+    const totalDuty = toNumber(tariff.totalDuty);
+    const customsFees = toNumber(customs.total);
+
+    const otherDutyKeys = [
+        "section301Portion",
+        "section232Portion",
+        "safeguard201Portion",
+        "antidumpingPortion",
+        "countervailingPortion",
+        "adCvdPortion",
+    ] as const;
+
+    const otherDutyLabels: Record<(typeof otherDutyKeys)[number], string> = {
+        section301Portion: "Section 301",
+        section232Portion: "Section 232",
+        safeguard201Portion: "Safeguard 201",
+        antidumpingPortion: "Antidumping",
+        countervailingPortion: "Countervailing",
+        adCvdPortion: "AD/CVD Combo",
+    };
+
+    const otherDutiesTotal = otherDutyKeys.reduce((sum, key) => {
+        const value = (tariff as Record<string, unknown>)[key];
+        return sum + toNumber(value);
+    }, 0);
+
+    const otherDutiesDataPoints = otherDutyKeys
+        .map((key) => ({
+            key,
+            amount: toNumber((tariff as Record<string, unknown>)[key]),
+        }))
+        .filter((entry) => entry.amount > 0)
+        .map((entry) => ({
+            label: otherDutyLabels[entry.key] ?? entry.key,
+            value: formatMoney(entry.amount),
+        }));
+
+    const grandTotal =
+        goodsValue + totalDuty + customsFees + freightCost + insuranceNum;
+
+    const isDutyFree =
+        toNumber(tariff.adValPortion) === 0 &&
+        toNumber(tariff.specificPortion) === 0 &&
+        otherDutiesTotal === 0 &&
+        totalDuty === 0;
+
+    const items: CostBreakdownItem[] = [];
+
+    // Import Duties - Ad Valorem
+    const adValPortion = toNumber(tariff.adValPortion);
+    if (adValPortion > 0 && goodsValue > 0) {
+        const adValRate =
+            goodsValue > 0 && Number.isFinite(adValPortion / goodsValue)
+                ? adValPortion / goodsValue
+                : undefined;
+        items.push({
+            id: "ad-valorem",
+            title: "Ad Valorem Duty",
+            amountLabel: formatMoney(adValPortion),
+            icon: <Landmark className="size-5" />,
+            subtitle: "Value-based duty",
+            formula: (
+                <div>
+                    {(formatPercent(adValRate ?? null, 2, 4) || "Ad valorem rate") +
+                        " × "}
+                    {formatMoney(goodsValue)}
+                </div>
+            ),
+            rateSource: (
+                <div className="space-y-1">
+                    <div>Based on HTS {tariff.htsCode}</div>
+                    <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Agreement: {tariff.agreement || "Standard"}
+                    </div>
+                </div>
+            ),
+            reference: (
+                <div>
+                    Rate type {tariff.rateTypeCode || "N/A"}; US normal trade rate
+                </div>
+            ),
+            dataPoints: [
+                { label: "Customs Value", value: formatMoney(goodsValue) },
+                {
+                    label: "Ad Valorem Rate",
+                    value: formatPercent(adValRate ?? null, 2, 4) || "—",
+                },
+            ],
+        });
+    }
+
+    // Import Duties - Specific
+    const specificPortion = toNumber(tariff.specificPortion);
+    const quantity = toNumber((tariff as Record<string, unknown>)?.quantity);
+    if (specificPortion > 0) {
+        const perUnit = quantity > 0 ? specificPortion / quantity : undefined;
+        items.push({
+            id: "specific-duty",
+            title: "Specific Duty",
+            amountLabel: formatMoney(specificPortion),
+            icon: <Scale className="size-5" />,
+            subtitle: "Quantity-based duty",
+            formula: (
+                <div>
+                    {(perUnit != null ? formatMoney(perUnit) : "Specific rate") + " × "}
+                    {quantity > 0 ? `${formatNumber(quantity)} units` : "quantity"}
+                </div>
+            ),
+            rateSource: (
+                <div className="space-y-1">
+                    <div>Specific rate from tariff measure</div>
+                    <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Rate type {tariff.rateTypeCode || "N/A"}
+                    </div>
+                </div>
+            ),
+            reference: <div>HTS {tariff.htsCode}; US normal trade rate</div>,
+            dataPoints:
+                quantity > 0
+                    ? [
+                        { label: "Quantity", value: `${formatNumber(quantity)} units` },
+                        {
+                            label: "Per Unit Rate",
+                            value: perUnit != null ? formatMoney(perUnit) : "—",
+                        },
+                    ]
+                    : undefined,
+        });
+    }
+
+    // Additional Duties
+    if (otherDutiesTotal > 0) {
+        items.push({
+            id: "other-duties",
+            title: "Additional Duties",
+            amountLabel: formatMoney(otherDutiesTotal),
+            icon: <Scale className="size-5" />,
+            subtitle: "Section 301/232, AD/CVD",
+            formula: (
+                <div>Sum of special duty programs applied to HTS {tariff.htsCode}</div>
+            ),
+            rateSource: (
+                <div className="space-y-1">
+                    <div>Derived from tariff measure special duty provisions</div>
+                    <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Rate type {tariff.rateTypeCode || "N/A"}
+                    </div>
+                </div>
+            ),
+            reference: <div>US trade remedy schedules (Sec. 301/232, AD/CVD)</div>,
+            dataPoints:
+                otherDutiesDataPoints.length > 0
+                    ? otherDutiesDataPoints.map((entry) => ({
+                        label: entry.label,
+                        value: entry.value,
+                    }))
+                    : undefined,
+        });
+    }
+
+    // MPF
+    const mpfPortion = toNumber(customs.mpfPortion);
+    const mpfBaseCalculated = goodsValue * MPF_RATE;
+    const mpfIsMin = Math.abs(mpfPortion - MPF_MINIMUM) < 0.01;
+    const mpfIsMax = Math.abs(mpfPortion - MPF_MAXIMUM) < 0.01;
+    if (mpfPortion > 0) {
+        const mpfRateDisplay = formatPercent(MPF_RATE, 4, 4) || "0.3464%";
+        items.push({
+            id: "mpf",
+            title: "Merchandise Processing Fee (MPF)",
+            amountLabel: formatMoney(mpfPortion),
+            icon: <FileText className="size-5" />,
+            formula: (
+                <div>
+                    {mpfRateDisplay} × {formatMoney(goodsValue)} ={" "}
+                    {formatMoney(mpfBaseCalculated)}
+                    {mpfIsMin || mpfIsMax ? " → statutory cap" : ""}
+                </div>
+            ),
+            rateSource: (
+                <div>
+                    Statutory rate 0.3464% (min ${MPF_MINIMUM.toFixed(2)}, max $
+                    {MPF_MAXIMUM.toFixed(2)})
+                </div>
+            ),
+            reference: <div>19 CFR §24.23 (c)(1); US Customs MPF</div>,
+            dataPoints: [
+                {
+                    label: "Rate",
+                    value: mpfRateDisplay,
+                },
+                {
+                    label: "Base",
+                    value: formatMoney(goodsValue),
+                },
+                {
+                    label: "Calculated",
+                    value: formatMoney(mpfBaseCalculated),
+                },
+                {
+                    label: "Cap Applied",
+                    value: mpfIsMin
+                        ? `Minimum $${MPF_MINIMUM.toFixed(2)}`
+                        : mpfIsMax
+                            ? `Maximum $${MPF_MAXIMUM.toFixed(2)}`
+                            : "No",
+                },
+            ],
+        });
+    }
+
+    // HMF
+    const hmfPortion = toNumber(customs.hmfPortion);
+    if (hmfPortion > 0) {
+        const transportMode = formatTransportMode(shipping.transportMode);
+        items.push({
+            id: "hmf",
+            title: "Harbor Maintenance Fee (HMF)",
+            amountLabel: formatMoney(hmfPortion),
+            icon: <Ship className="size-5" />,
+            subtitle: "Applies to ocean freight",
+            formula: (
+                <div>
+                    {(formatPercent(HMF_RATE, 3, 3) || "0.125%") + " × "}
+                    {formatMoney(goodsValue)}
+                </div>
+            ),
+            rateSource: (
+                <div>Harbor Maintenance Tax rate for {transportMode} shipments</div>
+            ),
+            reference: <div>26 U.S.C. §4461; Harbor Maintenance Tax</div>,
+            dataPoints: [{ label: "Transport Mode", value: transportMode }],
+        });
+    }
+
+    // Freight
+    const shippingWeight = shared ? toNumber(shared.weightKg) : undefined;
+    const shippingVolume = shared
+        ? toNumber(shared.volumeCubicMeters)
+        : undefined;
+    const freightWeight =
+        toNumber((shipping as Record<string, unknown>)?.weightKg) ||
+        shippingWeight ||
+        undefined;
+    const freightVolume =
+        toNumber((shipping as Record<string, unknown>)?.volumeCubicMeters) ||
+        shippingVolume ||
+        undefined;
+
+    items.push({
+        id: "freight",
+        title: "Freight",
+        amountLabel: formatMoney(freightCost),
+        icon: <Truck className="size-5" />,
+        formula: (
+            <div className="space-y-1">
+                <div>
+                    Base {formatMoney(shipping.baseRate)} + fuel{" "}
+                    {formatMoney(shipping.fuelSurcharge)}
+                </div>
+                {shipping.weightSurcharge ? (
+                    <div>+ weight surcharge {formatMoney(shipping.weightSurcharge)}</div>
+                ) : null}
+                {shipping.specialHandlingSurcharge ? (
+                    <div>
+                        + special handling {formatMoney(shipping.specialHandlingSurcharge)}
+                    </div>
+                ) : null}
+            </div>
+        ),
+        rateSource: (
+            <div>
+                {formatTransportMode(shipping.transportMode)} network over{" "}
+                {formatNumber(shipping.distanceKm)} km
+            </div>
+        ),
+        reference: (
+            <div>
+                Internal freight rate tables;{" "}
+                {formatNumber(shipping.estimatedTransitDays)} day transit estimate
+            </div>
+        ),
+        dataPoints: [
+            {
+                label: "Weight",
+                value:
+                    freightWeight && freightWeight > 0
+                        ? `${formatNumber(freightWeight)} kg`
+                        : "—",
+            },
+            {
+                label: "Volume",
+                value:
+                    freightVolume && freightVolume > 0
+                        ? `${formatNumber(freightVolume)} m³`
+                        : "—",
+            },
+        ],
+    });
+
+    // Insurance
+    if (insuranceNum > 0) {
+        const premiumRatePercent = toNumber(insuranceDetails?.insuranceRate);
+        const premiumRateDecimal =
+            premiumRatePercent > 0 ? premiumRatePercent / 100 : undefined;
+        const insuranceCost = toNumber(insuranceDetails?.insuranceCost) | 0;
+        const bufferAmount = toNumber(insuranceDetails?.insuredValue) | 0;
+        const bufferPercent =
+            insuranceCost && insuranceCost !== 0
+                ? bufferAmount! / toNumber(insuranceDetails?.customsValue!)
+                : undefined;
+        const riskLabel = formatTitleCase(insuranceDetails?.riskClass);
+
+        items.push({
+            id: "insurance",
+            title: "Freight Insurance",
+            amountLabel: formatMoney(insuranceNum),
+            icon: <Shield className="size-5" />,
+            formula: (
+                <div className="space-y-1">
+                    <div>
+                        {formatPercent(premiumRateDecimal ?? null, 2, 4) || "Premium rate"}{" "}
+                        × {formatMoney(goodsValue)}
+                        {insuranceCost != null ? ` = ${formatMoney(insuranceCost)}` : ""}
+                    </div>
+                    {bufferAmount != null && Math.abs(bufferAmount) > 0.01 ? (
+                        <div>+ Buffer {formatMoney(bufferAmount)}</div>
+                    ) : null}
+                </div>
+            ),
+            rateSource: (
+                <div className="space-y-1">
+                    <div>Insurance provider premium response</div>
+                    {riskLabel ? (
+                        <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Risk Level: {riskLabel}
+                        </div>
+                    ) : null}
+                </div>
+            ),
+            reference: <div>Coverage based on HTS {tariff.htsCode} risk profile</div>,
+            dataPoints: [
+                { label: "Customs Value", value: formatMoney(goodsValue) },
+                {
+                    label: "Premium Rate",
+                    value: formatPercent(premiumRateDecimal ?? null, 2, 4) || "—",
+                },
+                {
+                    label: "Calculated Premium",
+                    value: insuranceCost != null ? formatMoney(insuranceCost) : "—",
+                },
+                {
+                    label: "Buffer",
+                    value:
+                        bufferAmount != null
+                            ? `${formatMoney(bufferAmount)}${bufferPercent != null
+                                ? ` (${formatPercent(bufferPercent, 2, 2)})`
+                                : ""
+                            }`
+                            : "—",
+                },
+            ],
+        });
+    }
+
+    return {
+        breakdownItems: items,
+        grandTotal,
+        isDutyFree,
+        goodsValue,
+        freightCost,
+        insuranceCost: insuranceNum,
+        customsFees,
+        totalDuty,
+        adValPortion,
+        specificPortion,
+        mpfPortion,
+        hmfPortion,
+        otherDutiesTotal,
+    };
+};
+
+const extractErrorMessage = (error: unknown): string => {
+    if (typeof error === "string") return error;
+    if (
+        error &&
+        typeof error === "object" &&
+        "message" in error &&
+        typeof (error as { message?: unknown }).message === "string"
+    ) {
+        return (error as { message: string }).message;
+    }
+    return "Unexpected error occurred while calculating scenarios.";
+};
+
+const getScenarioRouteLabel = (
+    exportCountry: string,
+    importCountry?: string
+) => {
+    const destination = importCountry || "destination";
+    const originLabel =
+        exportCountry && exportCountry.trim().length > 0
+            ? exportCountry
+            : "Select origin";
+    return `${originLabel} → ${destination}`;
 };
 
 export default function IntegratedCalculatorPage() {
-  const { isLoaded } = useUser();
-  const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const [currentStep, setCurrentStep] = useState(1);
-  const [dynamicFormData, setDynamicFormData] =
-    useState<DynamicFormData | null>(null);
-  const [shippingData, setShippingData] = useState<ShippingInfoForm | null>(
-    null
-  );
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string> | null>(
-    null
-  );
-  const [tariffResult, setTariffResult] =
-    useState<CalculateTariffResponse | null>(null);
-  const [customsResult, setCustomsResult] =
-    useState<CalculateCustomsResponse | null>(null);
-  const [shippingResult, setShippingResult] =
-    useState<ShippingInfoResponse | null>(null);
-  const [insuranceCost, setInsuranceCost] = useState<number | null>(null);
-  const [isSaved, setIsSaved] = useState(false);
-  const [saveMessage, setSaveMessage] = useState("");
-  const authorizedApi = useAuthorizedApi();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const isDark = mounted ? resolvedTheme === "dark" : true;
-
-  if (!isLoaded) {
-    return (
-      <div
-        className={`flex items-center justify-center min-h-screen ${
-          isDark ? "bg-gray-900" : "bg-white"
-        }`}
-      >
-        <div className={isDark ? "text-white" : "text-gray-900"}>
-          Loading...
-        </div>
-      </div>
+    const isLoaded = true;
+    const { resolvedTheme } = useTheme();
+    const [isClient, setIsClient] = useState(false);
+    const [currentStep, setCurrentStep] = useState(1);
+    const [dynamicFormData, setDynamicFormData] =
+        useState<DynamicFormData | null>(null);
+    const [sharedShippingData, setSharedShippingData] =
+        useState<SharedShippingData | null>(null);
+    const [scenarios, setScenarios] = useState<ScenarioState[]>([]);
+    const [scenarioExpandedMap, setScenarioExpandedMap] = useState<
+        Record<string, string[]>
+    >({});
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string> | null>(
+        null
     );
-  }
+    const [isSaved, setIsSaved] = useState(false);
+    const [saveMessage, setSaveMessage] = useState("");
+    const [isDiscovering, setIsDiscovering] = useState(false);
+    const [discoveryMeta, setDiscoveryMeta] = useState<{
+        evaluated: number;
+        truncated: boolean;
+    } | null>(null);
+    const authorizedApi = useAuthorizedApi();
 
-  const isResultReady = () =>
-    Boolean(tariffResult && customsResult && shippingResult);
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
 
-  const handleDynamicFormSubmit = (data: DynamicFormData) => {
-    setDynamicFormData(data);
-    setCurrentStep(2);
-    setIsSaved(false);
-    setSaveMessage("");
-  };
+    const isDark = isClient ? resolvedTheme === "dark" : true;
 
-  const handleShippingInfoSubmit = async (data: ShippingInfoForm) => {
-    setShippingData(data);
-    setError(null);
-    setTariffResult(null);
-    setCustomsResult(null);
-    setShippingResult(null);
-    setInsuranceCost(null);
-    setFieldErrors(null);
+    useEffect(() => {
+        if (typeof window === "undefined") return;
 
-    if (!dynamicFormData) {
-      setError("Please complete product information first.");
-      return;
-    }
+        try {
+            const stored = window.sessionStorage.getItem(COST_BREAKDOWN_SESSION_KEY);
+            if (stored) {
+                const parsed = JSON.parse(stored);
+                if (parsed && typeof parsed === "object") {
+                    setDynamicFormData(parsed.dynamicFormData ?? null);
+                    setScenarioExpandedMap(parsed);
+                }
+            }
+        } catch {
+            // Ignore storage errors
+        }
+    }, []);
 
-    try {
-      setLoading(true);
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        try {
+            sessionStorage.setItem(
+                COST_BREAKDOWN_SESSION_KEY,
+                JSON.stringify(scenarioExpandedMap)
+            );
+        } catch {
+            // Ignore storage errors
+        }
+    }, [scenarioExpandedMap]);
 
-      const { productInfo, shippingInfo } =
-        mapDynamicFormToSchemas(dynamicFormData);
-      const finalShippingInfo = { ...shippingInfo, ...data };
+    const scenarioPresentations: ScenarioPresentation[] = useMemo(() => {
+        return scenarios.map((scenario) => {
+            const metrics = scenario.result
+                ? buildScenarioMetrics(scenario.result, sharedShippingData)
+                : undefined;
+            return {
+                scenario,
+                tradeRouteLabel: getScenarioRouteLabel(
+                    scenario.exportCountry,
+                    dynamicFormData?.importCountry
+                ),
+                metrics,
+            };
+        });
+    }, [scenarios, sharedShippingData, dynamicFormData]);
 
-      // Tariff
-      const tariffPayload = mapFormsToCalculateTariffRequest(
-        productInfo,
-        finalShippingInfo
-      );
-      const tariffResp = await authorizedApi.calculateTariff(tariffPayload);
-      setTariffResult(tariffResp);
+    const bestScenarioId = useMemo(() => {
+        let bestId: string | null = null;
+        let bestTotal = Number.POSITIVE_INFINITY;
+        for (const entry of scenarioPresentations) {
+            if (!entry.metrics) continue;
+            if (entry.metrics.grandTotal < bestTotal) {
+                bestTotal = entry.metrics.grandTotal;
+                bestId = entry.scenario.scenarioId;
+            }
+        }
+        return bestId;
+    }, [scenarioPresentations]);
 
-      // Customs
-      const customsPayload = mapFormsToCalculateCustomsRequest(
-        productInfo,
-        finalShippingInfo
-      );
-      const customsResp = await authorizedApi.getCustoms(customsPayload);
-      setCustomsResult(customsResp);
+    const hasReadyScenario = scenarioPresentations.some(
+        (entry) => entry.scenario.status === "ready" && entry.metrics
+    );
 
-      // Shipping
-      const shippingPayload = mapFormsToShippingInfoRequest(
-        productInfo,
-        finalShippingInfo
-      );
-      const shippingResp = await authorizedApi.getShippingInfo(shippingPayload);
-      setShippingResult(shippingResp);
+    const aggregatedLoading =
+        loading || scenarios.some((scenario) => scenario.status === "loading");
 
-      // Insurance (optional)
-      const insurancePayload = mapFormsToInsuranceInfoRequest(
-        productInfo,
-        finalShippingInfo
-      );
-      try {
-        const insuranceResp: any = await authorizedApi.getInsuranceInfo(
-          insurancePayload
-        );
-        const inferred =
-          typeof insuranceResp.insuranceCost === "number"
-            ? insuranceResp.insuranceCost
-            : toNumber(
-                insuranceResp?.premium ??
-                  insuranceResp?.total ??
-                  insuranceResp?.amount
-              );
-        if (inferred > 0) setInsuranceCost(inferred);
-      } catch {
-        // Non-blocking
-      }
+    const plannerDefaults = useMemo(
+        () =>
+            scenarios.map(({ scenarioId, name, exportCountry, shippingMethod }) => ({
+                scenarioId,
+                name,
+                exportCountry,
+                shippingMethod,
+            })),
+        [scenarios]
+    );
 
-      setCurrentStep(3);
-    } catch (e: any) {
-      const message = e?.message || "Failed to calculate tariff";
-      setError(message);
-      if (e?.fieldErrors) {
-        setFieldErrors(e.fieldErrors);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+    const steps = [
+        {
+            number: 1,
+            title: "Product Classification",
+            completed: dynamicFormData !== null,
+            description: "HTS code, countries, values, quantities",
+            icon: Calculator,
+        },
+        {
+            number: 2,
+            title: "Scenario Planning",
+            completed: scenarios.length > 0 && currentStep > 2,
+            description: "Fix shipment inputs & add variations",
+            icon: Truck,
+        },
+        {
+            number: 3,
+            title: "Compare Results",
+            completed: hasReadyScenario,
+            description: "Duty, fees & logistics side-by-side",
+            icon: CheckCircle,
+        },
+    ] satisfies ProgressStep[];
 
-  const handleBackToDynamicForm = () => {
-    setCurrentStep(1);
-  };
+    const displayError =
+        error ||
+        (scenarios.length > 0 &&
+            scenarios.every((scenario) => scenario.status === "error")
+            ? "All scenarios failed to calculate. Adjust the inputs and try again."
+            : null);
 
-  const handleRestart = () => {
-    setCurrentStep(1);
-    setDynamicFormData(null);
-    setShippingData(null);
-    setCustomsResult(null);
-    setTariffResult(null);
-    setShippingResult(null);
-    setInsuranceCost(null);
-    setError(null);
-    setFieldErrors(null);
-    setIsSaved(false);
-    setSaveMessage("");
-  };
+    const handleDynamicFormSubmit = (data: DynamicFormData) => {
+        setDynamicFormData(data);
+        setCurrentStep(2);
+        setIsSaved(false);
+        setSaveMessage("");
+        setError(null);
+        setFieldErrors(null);
 
-  // Calculate totals
-  const freightNum = toNumber(shippingResult?.freightCost ?? 0);
-  const insuranceNum = toNumber(insuranceCost ?? 0);
+        const { shippingInfo } = mapDynamicFormToSchemas(data);
+        const initialShared = extractSharedShippingData(shippingInfo);
+        setSharedShippingData(initialShared);
 
-  const otherDutyKeys = [
-    "section301Portion",
-    "section232Portion",
-    "safeguard201Portion",
-    "antidumpingPortion",
-    "countervailingPortion",
-    "adCvdPortion",
-  ] as const;
-  const otherDutiesTotal = otherDutyKeys.reduce((sum, k) => {
-    const v = (tariffResult as any)?.[k];
-    return sum + toNumber(v);
-  }, 0);
-
-  const grandTotal =
-    toNumber(tariffResult?.totalDuty) +
-    toNumber(customsResult?.total) +
-    freightNum +
-    insuranceNum;
-
-  const handleSaveCalculation = () => {
-    if (!isResultReady() || !dynamicFormData) return;
-
-    const calculationToSave = {
-      id: new Date().toISOString(),
-      productName: dynamicFormData.productName,
-      tradeRoute: `${dynamicFormData.exportCountry} → ${dynamicFormData.importCountry}`,
-      totalDuty: grandTotal,
-      breakdown: {
-        adValorem: toNumber(tariffResult?.adValPortion),
-        specific: toNumber(tariffResult?.specificPortion),
-        mpf: toNumber(customsResult?.mpfPortion),
-        hmf: toNumber(customsResult?.hmfPortion),
-        otherDuties: otherDutiesTotal,
-        freight: freightNum,
-        insurance: insuranceNum,
-      },
-      timestamp: new Date().toLocaleString(),
+        const scenarioId = createScenarioId();
+        const initialScenario: ScenarioState = {
+            scenarioId,
+            name: "Scenario 1",
+            exportCountry: data.exportCountry ?? "",
+            shippingMethod: shippingInfo.shippingMethod,
+            status: "idle",
+            autoMeta: { source: "manual" },
+        };
+        setScenarios([initialScenario]);
+        setScenarioExpandedMap({ [scenarioId]: [] });
     };
 
-    try {
-      const savedCalculations = JSON.parse(
-        localStorage.getItem("tariffCalculations") || "[]"
-      );
-      savedCalculations.unshift(calculationToSave);
-      localStorage.setItem(
-        "tariffCalculations",
-        JSON.stringify(savedCalculations)
-      );
-      setIsSaved(true);
-      setSaveMessage("Calculation saved!");
-      setTimeout(() => setSaveMessage(""), 3000);
-    } catch (e) {
-      setSaveMessage("Error saving calculation.");
-      setTimeout(() => setSaveMessage(""), 3000);
+    const handleBackToDynamicForm = () => {
+        setCurrentStep(1);
+    };
+
+    const handleScenarioExpandedChange = (scenarioId: string, ids: string[]) => {
+        setScenarioExpandedMap((prev) => ({
+            ...prev,
+            [scenarioId]: ids,
+        }));
+    };
+
+    const handleDiscoverCheapestRoute = async (
+        submission: ScenarioPlannerSubmission
+    ) => {
+        if (!dynamicFormData) {
+            setError("Please complete product information first.");
+            return;
+        }
+
+        const importIso3 = dynamicFormData.importCountry?.trim();
+        const htsCode = dynamicFormData.htsCode?.trim();
+        if (!importIso3 || !htsCode) {
+            setError("Import country and HTS code are required for discovery.");
+            return;
+        }
+
+        setSharedShippingData(submission.shared);
+        setFieldErrors(null);
+        setError(null);
+        setIsSaved(false);
+        setSaveMessage("");
+        setDiscoveryMeta(null);
+        setCurrentStep(3);
+        setLoading(true);
+        setIsDiscovering(true);
+        setScenarios([]);
+        setScenarioExpandedMap({});
+
+        const customsValue = Math.max(toNumber(dynamicFormData.customsValue), 0);
+
+        // Extract Q1 and Q2 separately - don't fallback from Q1 to Q2
+        const quantity1 = toNumber((dynamicFormData as any).quantity ?? 0);
+        const quantity2 = toNumber((dynamicFormData as any).quantity2 ?? 0);
+
+        // API requires quantity (Q1) to be at least 1, but Q2 is optional
+        const quantity = Math.max(quantity1, 1);
+        const quantity2Raw = quantity2 > 0 ? quantity2 : 0;
+        const weight = Math.max(toNumber(submission.shared.weightKg), 0.01);
+        const volume = Math.max(
+            toNumber(submission.shared.volumeCubicMeters),
+            0.001
+        );
+        const shippingModes = Array.from(
+            new Set(
+                submission.scenarios
+                    .map((scenario) => scenario.shippingMethod?.toLowerCase())
+                    .filter(
+                        (mode): mode is ShippingInfoForm["shippingMethod"] =>
+                            mode === "sea" || mode === "air" || mode === "land"
+                    )
+            )
+        );
+
+        const shippingModesForDiscovery =
+            shippingModes.length > 1 ? shippingModes : undefined;
+
+        const payload: CheapestRouteDiscoveryRequest = {
+            importIso3,
+            htsCode,
+            customsValue: customsValue > 0 ? customsValue : 1,
+            quantity,
+            quantity2: quantity2Raw > 0 ? quantity2Raw : undefined,
+            weightKg: weight,
+            volumeCubicMeters: volume,
+            isHazardous: submission.shared.isHazardous === "yes",
+            isRefrigerated: submission.shared.isRefrigerated === "yes",
+            isFragile: submission.shared.isFragile === "yes",
+            shippingModes: shippingModesForDiscovery,
+            maxEvaluations: shippingModesForDiscovery
+                ? Math.max(5, shippingModesForDiscovery.length * 2)
+                : undefined,
+        };
+
+        const normalizeShippingResponse = (
+            freight: ShippingInfoResponse & Record<string, unknown>
+        ): ShippingInfoResponse => {
+            const rawMode = (freight.transportMode as string)?.toLowerCase() || "sea";
+            const normalizedMode: ShippingInfoForm["shippingMethod"] =
+                rawMode === "air" || rawMode === "land" || rawMode === "sea"
+                    ? rawMode
+                    : "sea";
+            const normalized = {
+                transportMode: normalizedMode,
+                freightCost: toNumber(freight.freightCost),
+                currency: (freight.currency as string) ?? "USD",
+                estimatedTransitDays: Number(freight.estimatedTransitDays ?? 0),
+                distanceKm: Number(
+                    freight.distanceKm ??
+                    (freight as Record<string, number>).distanceKm ??
+                    0
+                ),
+                co2EmissionsKg: toNumber(freight.co2EmissionsKg ?? 0),
+                exportIso3:
+                    (freight as Record<string, string>).exportIso3 ??
+                    (freight as Record<string, string>).exportCountry ??
+                    "",
+                importIso3:
+                    (freight as Record<string, string>).importIso3 ??
+                    (freight as Record<string, string>).importCountry ??
+                    "",
+                baseRate: toNumber(freight.baseRate),
+                weightSurcharge: toNumber(freight.weightSurcharge),
+                specialHandlingSurcharge: toNumber(freight.specialHandlingSurcharge),
+                fuelSurcharge: toNumber(freight.fuelSurcharge),
+            };
+            return normalized;
+        };
+
+        const buildScenarioState = (
+            scenario: DiscoveryScenarioResult,
+            index: number
+        ): ScenarioState => {
+            const scenarioId = createScenarioId();
+            const rawMode = (scenario.transportMode ?? "sea").toLowerCase();
+            const transportMode: ShippingInfoForm["shippingMethod"] =
+                rawMode === "air" || rawMode === "land" || rawMode === "sea"
+                    ? rawMode
+                    : "sea";
+            const shipping = normalizeShippingResponse(
+                (scenario.freight ?? {}) as ShippingInfoResponse &
+                Record<string, unknown>
+            );
+            const insuranceCost =
+                scenario.insuranceCost != null
+                    ? toNumber(scenario.insuranceCost)
+                    : toNumber(scenario.insurance?.insuranceCost ?? 0);
+            return {
+                scenarioId,
+                name: `Auto ${index + 1}: ${scenario.exportIso3
+                    } • ${transportMode.toUpperCase()}`,
+                exportCountry: scenario.exportIso3,
+                shippingMethod: transportMode,
+                status: "ready",
+                autoMeta: {
+                    heuristicScore: scenario.heuristicScore,
+                    distanceKm: scenario.distanceKm,
+                    source: "auto",
+                    isBest: scenario.bestOption,
+                },
+                result: {
+                    tariff: scenario.tariff,
+                    customs: scenario.customs,
+                    shipping,
+                    insuranceDetails: scenario.insurance ?? null,
+                    insuranceCost,
+                },
+            };
+        };
+
+        try {
+            const discoveryResponse: CheapestRouteDiscoveryResponse =
+                await authorizedApi.discoverCheapestRoute(payload);
+
+            const mappedScenarios = discoveryResponse.scenarios.map(
+                (scenario, index) => buildScenarioState(scenario, index)
+            );
+
+            if (mappedScenarios.length === 0) {
+                setError("Discovery did not return any viable scenarios.");
+                setScenarios([]);
+            } else {
+                setScenarios(mappedScenarios);
+                setScenarioExpandedMap(
+                    mappedScenarios.reduce<Record<string, string[]>>((acc, scenario) => {
+                        acc[scenario.scenarioId] = [];
+                        return acc;
+                    }, {})
+                );
+            }
+
+            setDiscoveryMeta({
+                evaluated: discoveryResponse.evaluatedScenarios,
+                truncated: discoveryResponse.truncated,
+            });
+        } catch (err) {
+            const message = extractErrorMessage(err);
+            setError(message);
+            if (submission.scenarios.length > 0) {
+                setScenarios(
+                    submission.scenarios.map((scenario) => ({
+                        ...scenario,
+                        status: "error" as const,
+                        error: message,
+                        autoMeta: { source: "manual" },
+                    }))
+                );
+            }
+        } finally {
+            setLoading(false);
+            setIsDiscovering(false);
+        }
+    };
+
+    const handleScenarioPlanningSubmit = async ({
+        shared,
+        scenarios: scenarioInputs,
+    }: ScenarioPlannerSubmission) => {
+        if (!dynamicFormData) {
+            setError("Please complete product information first.");
+            return;
+        }
+
+        if (!scenarioInputs.length) {
+            setError("Add at least one scenario to compare.");
+            return;
+        }
+
+        setSharedShippingData(shared);
+        setFieldErrors(null);
+        setError(null);
+        setIsSaved(false);
+        setSaveMessage("");
+        setIsDiscovering(false);
+        setDiscoveryMeta(null);
+        setCurrentStep(3);
+        setLoading(true);
+
+        const normalizedScenarios: ScenarioState[] = scenarioInputs.map(
+            (input, index) => ({
+                scenarioId: input.scenarioId,
+                name: input.name || `Scenario ${index + 1}`,
+                exportCountry: input.exportCountry,
+                shippingMethod: input.shippingMethod,
+                status: "loading",
+                autoMeta: { source: "manual" },
+            })
+        );
+
+        setScenarios(normalizedScenarios);
+        setScenarioExpandedMap((prev) => {
+            const next: Record<string, string[]> = {};
+            for (const input of scenarioInputs) {
+                next[input.scenarioId] = prev[input.scenarioId] ?? [];
+            }
+            return next;
+        });
+
+        try {
+            const { productInfo: baseProductInfo } =
+                mapDynamicFormToSchemas(dynamicFormData);
+
+            const scenarioPromises = scenarioInputs.map(async (input) => {
+                try {
+                    const productInfo = {
+                        ...baseProductInfo,
+                        originCountry: input.exportCountry,
+                    };
+
+                    const shippingInfo: ShippingInfoForm = {
+                        shippingMethod: input.shippingMethod,
+                        volumeCubicMeters: shared.volumeCubicMeters,
+                        weightKg: shared.weightKg,
+                        isHazardous: shared.isHazardous,
+                        isRefrigerated: shared.isRefrigerated,
+                        isFragile: shared.isFragile,
+                    };
+
+                    const riskPayload = mapFormsToRiskAssessRequest(
+                        productInfo,
+                        shippingInfo
+                    );
+
+                    // First get risk assessment
+                    const riskResp = await authorizedApi.assessRisk(riskPayload);
+
+                    const tariffPayload = mapFormsToCalculateTariffRequest(
+                        productInfo,
+                        shippingInfo
+                    );
+                    const customsPayload = mapFormsToCalculateCustomsRequest(
+                        productInfo,
+                        shippingInfo
+                    );
+                    const shippingPayload = mapFormsToShippingInfoRequest(
+                        productInfo,
+                        shippingInfo,
+                        riskResp?.riskClass
+                    );
+                    const insurancePayload = mapFormsToInsuranceInfoRequest(
+                        productInfo,
+                        shippingInfo,
+                        riskResp?.riskClass
+                    );
+
+                    const [tariffResp, customsResp, shippingResp] = await Promise.all([
+                        authorizedApi.calculateTariff(tariffPayload),
+                        authorizedApi.getCustoms(customsPayload),
+                        authorizedApi.getShippingInfo(shippingPayload),
+                    ]);
+
+                    let insuranceDetails: InsuranceInfoResponse | null = null;
+                    let insuranceCost: number | null = null;
+
+                    try {
+                        const insuranceResp = await authorizedApi.getInsuranceInfo(
+                            insurancePayload
+                        );
+                        if (insuranceResp) {
+                            const inferred = toNumber(insuranceResp.insuranceCost);
+                            if (inferred > 0) {
+                                insuranceCost = inferred;
+                                insuranceDetails = insuranceResp;
+                            }
+                        }
+                    } catch {
+                        // Optional insurance call should not block the scenario
+                    }
+
+                    return {
+                        scenarioId: input.scenarioId,
+                        result: {
+                            tariff: tariffResp,
+                            customs: customsResp,
+                            shipping: shippingResp,
+                            insuranceDetails,
+                            insuranceCost,
+                            riskAssessment: riskResp,
+                        },
+                    };
+                } catch (err) {
+                    throw { scenarioId: input.scenarioId, error: err };
+                }
+            });
+
+            const settledResults = await Promise.allSettled(scenarioPromises);
+
+            const updatedScenarios = normalizedScenarios.map((scenario, index) => {
+                const settled = settledResults[index];
+                if (settled.status === "fulfilled") {
+                    return {
+                        ...scenario,
+                        status: "ready" as const,
+                        result: settled.value.result,
+                        error: undefined,
+                    };
+                }
+
+                const failure = settled.reason as {
+                    scenarioId: string;
+                    error: unknown;
+                };
+                return {
+                    ...scenario,
+                    status: "error" as const,
+                    error: extractErrorMessage(failure?.error ?? failure),
+                    result: undefined,
+                };
+            });
+
+            setScenarios(updatedScenarios);
+
+            const successCount = updatedScenarios.filter(
+                (scenario) => scenario.status === "ready"
+            ).length;
+
+            if (successCount === 0) {
+                setError(
+                    "All scenarios failed to calculate. Adjust the inputs and try again."
+                );
+            } else {
+                setError(null);
+            }
+        } catch (err) {
+            setError(extractErrorMessage(err));
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveCalculation = () => {
+        if (!dynamicFormData) return;
+
+        const readyScenarios = scenarioPresentations.filter(
+            (entry) => entry.scenario.status === "ready" && entry.metrics
+        );
+
+        if (!readyScenarios.length) return;
+
+        const bestScenario =
+            readyScenarios.find(
+                (entry) => entry.scenario.scenarioId === bestScenarioId
+            ) ?? readyScenarios[0];
+
+        const bestMetrics = bestScenario.metrics!;
+
+        const calculationToSave = {
+            id: new Date().toISOString(),
+            productName: dynamicFormData.productName,
+            tradeRoute: bestScenario.tradeRouteLabel,
+            totalDuty: bestMetrics.grandTotal,
+            breakdown: {
+                customsValue: bestMetrics.goodsValue,
+                adValorem: bestMetrics.adValPortion,
+                specific: bestMetrics.specificPortion,
+                mpf: bestMetrics.mpfPortion,
+                hmf: bestMetrics.hmfPortion,
+                otherDuties: bestMetrics.otherDutiesTotal,
+                freight: bestMetrics.freightCost,
+                insurance: bestMetrics.insuranceCost,
+            },
+            scenarios: readyScenarios.map((entry) => ({
+                id: entry.scenario.scenarioId,
+                name: entry.scenario.name,
+                exportCountry: entry.scenario.exportCountry,
+                shippingMethod: entry.scenario.shippingMethod,
+                grandTotal: entry.metrics!.grandTotal,
+            })),
+            timestamp: new Date().toLocaleString(),
+        };
+
+        try {
+            const savedCalculations = JSON.parse(
+                localStorage.getItem("tariffCalculations") || "[]"
+            );
+            savedCalculations.unshift(calculationToSave);
+            localStorage.setItem(
+                "tariffCalculations",
+                JSON.stringify(savedCalculations)
+            );
+            setIsSaved(true);
+            setSaveMessage("Scenario set saved!");
+            setTimeout(() => setSaveMessage(""), 3000);
+        } catch {
+            setSaveMessage("Error saving scenarios.");
+            setTimeout(() => setSaveMessage(""), 3000);
+        }
+    };
+
+    const handleRestart = () => {
+        setCurrentStep(1);
+        setDynamicFormData(null);
+        setSharedShippingData(null);
+        setScenarios([]);
+        setScenarioExpandedMap({});
+        setError(null);
+        setFieldErrors(null);
+        setIsSaved(false);
+        setSaveMessage("");
+        setIsDiscovering(false);
+        setDiscoveryMeta(null);
+    };
+
+    if (!isLoaded) {
+        return (
+            <div
+                className={`flex items-center justify-center min-h-screen ${isDark ? "bg-gray-900" : "bg-white"
+                    }`}
+            >
+                <div className={isDark ? "text-white" : "text-gray-900"}>
+                    Loading...
+                </div>
+            </div>
+        );
     }
-  };
 
-  const steps = [
-    {
-      number: 1,
-      title: "Product Classification",
-      completed: dynamicFormData !== null,
-      icon: Calculator,
-    },
-    {
-      number: 2,
-      title: "Shipping Terms",
-      completed: shippingData !== null,
-      icon: Truck,
-    },
-    {
-      number: 3,
-      title: "Duty Calculation",
-      completed: !!isResultReady(),
-      icon: CheckCircle,
-    },
-  ];
-
-  return (
-    <div
-      className={`min-h-screen transition-colors duration-300 ${
-        isDark ? "bg-gray-900" : "bg-gray-50"
-      } relative`}
-    >
-      {/* Subtle Background Pattern */}
-      <div
-        className="absolute inset-0 opacity-[0.02]"
-        style={{
-          backgroundImage: isDark
-            ? "radial-gradient(circle, #ffffff 0.5px, transparent 0.5px)"
-            : "radial-gradient(circle, #000000 0.5px, transparent 0.5px)",
-          backgroundSize: "30px 30px",
-        }}
-      />
-
-      <div className="container px-4 py-8 mx-auto max-w-6xl relative z-10">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <div className="text-left">
-            <h1 className="mb-2 text-4xl font-bold text-cyan-500">
-              Smart Tariff Calculator
-            </h1>
-            <p
-              className={`text-lg max-w-2xl ${
-                isDark ? "text-gray-400" : "text-gray-500"
-              }`}
-            >
-              Calculate import duties and fees for your international shipments
-              with precision.
-            </p>
-          </div>
-          <Link
-            href="/calculator/history"
-            className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
-              isDark
-                ? "bg-gray-700 hover:bg-gray-600"
-                : "bg-gray-200 hover:bg-gray-300"
-            }`}
-          >
-            <History className="w-4 h-4" />
-            View History
-          </Link>
-        </div>
-
-        {/* Progress Steps */}
-        <div className="mb-8">
-          <div className="flex items-center justify-center gap-4 flex-wrap">
-            {steps.map((step, index) => (
-              <div key={step.number} className="flex items-center gap-4">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-12 h-12 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ${
-                      step.completed
-                        ? "bg-emerald-500 text-white"
-                        : currentStep === step.number
-                        ? "bg-cyan-500 text-white"
-                        : isDark
-                        ? "bg-gray-600 text-gray-400"
-                        : "bg-gray-200 text-gray-500"
-                    }`}
-                  >
-                    {step.completed ? (
-                      <CheckCircle className="w-6 h-6" />
-                    ) : (
-                      <step.icon className="w-6 h-6" />
-                    )}
-                  </div>
-                  <div className="text-left">
-                    <div
-                      className={`text-sm font-semibold ${
-                        step.completed || currentStep === step.number
-                          ? "text-cyan-500"
-                          : isDark
-                          ? "text-gray-400"
-                          : "text-gray-500"
-                      }`}
-                    >
-                      {step.title}
-                    </div>
-                    <div
-                      className={`text-xs mt-0.5 ${
-                        isDark ? "text-gray-500" : "text-gray-400"
-                      }`}
-                    >
-                      {step.number === 1 &&
-                        "HTS code, countries, value, quantities"}
-                      {step.number === 2 && "Shipping method, incoterms"}
-                      {step.number === 3 && "Import duty & fee breakdown"}
-                    </div>
-                  </div>
-                </div>
-                {index < steps.length - 1 && (
-                  <ArrowRight
-                    className={`w-5 h-5 flex-shrink-0 ${
-                      isDark ? "text-gray-600" : "text-gray-300"
-                    }`}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Form Content */}
-        <div>
-          {currentStep === 1 && (
-            <DynamicTariffForm
-              onSubmit={handleDynamicFormSubmit}
-              initialData={dynamicFormData || {}}
+    return (
+        <div
+            className={`min-h-screen transition-colors duration-300 ${isDark ? "bg-gray-900" : "bg-gray-50"
+                } relative`}
+        >
+            {/* Subtle Background Pattern */}
+            <div
+                className="absolute inset-0 opacity-[0.02]"
+                style={{
+                    backgroundImage: isDark
+                        ? "radial-gradient(circle, #ffffff 0.5px, transparent 0.5px)"
+                        : "radial-gradient(circle, #000000 0.5px, transparent 0.5px)",
+                    backgroundSize: "30px 30px",
+                }}
             />
-          )}
-          {currentStep === 2 && (
-            <ShippingInfoFormComponent
-              onSubmit={handleShippingInfoSubmit}
-              onBack={handleBackToDynamicForm}
-              initialData={shippingData || undefined}
-            />
-          )}
-        </div>
 
-        {/* Loading / Error */}
-        {(loading || error || fieldErrors) && (
-          <div
-            className={`p-4 mt-6 rounded-xl border shadow-sm ${
-              isDark
-                ? "bg-gray-800 border-gray-600"
-                : "bg-white border-gray-200"
-            }`}
-          >
-            {loading && (
-              <div
-                className={`flex items-center gap-3 ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}
-              >
-                <div className="w-5 h-5 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-                Calculating tariff with optimal duty selection...
-              </div>
-            )}
-            {error && (
-              <div className="flex items-center gap-2 text-red-500">
-                <span className="text-xl">⚠️</span>
-                {error}
-              </div>
-            )}
-            {fieldErrors && (
-              <div className="mt-2">
-                <div
-                  className={`font-semibold ${
-                    isDark ? "text-red-300" : "text-red-700"
-                  }`}
-                >
-                  Validation errors:
-                </div>
-                <ul
-                  className={`mt-2 pl-4 ${
-                    isDark ? "text-red-300" : "text-red-700"
-                  }`}
-                >
-                  {Object.entries(fieldErrors).map(([field, msg]) => (
-                    <li key={field} className="mb-1">
-                      <strong>{field}</strong>: {msg}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
+            <div className="container px-4 py-8 mx-auto max-w-6xl relative z-10">
+                <PageHeader
+                    isDark={isDark}
+                    title="Smart Tariff Calculator"
+                    subtitle="Calculate import duties and fees for your international shipments with precision."
+                />
 
-        {/* Product Summary */}
-        {dynamicFormData && currentStep >= 2 && (
-          <div
-            className={`p-6 mt-6 border rounded-xl ${
-              isDark
-                ? "bg-gray-800 border-gray-700"
-                : "bg-white border-gray-200"
-            }`}
-          >
-            <h3
-              className={`text-lg font-semibold mb-4 flex items-center gap-2 ${
-                isDark ? "text-white" : "text-gray-900"
-              }`}
-            >
-              <Calculator className="w-5 h-5 text-cyan-500" />
-              Product Summary
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 text-sm">
-              <div>
-                <span
-                  className={`font-medium ${
-                    isDark ? "text-gray-400" : "text-gray-500"
-                  }`}
-                >
-                  Product:
-                </span>
-                <div
-                  className={`font-semibold ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  {dynamicFormData.productName || "Not specified"}
-                </div>
-              </div>
-              <div>
-                <span
-                  className={`font-medium ${
-                    isDark ? "text-gray-400" : "text-gray-500"
-                  }`}
-                >
-                  Trade Route:
-                </span>
-                <div
-                  className={`font-semibold ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  {dynamicFormData.exportCountry} →{" "}
-                  {dynamicFormData.importCountry}
-                </div>
-              </div>
-              <div>
-                <span
-                  className={`font-medium ${
-                    isDark ? "text-gray-400" : "text-gray-500"
-                  }`}
-                >
-                  HTS Code:
-                </span>
-                <div
-                  className={`font-semibold ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  {dynamicFormData.htsCode}
-                </div>
-              </div>
-              <div>
-                <span
-                  className={`font-medium ${
-                    isDark ? "text-gray-400" : "text-gray-500"
-                  }`}
-                >
-                  Customs Value:
-                </span>
-                <div
-                  className={`font-semibold ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  {formatMoney(dynamicFormData.customsValue)}
-                </div>
-              </div>
-              {dynamicFormData.quantity && (
+                <ProgressSteps
+                    isDark={isDark}
+                    currentStep={currentStep}
+                    steps={steps}
+                />
+
                 <div>
-                  <span
-                    className={`font-medium ${
-                      isDark ? "text-gray-400" : "text-gray-500"
-                    }`}
-                  >
-                    Quantity:
-                  </span>
-                  <div
-                    className={`font-semibold ${
-                      isDark ? "text-white" : "text-gray-900"
-                    }`}
-                  >
-                    {dynamicFormData.quantity}{" "}
-                    {dynamicFormData.quantity2
-                      ? `+ ${dynamicFormData.quantity2}`
-                      : ""}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* REDESIGNED Result Page */}
-        {isResultReady() && currentStep === 3 && (
-          <div
-            className={`p-8 mt-8 border rounded-2xl shadow-lg transition-all duration-500 ${
-              isDark
-                ? "bg-gray-800 border-gray-700"
-                : "bg-white border-gray-200"
-            }`}
-          >
-            {/* Header */}
-            <div className="flex justify-between items-start mb-8">
-              <div>
-                <h3
-                  className={`text-3xl font-bold flex items-center gap-3 ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  <CheckCircle className="w-8 h-8 text-emerald-500" />
-                  Calculation Complete
-                </h3>
-                <p
-                  className={`mt-2 text-base ${
-                    isDark ? "text-gray-400" : "text-gray-500"
-                  }`}
-                >
-                  Here's your comprehensive import cost breakdown
-                </p>
-              </div>
-            </div>
-
-            {/* Split Layout: Total on Left, Breakdown on Right */}
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-8">
-              {/* LEFT: Total Result (2 columns) */}
-              <div className="lg:col-span-2">
-                <div
-                  className={`p-8 rounded-2xl text-center h-full flex flex-col justify-center ${
-                    isDark
-                      ? "bg-gradient-to-br from-emerald-900/20 to-cyan-900/20 border border-emerald-700/30"
-                      : "bg-gradient-to-br from-emerald-50 to-cyan-50 border border-emerald-200"
-                  }`}
-                >
-                  <p
-                    className={`text-lg font-medium mb-3 ${
-                      isDark ? "text-emerald-300" : "text-emerald-600"
-                    }`}
-                  >
-                    Total Landing Cost
-                  </p>
-                  <div
-                    className={`flex items-center justify-center font-bold ${
-                      isDark ? "text-white" : "text-gray-900"
-                    }`}
-                  >
-                    <span className="text-3xl mr-2">$</span>
-                    <NumberTicker
-                      value={grandTotal}
-                      className="text-5xl md:text-6xl"
-                      style={{ color: isDark ? "#ffffff" : "#111827" }}
-                    />
-                  </div>
-                  <p
-                    className={`text-sm mt-3 ${
-                      isDark ? "text-gray-400" : "text-gray-500"
-                    }`}
-                  >
-                    All duties, fees, and logistics included
-                  </p>
-                </div>
-              </div>
-
-              {/* RIGHT: Breakdown Details (3 columns) */}
-              <div className="lg:col-span-3 space-y-6">
-                {/* Tariff Section */}
-                <div>
-                  <h4
-                    className={`text-lg font-semibold mb-3 flex items-center gap-2 ${
-                      isDark ? "text-white" : "text-gray-800"
-                    }`}
-                  >
-                    <Landmark
-                      className={`w-5 h-5 ${
-                        isDark ? "text-cyan-400" : "text-cyan-500"
-                      }`}
-                    />
-                    Import Duties
-                  </h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div
-                      className={`p-4 rounded-lg ${
-                        isDark ? "bg-gray-700/30" : "bg-gray-50"
-                      }`}
-                    >
-                      <div
-                        className={`text-sm ${
-                          isDark ? "text-gray-400" : "text-gray-500"
-                        }`}
-                      >
-                        Ad Valorem
-                      </div>
-                      <div
-                        className={`text-xl font-semibold ${
-                          isDark ? "text-white" : "text-gray-900"
-                        }`}
-                      >
-                        {formatMoney(tariffResult!.adValPortion)}
-                      </div>
-                    </div>
-                    <div
-                      className={`p-4 rounded-lg ${
-                        isDark ? "bg-gray-700/30" : "bg-gray-50"
-                      }`}
-                    >
-                      <div
-                        className={`text-sm ${
-                          isDark ? "text-gray-400" : "text-gray-500"
-                        }`}
-                      >
-                        Specific
-                      </div>
-                      <div
-                        className={`text-xl font-semibold ${
-                          isDark ? "text-white" : "text-gray-900"
-                        }`}
-                      >
-                        {formatMoney(tariffResult!.specificPortion)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Customs Fees Section */}
-                <div>
-                  <h4
-                    className={`text-lg font-semibold mb-3 flex items-center gap-2 ${
-                      isDark ? "text-white" : "text-gray-800"
-                    }`}
-                  >
-                    <FileText
-                      className={`w-5 h-5 ${
-                        isDark ? "text-cyan-400" : "text-cyan-500"
-                      }`}
-                    />
-                    Customs Fees
-                  </h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div
-                      className={`p-4 rounded-lg ${
-                        isDark ? "bg-gray-700/30" : "bg-gray-50"
-                      }`}
-                    >
-                      <div
-                        className={`text-sm ${
-                          isDark ? "text-gray-400" : "text-gray-500"
-                        }`}
-                      >
-                        MPF
-                      </div>
-                      <div
-                        className={`text-xl font-semibold ${
-                          isDark ? "text-white" : "text-gray-900"
-                        }`}
-                      >
-                        {formatMoney(customsResult!.mpfPortion)}
-                      </div>
-                    </div>
-                    {toNumber(customsResult?.hmfPortion) > 0 && (
-                      <div
-                        className={`p-4 rounded-lg ${
-                          isDark ? "bg-gray-700/30" : "bg-gray-50"
-                        }`}
-                      >
-                        <div
-                          className={`text-sm ${
-                            isDark ? "text-gray-400" : "text-gray-500"
-                          }`}
-                        >
-                          HMF (Ocean)
-                        </div>
-                        <div
-                          className={`text-xl font-semibold ${
-                            isDark ? "text-white" : "text-gray-900"
-                          }`}
-                        >
-                          {formatMoney(customsResult!.hmfPortion)}
-                        </div>
-                      </div>
+                    {currentStep === 1 && (
+                        <DynamicTariffForm
+                            onSubmit={handleDynamicFormSubmit}
+                            initialData={dynamicFormData || {}}
+                        />
                     )}
-                  </div>
-                </div>
 
-                {/* Logistics Section */}
-                <div>
-                  <h4
-                    className={`text-lg font-semibold mb-3 flex items-center gap-2 ${
-                      isDark ? "text-white" : "text-gray-800"
-                    }`}
-                  >
-                    <Truck
-                      className={`w-5 h-5 ${
-                        isDark ? "text-cyan-400" : "text-cyan-500"
-                      }`}
-                    />
-                    Logistics
-                  </h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div
-                      className={`p-4 rounded-lg ${
-                        isDark ? "bg-gray-700/30" : "bg-gray-50"
-                      }`}
-                    >
-                      <div
-                        className={`text-sm ${
-                          isDark ? "text-gray-400" : "text-gray-500"
-                        }`}
-                      >
-                        Freight
-                      </div>
-                      <div
-                        className={`text-xl font-semibold ${
-                          isDark ? "text-white" : "text-gray-900"
-                        }`}
-                      >
-                        {formatMoney(shippingResult!.freightCost)}
-                      </div>
-                    </div>
-                    {insuranceNum > 0 && (
-                      <div
-                        className={`p-4 rounded-lg ${
-                          isDark ? "bg-gray-700/30" : "bg-gray-50"
-                        }`}
-                      >
-                        <div
-                          className={`text-sm ${
-                            isDark ? "text-gray-400" : "text-gray-500"
-                          }`}
-                        >
-                          Freight Insurance
-                        </div>
-                        <div
-                          className={`text-xl font-semibold ${
-                            isDark ? "text-white" : "text-gray-900"
-                          }`}
-                        >
-                          {formatMoney(insuranceNum)}
-                        </div>
-                      </div>
+                    {currentStep === 2 && (
+                        <ScenarioPlanner
+                            isDark={isDark}
+                            defaultSharedData={sharedShippingData}
+                            defaultScenarios={plannerDefaults}
+                            defaultExportCountry={dynamicFormData?.exportCountry}
+                            submitting={aggregatedLoading}
+                            onSubmit={handleScenarioPlanningSubmit}
+                            formId={SCENARIO_PLANNER_FORM_ID}
+                            onDiscover={handleDiscoverCheapestRoute}
+                            discovering={isDiscovering}
+                        />
                     )}
-                  </div>
                 </div>
 
-                {/* Other Duties (if applicable) */}
-                {otherDutiesTotal > 0 && (
-                  <div>
-                    <h4
-                      className={`text-lg font-semibold mb-3 flex items-center gap-2 ${
-                        isDark ? "text-white" : "text-gray-800"
-                      }`}
-                    >
-                      <Scale
-                        className={`w-5 h-5 ${
-                          isDark ? "text-cyan-400" : "text-cyan-500"
-                        }`}
-                      />
-                      Additional Duties
-                    </h4>
-                    <div
-                      className={`p-4 rounded-lg ${
-                        isDark ? "bg-gray-700/30" : "bg-gray-50"
-                      }`}
-                    >
-                      <div
-                        className={`text-sm ${
-                          isDark ? "text-gray-400" : "text-gray-500"
-                        }`}
-                      >
-                        Section 301/232 & AD/CVD
-                      </div>
-                      <div
-                        className={`text-xl font-semibold ${
-                          isDark ? "text-white" : "text-gray-900"
-                        }`}
-                      >
-                        {formatMoney(otherDutiesTotal)}
-                      </div>
-                    </div>
-                  </div>
+                <StatusPanel
+                    isDark={isDark}
+                    loading={aggregatedLoading}
+                    error={displayError}
+                    fieldErrors={fieldErrors}
+                />
+
+                {dynamicFormData && currentStep >= 2 && (
+                    <ProductSummaryCard
+                        isDark={isDark}
+                        data={dynamicFormData}
+                        formatMoney={formatMoney}
+                        actions={
+                            currentStep === 2 ? (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={handleBackToDynamicForm}
+                                        className={`px-6 py-3 text-sm font-medium rounded-lg border transition-all duration-300 min-w-[140px] hover:border-cyan-500 hover:text-cyan-500 ${isDark
+                                                ? "bg-transparent text-gray-300 border-gray-600"
+                                                : "bg-transparent text-gray-600 border-gray-300"
+                                            }`}
+                                    >
+                                        Back to Product Info
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        form={SCENARIO_PLANNER_FORM_ID}
+                                        disabled={aggregatedLoading}
+                                        className={`px-6 py-3 text-sm font-medium rounded-lg border-none transition-all min-w-[160px] text-white ${aggregatedLoading
+                                                ? "bg-gray-500 cursor-not-allowed"
+                                                : "bg-cyan-500 hover:bg-cyan-600 cursor-pointer"
+                                            }`}
+                                    >
+                                        {isDiscovering
+                                            ? "Discovering..."
+                                            : aggregatedLoading
+                                                ? "Calculating..."
+                                                : "Calculate"}
+                                    </button>
+                                </>
+                            ) : null
+                        }
+                    />
                 )}
-              </div>
-            </div>
 
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-6 border-t border-dashed">
-              <button
-                onClick={handleSaveCalculation}
-                disabled={isSaved}
-                className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-all duration-200 ${
-                  isSaved
-                    ? isDark
-                      ? "bg-emerald-600 text-white"
-                      : "bg-emerald-500 text-white"
-                    : isDark
-                    ? "bg-gray-600 hover:bg-gray-500 text-white"
-                    : "bg-gray-700 hover:bg-gray-800 text-white"
-                } disabled:opacity-70 disabled:cursor-not-allowed`}
-              >
-                <Save className="w-4 h-4" />
-                {isSaved ? "Saved!" : "Save Calculation"}
-              </button>
-              <button
-                onClick={handleRestart}
-                className={`w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold rounded-lg transition-colors ${
-                  isDark
-                    ? "bg-cyan-600 hover:bg-cyan-700 text-white"
-                    : "bg-cyan-500 hover:bg-cyan-600 text-white"
-                }`}
-              >
-                <History className="w-4 h-4" />
-                Start New Calculation
-              </button>
+                {currentStep === 3 && scenarios.length > 0 && (
+                    <ScenarioComparisonPanel
+                        isDark={isDark}
+                        presentations={scenarioPresentations}
+                        sharedShippingData={sharedShippingData}
+                        expandedMap={scenarioExpandedMap}
+                        onExpandedChange={handleScenarioExpandedChange}
+                        onRestart={handleRestart}
+                        onSave={handleSaveCalculation}
+                        isSaved={isSaved}
+                        saveMessage={saveMessage}
+                        bestScenarioId={bestScenarioId}
+                        discovering={isDiscovering}
+                        discoverySummary={discoveryMeta}
+                    />
+                )}
             </div>
-            {saveMessage && (
-              <p className="text-center text-sm text-emerald-500 mt-4">
-                {saveMessage}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+        </div>
+    );
 }

@@ -15,7 +15,7 @@ public class CountryDTO {
     public static CountryDTO fromEntity(Country country) {
         CountryDTO dto = new CountryDTO();
         dto.setId(country.getId());
-        dto.setName(country.getName());
+        dto.setName(country.getCountry());
         dto.setIso3(country.getIso3());
         Coordinate coord = country.getCoordinate();
         if (coord != null) {
@@ -28,7 +28,7 @@ public class CountryDTO {
     public static CountryDTO fromEntityWithoutCoordinates(Country country) {
         CountryDTO dto = new CountryDTO();
         dto.setId(country.getId());
-        dto.setName(country.getName());
+        dto.setName(country.getCountry());
         dto.setIso3(country.getIso3());
         // Deliberately not setting coordinates
         return dto;

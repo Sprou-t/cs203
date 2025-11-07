@@ -28,7 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @Component
-@Profile({ "default", "dev" })
+@Profile({ "DISABLED" })  // Temporarily disabled
 public class ParquetTariffSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(ParquetTariffSeeder.class);
@@ -36,6 +36,7 @@ public class ParquetTariffSeeder implements CommandLineRunner {
     private final HsCodeRepository hsCodeRepository;
     private final HtsCodeRepository htsCodeRepository;
     private final AgreementRepository agreementRepository;
+    private final AgreementTypeRepository agreementTypeRepository;
     private final TariffMeasureRepository tariffMeasureRepository;
 
     private final Map<Long, Country> sourceCountryIdToCountry = new HashMap<>();
@@ -52,11 +53,13 @@ public class ParquetTariffSeeder implements CommandLineRunner {
             HsCodeRepository hsCodeRepository,
             HtsCodeRepository htsCodeRepository,
             AgreementRepository agreementRepository,
+            AgreementTypeRepository agreementTypeRepository,
             TariffMeasureRepository tariffMeasureRepository) {
         this.countryRepository = countryRepository;
         this.hsCodeRepository = hsCodeRepository;
         this.htsCodeRepository = htsCodeRepository;
         this.agreementRepository = agreementRepository;
+        this.agreementTypeRepository = agreementTypeRepository;
         this.tariffMeasureRepository = tariffMeasureRepository;
     }
 
@@ -192,16 +195,30 @@ public class ParquetTariffSeeder implements CommandLineRunner {
                             importCountryId, exportCountryId);
                     continue;
                 }
-                Agreement saved = agreementRepository
-                        .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(agreementName.trim(),
-                                importCountry.getIso3(), exportCountry.getIso3())
-                        .orElse(null);
-                if (saved == null) {
-                    saved = findOrCreateAgreement(agreementName.trim(), importCountry, exportCountry);
+                AgreementType savedType = agreementTypeRepository.findByAgreementType(agreementName.trim()).orElse(null);
+                if (savedType == null) {
+                    savedType = findOrCreateAgreementType(agreementName.trim());
                     inserted++;
                 }
+                Agreement savedAgreement = agreementRepository
+                        .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(
+                                agreementName.trim(),
+                                importCountry.getIso3(),
+                                exportCountry.getIso3())
+                        .orElseGet(() -> {
+                            Agreement agreement = new Agreement();
+                            agreement.setAgreement(agreementName.trim());
+                            agreement.setImportCountry(importCountry);
+                            agreement.setExportCountry(exportCountry);
+                            agreement.setStatus(Agreement.Status.active);
+                            agreement.setEffectiveFrom(java.time.LocalDateTime.now());
+                            agreement.setEffectiveTo(null);
+                            agreement.setCreatedBy("PARQUET_SEEDER");
+                            agreement.setUpdatedBy("PARQUET_SEEDER");
+                            return agreementRepository.save(agreement);
+                        });
                 if (sourceAgreementId != null) {
-                    sourceAgreementIdToAgreement.put(sourceAgreementId, saved);
+                    sourceAgreementIdToAgreement.put(sourceAgreementId, savedAgreement);
                 }
             }
         }
@@ -338,20 +355,17 @@ public class ParquetTariffSeeder implements CommandLineRunner {
             return existing.get();
         Country created = new Country();
         created.setIso3(iso3);
-        created.setName(name != null ? name : iso3);
+        created.setCountry(name != null ? name : iso3);
         return countryRepository.save(created);
     }
 
-    private Agreement findOrCreateAgreement(String agreementName, Country importCountry, Country exportCountry) {
-        return agreementRepository
-                .findByAgreementAndImportCountry_Iso3AndExportCountry_Iso3(
-                        agreementName, importCountry.getIso3(), exportCountry.getIso3())
+    private AgreementType findOrCreateAgreementType(String agreementName) {
+        return agreementTypeRepository.findByAgreementType(agreementName)
                 .orElseGet(() -> {
-                    Agreement a = new Agreement();
-                    a.setAgreement(agreementName);
-                    a.setImportCountry(importCountry);
-                    a.setExportCountry(exportCountry);
-                    return agreementRepository.save(a);
+                    AgreementType at = new AgreementType();
+                    at.setAgreementType(agreementName);
+                    at.setDescription("Auto-generated from parquet data");
+                    return agreementTypeRepository.save(at);
                 });
     }
 

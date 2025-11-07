@@ -12,6 +12,7 @@ TODO
 
 # Environment files
 .env
+.env.prod
 
 # IDE settings
 .idea/
@@ -20,3 +21,4 @@ TODO
 .DS_Store
 
 *.pem
+.serena
