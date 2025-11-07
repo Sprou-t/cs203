@@ -41,20 +41,6 @@ interface ScenarioComparisonPanelProps {
     discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
     stageSteps?: Array<{ step: number; total: number; message: string }>;
     importIso3?: string;
-    isDark: boolean;
-    presentations: ScenarioPresentation[];
-    sharedShippingData?: SharedShippingData | null;
-    expandedMap: Record<string, string[]>;
-    onExpandedChange: (scenarioId: string, ids: string[]) => void;
-    onRestart: () => void;
-    onSave: () => void;
-    isSaved: boolean;
-    saveMessage: string;
-    bestScenarioId: string | null;
-    discovering: boolean;
-    discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
-    stageSteps?: Array<{ step: number; total: number; message: string }>;
-    importIso3?: string;
 }
 
 const methodIcons: Record<
@@ -750,13 +736,11 @@ export function ScenarioComparisonPanel({
                                                     {label}
                                                 </p>
                                                 <p className="font-semibold text-foreground">
-                                                    {formatMoney(entry.metrics[key])}
+                                                    {formatMoney(entry.metrics![key])}
                                                 </p>
                                             </div>
                                         ))}
-                                    </div>
-
-                                    {/* Scenario-specific trade news impact */}
+                                    </div>                                    {/* Scenario-specific trade news impact */}
                                     {entry.scenario.result &&
                                         importIso3 &&
                                         entry.scenario.exportCountry && (
