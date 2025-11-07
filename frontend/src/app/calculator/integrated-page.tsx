@@ -804,11 +804,11 @@ export default function IntegratedCalculatorPage({
                 submission.scenarios
                     .map((scenario) => scenario.shippingMethod?.toLowerCase())
                     .filter(
-                        (mode): mode is ShippingInfoForm["shippingMethod"] =>
+                        (mode): mode is "sea" | "air" | "land" =>
                             mode === "sea" || mode === "air" || mode === "land"
                     )
             )
-        );
+        ) as Array<ShippingInfoForm["shippingMethod"]>;
 
         const shippingModesForDiscovery =
             shippingModes.length > 1 ? shippingModes : undefined;
