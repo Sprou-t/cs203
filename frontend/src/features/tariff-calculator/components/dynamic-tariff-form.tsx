@@ -153,39 +153,8 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 		setValue("tariffYear", defaultTariffYearValue, { shouldDirty: false });
 	}, [defaultTariffYearValue, setValue]);
 
-	const previousImportCountry = useRef<string | null>(null);
 	const previousProductName = useRef<string | null>(null);
 	const isProductAutoFilled = useRef(false);
-	const isPrefillingProduct = useRef(false);
-
-	// Clear dependent fields when import country changes
-	useEffect(() => {
-		const currentImportCountry = watchedValues.importCountry;
-		if (!currentImportCountry) {
-			return;
-		}
-
-		const importChanged =
-			previousImportCountry.current &&
-			previousImportCountry.current !== currentImportCountry;
-
-		if (importChanged) {
-			if (isPrefillingProduct.current) {
-				isPrefillingProduct.current = false;
-			} else {
-				// Clear product info when the user switches countries manually
-				setValue("productName", "");
-				setValue("htsCode", "");
-				setSelectedHts(null);
-				setSelectedProduct(null);
-			}
-		} else if (isPrefillingProduct.current) {
-			// Reset the flag even if the country stayed the same
-			isPrefillingProduct.current = false;
-		}
-
-		previousImportCountry.current = currentImportCountry;
-	}, [watchedValues.importCountry, setValue, setSelectedHts, setSelectedProduct]);
 
 	// Clear HTS code when product name changes after auto-fill
 	// This allows fresh HTS suggestions when user edits the product name
@@ -308,21 +277,34 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 		
 			if (product) {
 				// Map product data to form and reset the form with it
-				isPrefillingProduct.current = true;
 				const formData = mapProductToFormData(product);
-				const preservedImportCountry = watchedValues.importCountry || "";
+				const preservedImportCountry =
+					watchedValues.importCountry && watchedValues.importCountry.trim().length > 0
+						? watchedValues.importCountry
+						: formData.importCountry || "";
+				const preservedTariffYear =
+					watchedValues.tariffYear && watchedValues.tariffYear.trim().length > 0
+						? watchedValues.tariffYear
+						: defaultTariffYearValue;
+				const nextProductName =
+					formData.productName && formData.productName.trim().length > 0
+						? formData.productName
+						: watchedValues.productName || "";
 				const mergedFormData = {
 					...formData,
 					importCountry: preservedImportCountry,
+					tariffYear: preservedTariffYear,
+					productName: nextProductName,
 				};
 				reset(mergedFormData);
-				setValue("productName", formData.productName ?? "", { shouldDirty: false });
+				setValue("productName", nextProductName, { shouldDirty: false });
 				setValue("volumeCubicMeters", formData.volumeCubicMeters ?? "", { shouldDirty: false });
 				setValue("weightKg", formData.weightKg ?? "", { shouldDirty: false });
+				setValue("tariffYear", preservedTariffYear, { shouldDirty: false });
 				
 				// Mark as auto-filled and store the initial name
 				isProductAutoFilled.current = true;
-				previousProductName.current = formData.productName || "";
+				previousProductName.current = nextProductName;
 				
 				// Clear selected HTS to allow fresh lookup if user edits
 				setSelectedHts(null);
@@ -331,7 +313,6 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 				reset({});
 				setSelectedHts(null);
 				isProductAutoFilled.current = false;
-				isPrefillingProduct.current = false;
 				previousProductName.current = null;
 			}
 		}, [reset, setSelectedHts, setValue, watchedValues.importCountry]);
@@ -695,15 +676,10 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 					<h3 className={`text-lg font-semibold mb-3 ${isDark ? "text-gray-200" : "text-gray-800"}`}>
 						Select Country Visually
 					</h3>
-					<InteractiveGlobe
-						onCountrySelect={(countryCode) => {
-						setValue("importCountry", countryCode);
-						setValue("exportCountry", "");
-						resetTariffYearToDefault();
-						// Clear dependent fields when country changes
-						setValue("htsCode", "");
-						setSelectedHts(null);
-						}}
+						<InteractiveGlobe
+							onCountrySelect={(countryCode) => {
+							setValue("importCountry", countryCode);
+							}}
 						selectedCountry={importCountry}
 						availableCountries={COUNTRY_COORDINATES}
 						mode="import"
@@ -712,15 +688,14 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 
 					{/* Import Country */}
 					<div className="mb-6">
-						<CountrySelect
-							value={watchedValues.importCountry || ""}
-							onChange={(value) => {
-								setValue("importCountry", value);
-							if (watchedValues.exportCountry === value) {
-								setValue("exportCountry", "");
-							}
-							resetTariffYearToDefault();
-							}}
+							<CountrySelect
+								value={watchedValues.importCountry || ""}
+								onChange={(value) => {
+									setValue("importCountry", value);
+								if (watchedValues.exportCountry === value) {
+									setValue("exportCountry", "");
+								}
+								}}
 							label="Import Country (To) *"
 							placeholder="Select destination..."
 							error={errors.importCountry?.message}
