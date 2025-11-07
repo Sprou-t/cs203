@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { RiskAssessmentPanel } from "./risk-assessment-panel";
+import { NewsImpactBanner } from "./news-impact-banner";
 
 import { NumberTicker } from "@/components/ui/number-ticker";
 import {
@@ -39,6 +40,7 @@ interface ScenarioComparisonPanelProps {
 	discovering: boolean;
 	discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
 	stageSteps?: Array<{ step: number; total: number; message: string }>;
+	importIso3?: string;
 }
 
 const methodIcons: Record<
@@ -92,6 +94,7 @@ export function ScenarioComparisonPanel({
 	discovering,
 	discoverySummary,
 	stageSteps = [],
+	importIso3,
 }: ScenarioComparisonPanelProps) {
 	const readyEntries = useMemo(
 		() =>
@@ -474,6 +477,19 @@ export function ScenarioComparisonPanel({
 							<RiskAssessmentPanel 
 								isDark={isDark}
 								riskAssessment={bestReady.scenario.result.riskAssessment}
+							/>
+						</div>
+					)}
+
+					{/* Display news impact analysis */}
+					{bestReady.scenario.result && importIso3 && bestReady.scenario.exportCountry && (
+						<div className="mt-6">
+							<NewsImpactBanner
+								htsCode={bestReady.scenario.result.tariff.htsCode}
+								importIso3={importIso3}
+								exportIso3={bestReady.scenario.exportCountry}
+								currentTotalDuty={bestReady.metrics.totalDuty}
+								isDark={isDark}
 							/>
 						</div>
 					)}

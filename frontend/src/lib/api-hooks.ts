@@ -494,6 +494,31 @@ export function useProductsByHtsCodeQuery(
     });
 }
 
+// ==================== News Impact Hooks ====================
+
+import type { NewsImpactDTO } from "@/lib/api-client";
+
+// Get news impact predictions for calculator results
+export function useNewsImpactQuery(
+    htsCode: string | undefined,
+    importIso3: string | undefined,
+    exportIso3: string | undefined,
+    currentTotalDuty: number | undefined,
+    options?: UseQueryOptions<NewsImpactDTO[], Error>
+) {
+    const api = useAuthorizedApi({ bypassAuth: true });
+
+    return useQuery<NewsImpactDTO[], Error>({
+        queryKey: ["news-impact", htsCode, importIso3, exportIso3, currentTotalDuty],
+        queryFn: ({ signal }) =>
+            api.fetchNewsImpact(htsCode!, importIso3!, exportIso3!, currentTotalDuty!, { signal }),
+        enabled: Boolean(htsCode && importIso3 && exportIso3 && currentTotalDuty !== undefined),
+        staleTime: 1000 * 60 * 5, // cache for 5 minutes
+        retry: false, // Don't retry on 404 (no matching news)
+        ...options,
+    });
+}
+
 // Create product mutation
 export function useCreateProductMutation(
     options?: UseMutationOptions<Product, Error, CreateProductRequest>

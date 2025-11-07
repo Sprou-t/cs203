@@ -1272,6 +1272,27 @@ export interface PaginatedNewsResponse {
     last: boolean;
 }
 
+export interface NewsImpactDTO {
+    newsId: number;
+    headline: string;
+    summary: string;
+    userImpact: string;
+    affectedPercentage: number;
+    affectedDirection: 'POSITIVE' | 'NEGATIVE';
+    urgencyLevel: string;
+    effectiveDate: string;
+    matchedHtsCodes: string[];
+    predictedCostChange: number;
+    predictedNewCost: number;
+    importCountryId?: number;
+    importCountryName?: string;
+    importCountryIso3?: string;
+    exportCountryId?: number;
+    exportCountryName?: string;
+    exportCountryIso3?: string;
+    createdAt: string;
+}
+
 // Get paginated news articles
 export async function getNewsArticles(
     page: number = 0,
@@ -1317,6 +1338,29 @@ export async function processNews(options?: RequestOptions): Promise<NewsProcess
 // Admin: Test Perplexity API
 export async function testPerplexity(options?: RequestOptions): Promise<{ status: string; message: string; response: string }> {
     return http<{ status: string; message: string; response: string }>('/api/admin/newsroom/test-perplexity', {
+        method: 'GET',
+        signal: options?.signal,
+        baseUrl: options?.baseUrl,
+        ...(options?.token ? { token: options.token } : {}),
+    });
+}
+
+// Get news impact predictions for calculator results
+export async function getNewsImpact(
+    htsCode: string,
+    importIso3: string,
+    exportIso3: string,
+    currentTotalDuty: number,
+    options?: RequestOptions
+): Promise<NewsImpactDTO[]> {
+    const params = new URLSearchParams({
+        htsCode,
+        importIso3,
+        exportIso3,
+        currentTotalDuty: currentTotalDuty.toString(),
+    });
+
+    return http<NewsImpactDTO[]>(`/api/news/impact?${params}`, {
         method: 'GET',
         signal: options?.signal,
         baseUrl: options?.baseUrl,
@@ -1495,6 +1539,7 @@ export const api = {
     // Newsroom operations
     getNewsArticles,
     getNewsArticleById,
+    getNewsImpact,
     processNews,
     testPerplexity,
     // Product operations
