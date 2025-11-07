@@ -62,6 +62,8 @@ const dynamicTariffSchema = z.object({
 		.string()
 		.max(200, "Product description too long (max 200 characters)")
 		.optional(),
+	volumeCubicMeters: z.string().optional(),
+	weightKg: z.string().optional(),
 });
 
 type DynamicTariffForm = z.infer<typeof dynamicTariffSchema>;
@@ -154,27 +156,36 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 	const previousImportCountry = useRef<string | null>(null);
 	const previousProductName = useRef<string | null>(null);
 	const isProductAutoFilled = useRef(false);
+	const isPrefillingProduct = useRef(false);
 
 	// Clear dependent fields when import country changes
 	useEffect(() => {
-		if (!watchedValues.importCountry) {
+		const currentImportCountry = watchedValues.importCountry;
+		if (!currentImportCountry) {
 			return;
 		}
 
-		if (
+		const importChanged =
 			previousImportCountry.current &&
-			previousImportCountry.current !== watchedValues.importCountry
-		) {
-			// Clear product name and HTS code when country actually changes
-			// This prevents stale suggestions from the wrong country
-			setValue("productName", "");
-			setValue("htsCode", "");
-			setSelectedHts(null);
-			setSelectedProduct(null);
+			previousImportCountry.current !== currentImportCountry;
+
+		if (importChanged) {
+			if (isPrefillingProduct.current) {
+				isPrefillingProduct.current = false;
+			} else {
+				// Clear product info when the user switches countries manually
+				setValue("productName", "");
+				setValue("htsCode", "");
+				setSelectedHts(null);
+				setSelectedProduct(null);
+			}
+		} else if (isPrefillingProduct.current) {
+			// Reset the flag even if the country stayed the same
+			isPrefillingProduct.current = false;
 		}
 
-		previousImportCountry.current = watchedValues.importCountry;
-	}, [watchedValues.importCountry, setValue]);
+		previousImportCountry.current = currentImportCountry;
+	}, [watchedValues.importCountry, setValue, setSelectedHts, setSelectedProduct]);
 
 	// Clear HTS code when product name changes after auto-fill
 	// This allows fresh HTS suggestions when user edits the product name
@@ -291,29 +302,39 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 		setIsYearMenuOpen(false);
 	}, [setValue]);
 
-	// Handle saved product selection
-	const handleProductSelect = useCallback((product: Product | null) => {
-		setSelectedProduct(product);
+		// Handle saved product selection
+		const handleProductSelect = useCallback((product: Product | null) => {
+			setSelectedProduct(product);
 		
-		if (product) {
-			// Map product data to form and reset the form with it
-			const formData = mapProductToFormData(product);
-			reset(formData);
-			
-			// Mark as auto-filled and store the initial name
-			isProductAutoFilled.current = true;
-			previousProductName.current = formData.productName || "";
-			
-			// Clear selected HTS to allow fresh lookup if user edits
-			setSelectedHts(null);
-		} else {
-			// Clear the form when product is deselected
-			reset({});
-			setSelectedHts(null);
-			isProductAutoFilled.current = false;
-			previousProductName.current = null;
-		}
-	}, [reset]);
+			if (product) {
+				// Map product data to form and reset the form with it
+				isPrefillingProduct.current = true;
+				const formData = mapProductToFormData(product);
+				const preservedImportCountry = watchedValues.importCountry || "";
+				const mergedFormData = {
+					...formData,
+					importCountry: preservedImportCountry,
+				};
+				reset(mergedFormData);
+				setValue("productName", formData.productName ?? "", { shouldDirty: false });
+				setValue("volumeCubicMeters", formData.volumeCubicMeters ?? "", { shouldDirty: false });
+				setValue("weightKg", formData.weightKg ?? "", { shouldDirty: false });
+				
+				// Mark as auto-filled and store the initial name
+				isProductAutoFilled.current = true;
+				previousProductName.current = formData.productName || "";
+				
+				// Clear selected HTS to allow fresh lookup if user edits
+				setSelectedHts(null);
+			} else {
+				// Clear the form when product is deselected
+				reset({});
+				setSelectedHts(null);
+				isProductAutoFilled.current = false;
+				isPrefillingProduct.current = false;
+				previousProductName.current = null;
+			}
+		}, [reset, setSelectedHts, setValue, watchedValues.importCountry]);
 
 	// Handle tariff measure selection change
 	const handleTariffMeasureChange = useCallback(
@@ -644,6 +665,8 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 			</div>
 
 			<form onSubmit={handleSubmit(handleFormSubmit)}>
+				<input type="hidden" {...register("volumeCubicMeters")} />
+				<input type="hidden" {...register("weightKg")} />
 				{/* Product Selector - Quick Start */}
 				<ProductSelector
 					selectedProduct={selectedProduct}

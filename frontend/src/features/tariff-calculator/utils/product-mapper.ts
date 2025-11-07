@@ -10,6 +10,8 @@ export type DynamicTariffFormData = {
   quantity2?: string;
   productName?: string;
   productDescription?: string;
+  volumeCubicMeters?: string;
+  weightKg?: string;
 };
 
 /**
@@ -37,9 +39,9 @@ export function mapProductToFormData(
     // Product description comes from notes field
     productDescription: product.notes || "",
 
-    // Note: weightKg and volumeCubicMeters are shipping info fields
-    // They're not part of DynamicTariffForm (step 1), they're used in step 2
-    // If needed in the future, add to the form schema
+    // Shipping details to seed the scenario planner defaults later
+    volumeCubicMeters: product.volumeCubicMeters?.toString() || "",
+    weightKg: product.weightKg?.toString() || "",
   };
 }
 
