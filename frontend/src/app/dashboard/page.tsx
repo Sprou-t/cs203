@@ -13,62 +13,61 @@ import {
     Users,
 } from "lucide-react";
 import { useProductCountQuery } from "@/lib/api-hooks";
-import { useUser } from "@clerk/nextjs";
 
 export default function Dashboard() {
-    const { user, isLoaded } = useUser();
-    const { resolvedTheme } = useTheme();
-    const isDark = useMemo(() => resolvedTheme === "dark", [resolvedTheme]);
-    const [isMounted, setIsMounted] = useState(false);
+	const { user, isLoaded } = useUser();
+	const { resolvedTheme } = useTheme();
+	const isDark = useMemo(() => resolvedTheme === "dark", [resolvedTheme]);
+	const [isMounted, setIsMounted] = useState(false);
+	
+	// Fetch product count from database (only on client)
+	const { data: productCount, isLoading: isLoadingProductCount } = useProductCountQuery();
 
-    // Fetch product count from database (only on client)
-    const { data: productCount, isLoading: isLoadingProductCount } = useProductCountQuery();
+	useEffect(() => {
+		setIsMounted(true);
+	}, []);
 
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
+	// Memoize stats to prevent hydration mismatch
+	const stats = useMemo(() => [
+		{
+			icon: Calculator,
+			label: "Total Calculations",
+			value: "24",
+			change: "+12%",
+			trend: "up",
+		},
+		{
+			icon: DollarSign,
+			label: "Duties Calculated",
+			value: "$45,230",
+			change: "+8%",
+			trend: "up",
+		},
+		{
+			icon: Globe,
+			label: "Countries",
+			value: "12",
+			change: "+2",
+			trend: "up",
+		},
+		{
+			icon: Package,
+			label: "Product Types",
+			value: !isMounted || isLoadingProductCount ? "0" : String(productCount ?? 0),
+			change: !isMounted || !productCount || productCount === 0 ? "0" : `+${productCount}`,
+			trend: "up",
+		},
+	], [isMounted, isLoadingProductCount, productCount]);
 
-    // Memoize stats to prevent hydration mismatch
-    const stats = useMemo(() => [
-        {
-            icon: Calculator,
-            label: "Total Calculations",
-            value: "24",
-            change: "+12%",
-            trend: "up",
-        },
-        {
-            icon: DollarSign,
-            label: "Duties Calculated",
-            value: "$45,230",
-            change: "+8%",
-            trend: "up",
-        },
-        {
-            icon: Globe,
-            label: "Countries",
-            value: "12",
-            change: "+2",
-            trend: "up",
-        },
-        {
-            icon: Package,
-            label: "Product Types",
-            value: !isMounted || isLoadingProductCount ? "0" : String(productCount ?? 0),
-            change: !isMounted || !productCount || productCount === 0 ? "0" : `+${productCount}`,
-            trend: "up",
-        },
-    ], [isMounted, isLoadingProductCount, productCount]);
-
-    if (!isMounted || !isLoaded) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-900">
-                <div className="text-white">
-                    Loading...
-                </div>
-            </div>
-        );
-    }
+	if (!isMounted || !isLoaded) {
+		return (
+			<div className="min-h-screen flex items-center justify-center bg-gray-900">
+				<div className="text-white">
+					Loading...
+				</div>
+			</div>
+		);
+	}
 
     const recentActivity = [
         {

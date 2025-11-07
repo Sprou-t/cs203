@@ -42,9 +42,7 @@ export function Header() {
     return (
         <header
             suppressHydrationWarning
-            className={`sticky top-0 z-50 border-b transition-all duration-300 ${
-                isDark ? 'border-gray-600 bg-gray-900' : 'border-gray-200 bg-white'
-            }`}
+            className="sticky top-0 z-50 border-b transition-all duration-300 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-600"
         >
             <div className="container mx-auto flex h-16 items-center justify-between px-4 max-w-6xl">
                 <Link

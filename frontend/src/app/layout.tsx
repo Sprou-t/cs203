@@ -19,22 +19,22 @@ export default function RootLayout({
 }: {
     children: React.ReactNode
 }) {
-    return (
-        <ClerkProvider>
-            <html lang="en" suppressHydrationWarning>
-                <body className={inter.className}>
-                    <AppProviders>
-                        <div className="min-h-screen flex flex-col">
-                            <Header />
-                            <main className="flex-1">
-                                {children}
-                            </main>
-                            <Footer />
-                        </div>
-                        <ChatBot />
-                    </AppProviders>
-                </body>
-            </html>
-        </ClerkProvider>
-    )
+  return (
+    <ClerkProvider>
+      <html lang="en" suppressHydrationWarning>
+        <body className={inter.className}>
+          <AppProviders>
+            <div className="min-h-screen flex flex-col">
+              <Header />
+              <main className="flex-1">
+                {children}
+              </main>
+              <Footer />
+            </div>
+            <ChatBot />
+          </AppProviders>
+        </body>
+      </html>
+    </ClerkProvider>
+  )
 }

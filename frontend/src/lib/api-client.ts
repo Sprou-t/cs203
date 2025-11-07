@@ -583,7 +583,7 @@ export type RequestOptions = {
 };
 
 const getBaseUrl = () => {
-    return process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:8080";
+  return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 };
 
 async function http<TResponse>(
