@@ -1,5 +1,6 @@
 "use client";
 
+import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import { useMemo, useEffect, useState } from "react";
 import {
