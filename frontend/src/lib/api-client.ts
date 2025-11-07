@@ -458,7 +458,7 @@ export type RequestOptions = {
 };
 
 const getBaseUrl = () => {
-    return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+    return process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:8080";
 };
 
 async function http<TResponse>(
@@ -525,7 +525,7 @@ export async function calculateTariff(
   data: CalculateTariffRequest,
   options?: RequestOptions
 ): Promise<CalculateTariffResponse> {
-  return http<CalculateTariffResponse>("/api/v1/tariffs/calculate", {
+    return http<CalculateTariffResponse>("/api/v1/tariffs/calculate", {
     method: "POST",
     body: JSON.stringify(data),
     signal: options?.signal,
@@ -539,7 +539,7 @@ export async function getCustoms(
   data: CalculateCustomsRequest,
   options?: RequestOptions
 ): Promise<CalculateCustomsResponse> {
-  return http<CalculateCustomsResponse>("/api/v1/customs/calculate", {
+    return http<CalculateCustomsResponse>("/api/v1/customs/calculate", {
     method: "POST",
     body: JSON.stringify(data),
     signal: options?.signal,

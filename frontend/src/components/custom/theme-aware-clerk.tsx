@@ -3,7 +3,6 @@
 import { SignIn, SignUp, UserButton } from '@clerk/nextjs'
 import { dark } from '@clerk/themes'
 import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
 
 interface ThemeAwareAuthProps {
     type: 'signin' | 'signup'

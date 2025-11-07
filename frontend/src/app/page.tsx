@@ -3,17 +3,13 @@
 import Link from 'next/link'
 import { Calculator, Zap, Shield, Check, ArrowRight, BarChart3 } from 'lucide-react'
 import { useTheme } from 'next-themes'
-// TEMPORARY: Clerk disabled for debugging
-// import { useUser } from '@clerk/nextjs'
+import { useUser } from '@clerk/nextjs'
 import { useMemo } from 'react'
 import { LineShadowText } from "@/components/ui/line-shadow-text"
 
 export default function HomePage() {
     const { resolvedTheme } = useTheme()
-    // TEMPORARY: Clerk disabled for debugging
-    // const { isSignedIn, isLoaded } = useUser()
-    const isSignedIn = false; // Stub for testing
-    const isLoaded = true; // Stub for testing
+    const { isSignedIn, isLoaded } = useUser()
     const isDark = useMemo(() => resolvedTheme === 'dark', [resolvedTheme])
     const canRenderAuth = isLoaded
 
@@ -82,23 +78,12 @@ export default function HomePage() {
                                     <ArrowRight className="w-5 h-5" />
                                 </Link>
                             ) : (
-                                <>
-                                    <Link
-                                        href="/sign-up"
-                                        className="inline-flex items-center gap-2 justify-center font-semibold text-lg bg-cyan-500 text-white px-8 py-4 rounded-lg transition-all duration-300 hover:bg-cyan-600"
-                                    >
-                                        Get Started Free
-                                    </Link>
-                                    <Link
-                                        href="/sign-in"
-                                        className={`font-semibold text-lg bg-transparent px-8 py-4 rounded-lg border transition-all duration-300 hover:border-cyan-500 hover:text-cyan-500 ${isDark
-                                                ? 'border-gray-600 text-gray-300'
-                                                : 'border-gray-300 text-gray-500'
-                                            }`}
-                                    >
-                                        Sign In
-                                    </Link>
-                                </>
+                                <Link
+                                    href="/calculator"
+                                    className="inline-flex items-center gap-2 justify-center font-semibold text-lg bg-cyan-500 text-white px-8 py-4 rounded-lg transition-all duration-300 hover:bg-cyan-600"
+                                >
+                                    Get Started Free
+                                </Link>
                             )}
                         </div>
                     )}
@@ -186,8 +171,8 @@ export default function HomePage() {
                         {/* Ready to Get Started Box */}
                         <div
                             className={`rounded-xl p-8 text-center ${isDark
-                                    ? 'bg-gradient-to-br from-cyan-500/10 to-blue-500/10'
-                                    : 'bg-gradient-to-br from-cyan-500/5 to-blue-500/5'
+                                ? 'bg-gradient-to-br from-cyan-500/10 to-blue-500/10'
+                                : 'bg-gradient-to-br from-cyan-500/5 to-blue-500/5'
                                 }`}
                         >
                             <div className="w-16 h-16 bg-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-6">

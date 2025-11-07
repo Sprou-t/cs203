@@ -1,13 +1,10 @@
 "use client";
 
-// CLERK TEMPORARILY DISABLED - Uncomment to re-enable authentication
-// import { useAuth } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
 import { useState } from "react";
 
 export default function TestTokenPage() {
-    // CLERK TEMPORARILY DISABLED - Uncomment to re-enable authentication
-    // const { getToken } = useAuth();
-    const getToken = async () => null;  // Stubbed for testing
+    const { getToken } = useAuth();
 
     const [token, setToken] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);

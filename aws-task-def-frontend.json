@@ -28,7 +28,7 @@
                 },
                 {
                     "name": "NEXT_PUBLIC_API_URL",
-                    "value": "http://backend.cs203.local:8080"
+                    "value": "https://tariffease.org"
                 }
             ],
             "secrets": [
