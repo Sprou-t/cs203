@@ -704,8 +704,8 @@ export function ScenarioComparisonPanel({
                                             <p className="text-xs uppercase tracking-wide text-muted-foreground">
                                                 Total landing cost
                                             </p>
-                                            <p className="text-xl font-semibold tabular-nums">
-                                                {formatMoney(entry.metrics.grandTotal)}
+                                            <p className="font-semibold text-foreground">
+                                                {formatMoney(entry.metrics[key])}
                                             </p>
                                         </div>
                                         {isBest ? (
