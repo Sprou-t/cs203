@@ -141,12 +141,12 @@ export function ScenarioComparisonPanel({
     const containerClasses = `p-8 mt-8 border rounded-3xl shadow-xl transition-all ${isDark ? "bg-gray-950/70 border-gray-800" : "bg-white border-gray-200"
         }`;
 
-    const hasReadyScenario = readyEntries.length > 0;
-    const showWinnerBanner = hasReadyScenario && readyEntries.length > 1;
-    const showDetailedBreakdowns = presentations.length > 1;
-    const progressLabel = discoverySummary && discoverySummary.total > 0
-        ? `${discoverySummary.completed}/${discoverySummary.total}`
-        : null;
+	const hasReadyScenario = readyEntries.length > 0;
+	const showWinnerBanner = hasReadyScenario && readyEntries.length > 1;
+	const showDetailedBreakdowns = presentations.length > 1;
+	const progressLabel = discoverySummary && discoverySummary.total > 0
+		? `${discoverySummary.completed}/${discoverySummary.total}`
+		: null;
 
     return (
         <div className={containerClasses}>
@@ -167,82 +167,85 @@ export function ScenarioComparisonPanel({
                     </p>
                 </div>
 
-                {sharedShippingData ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className={chipClasses}>
-                            <span className="font-semibold">Weight</span>
-                            {sharedShippingData.weightKg} kg
-                        </span>
-                        <span className={chipClasses}>
-                            <span className="font-semibold">Volume</span>
-                            {sharedShippingData.volumeCubicMeters} m³
-                        </span>
-                        {(["isHazardous", "isRefrigerated", "isFragile"] as const)
-                            .filter((key) => sharedShippingData[key] === "yes")
-                            .map((key) => (
-                                <span key={key} className={chipClasses}>
-                                    Special: {key.replace("is", "")}
-                                </span>
-                            ))}
-                    </div>
-                ) : null}
-            </header>
+				{sharedShippingData ? (
+					<div className="flex flex-wrap items-center gap-2">
+						<span className={chipClasses}>
+							<span className="font-semibold">Weight</span>
+							{sharedShippingData.weightKg} kg
+						</span>
+						<span className={chipClasses}>
+							<span className="font-semibold">Volume</span>
+							{sharedShippingData.volumeCubicMeters} m³
+						</span>
+						{(["isHazardous", "isRefrigerated", "isFragile"] as const)
+							.filter((key) => sharedShippingData[key] === "yes")
+							.map((key) => (
+								<span key={key} className={chipClasses}>
+									Special: {key.replace("is", "")}
+								</span>
+							))}
+					</div>
+				) : null}
+			</header>
 
-            {stageSteps.length > 0 ? (
-                <div className={`mt-5 rounded-xl border px-4 py-3 text-xs ${isDark
-                    ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
-                    : "border-cyan-200 bg-cyan-50 text-cyan-700"
-                    }`}
-                >
-                    <p className="mb-2 font-semibold tracking-wide">Discovery Progress</p>
-                    <ol className="space-y-1">
-                        {stageSteps
-                            .slice()
-                            .sort((a, b) => a.step - b.step)
-                            .map((stage) => (
-                                <li key={`${stage.step}-${stage.message}`}>
-                                    <span className="font-medium">
-                                        Step {stage.step}/{stage.total}
-                                    </span>{" "}
-                                    <span className="opacity-80">{stage.message}</span>
-                                </li>
-                            ))}
-                    </ol>
-                </div>
-            ) : null}
+			{stageSteps.length > 0 ? (
+				<div className={`mt-5 rounded-xl border px-4 py-3 text-xs ${
+					isDark
+						? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
+						: "border-cyan-200 bg-cyan-50 text-cyan-700"
+				}`}
+				>
+					<p className="mb-2 font-semibold tracking-wide">Discovery Progress</p>
+					<ol className="space-y-1">
+						{stageSteps
+							.slice()
+							.sort((a, b) => a.step - b.step)
+							.map((stage) => (
+								<li key={`${stage.step}-${stage.message}`}>
+									<span className="font-medium">
+										Step {stage.step}/{stage.total}
+									</span>{" "}
+									<span className="opacity-80">{stage.message}</span>
+								</li>
+							))}
+					</ol>
+				</div>
+			) : null}
 
-            {discovering && !hasReadyScenario ? (
-                <div
-                    className={`mt-6 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${isDark
-                        ? "border-cyan-700/50 bg-cyan-950/40 text-cyan-100"
-                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
-                        }`}
-                >
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <div>
-                        <p className="font-semibold">Searching for cost-effective routes…</p>
-                        <p className="text-xs opacity-80">
-                            We’ll surface options as soon as the backend finishes each evaluation.
-                            {progressLabel ? ` (${progressLabel})` : ""}
-                        </p>
-                    </div>
-                </div>
-            ) : null}
-            {discovering && hasReadyScenario ? (
-                <div
-                    className={`mt-6 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${isDark
-                        ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
-                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
-                        }`}
-                >
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>
-                        Still evaluating additional routes
-                        {progressLabel ? ` (${progressLabel})` : ""}; the table will
-                        update as cheaper options appear.
-                    </span>
-                </div>
-            ) : null}
+		{discovering && !hasReadyScenario ? (
+			<div
+				className={`mt-6 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
+					isDark
+						? "border-cyan-700/50 bg-cyan-950/40 text-cyan-100"
+						: "border-cyan-200 bg-cyan-50 text-cyan-700"
+				}`}
+			>
+				<Loader2 className="h-4 w-4 animate-spin" />
+				<div>
+					<p className="font-semibold">Searching for cost-effective routes…</p>
+					<p className="text-xs opacity-80">
+						We’ll surface options as soon as the backend finishes each evaluation.
+						{progressLabel ? ` (${progressLabel})` : ""}
+					</p>
+				</div>
+			</div>
+		) : null}
+		{discovering && hasReadyScenario ? (
+			<div
+				className={`mt-6 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+					isDark
+						? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
+						: "border-cyan-200 bg-cyan-50 text-cyan-700"
+				}`}
+			>
+				<Loader2 className="h-3.5 w-3.5 animate-spin" />
+				<span>
+					Still evaluating additional routes
+					{progressLabel ? ` (${progressLabel})` : ""}; the table will
+					update as cheaper options appear.
+				</span>
+			</div>
+		) : null}
 
             {!hasReadyScenario && !discovering ? (
                 <div
@@ -299,42 +302,46 @@ export function ScenarioComparisonPanel({
                                 ) : null}
                             </div>
 
-                            <div>
-                                <p
-                                    className={`text-xs uppercase tracking-wide ${isDark ? "text-emerald-200/80" : "text-emerald-600"
-                                        }`}
-                                >
-                                    Total landing cost
-                                </p>
-                                <div
-                                    className={`mt-2 flex items-end gap-2 text-4xl font-bold ${isDark ? "text-white" : "text-gray-900"
-                                        }`}
-                                >
-                                    <span className="text-3xl">$</span>
-                                    <NumberTicker
-                                        value={bestReady.metrics.grandTotal}
-                                        decimalPlaces={2}
-                                        className="leading-none"
-                                        style={{ color: isDark ? "#ffffff" : "#111827" }}
-                                    />
-                                </div>
-                                <p
-                                    className={`mt-2 text-sm ${isDark ? "text-gray-300" : "text-gray-600"
-                                        }`}
-                                >
-                                    Includes duties, customs fees, freight, insurance, and the value of goods.
-                                </p>
-                                {discoverySummary ? (
-                                    <p
-                                        className={`mt-2 text-xs ${isDark ? "text-emerald-200/80" : "text-emerald-700"
-                                            }`}
-                                    >
-                                        Evaluated {discoverySummary.completed} of {discoverySummary.total} scenario
-                                        {discoverySummary.total === 1 ? "" : "s"}
-                                        {discoverySummary.truncated ? " (more available on demand)" : ""}.
-                                    </p>
-                                ) : null}
-                            </div>
+							<div>
+								<p
+									className={`text-xs uppercase tracking-wide ${
+										isDark ? "text-emerald-200/80" : "text-emerald-600"
+									}`}
+								>
+									Total landing cost
+								</p>
+								<div
+									className={`mt-2 flex items-end gap-2 text-4xl font-bold ${
+										isDark ? "text-white" : "text-gray-900"
+									}`}
+								>
+									<span className="text-3xl">$</span>
+									<NumberTicker
+										value={bestReady.metrics.grandTotal}
+										decimalPlaces={2}
+										className="leading-none"
+										style={{ color: isDark ? "#ffffff" : "#111827" }}
+									/>
+								</div>
+							<p
+								className={`mt-2 text-sm ${
+									isDark ? "text-gray-300" : "text-gray-600"
+								}`}
+							>
+								Includes duties, customs fees, freight, insurance, and the value of goods.
+							</p>
+		{discoverySummary ? (
+			<p
+				className={`mt-2 text-xs ${
+					isDark ? "text-emerald-200/80" : "text-emerald-700"
+				}`}
+			>
+				Evaluated {discoverySummary.completed} of {discoverySummary.total} scenario
+				{discoverySummary.total === 1 ? "" : "s"}
+				{discoverySummary.truncated ? " (more available on demand)" : ""}.
+			</p>
+		) : null}
+						</div>
 
                             <div className="space-y-3">
                                 <p
@@ -454,7 +461,7 @@ export function ScenarioComparisonPanel({
                     </div>
 
                     {/* Display risk assessment panel for best option */}
-                    {bestReady.scenario.result?.riskAssessment && (
+                    {bestReady.scenario.result?.risk && (
                         <div className="mt-6 rounded-2xl border border-dashed p-4 md:p-6">
                             <h5
                                 className={`text-sm font-semibold uppercase tracking-wide mb-4 ${isDark ? "text-gray-300" : "text-gray-600"
@@ -464,47 +471,48 @@ export function ScenarioComparisonPanel({
                             </h5>
                             <RiskAssessmentPanel
                                 isDark={isDark}
-                                riskAssessment={bestReady.scenario.result.riskAssessment}
+                                riskAssessment={bestReady.scenario.result.risk}
                             />
                         </div>
                     )}
 
-                    {/* Highlighted news impact for best scenario */}
-                    {bestReady.scenario.result &&
-                        importIso3 &&
-                        bestReady.scenario.exportCountry && (
-                            <div className="mt-6">
-                                <NewsImpactBanner
-                                    htsCode={bestReady.scenario.result.tariff.htsCode}
-                                    importIso3={importIso3}
-                                    exportIso3={bestReady.scenario.exportCountry}
-                                    currentTotalDuty={bestReady.metrics.totalDuty}
-                                    isDark={isDark}
-                                />
-                            </div>
-                        )}
+					{/* Highlighted news impact for best scenario */}
+					{bestReady.scenario.result &&
+						importIso3 &&
+						bestReady.scenario.exportCountry && (
+							<div className="mt-6">
+								<NewsImpactBanner
+									htsCode={bestReady.scenario.result.tariff.htsCode}
+									importIso3={importIso3}
+									exportIso3={bestReady.scenario.exportCountry}
+									currentTotalDuty={bestReady.metrics.totalDuty}
+									isDark={isDark}
+								/>
+							</div>
+						)}
 
-                    <div className="mt-8 rounded-2xl border border-dashed p-4 md:p-6">
-                        <h5
-                            className={`text-sm font-semibold uppercase tracking-wide ${isDark ? "text-gray-300" : "text-gray-600"
-                                }`}
-                        >
-                            Detailed breakdown — {bestReady.scenario.name}
-                        </h5>
-                        <div className="mt-4">
-                            <CostBreakdown
-                                items={
-                                    bestReady.metrics.breakdownItems as CostBreakdownItem[]
-                                }
-                                openValues={expandedMap[`${bestReady.scenario.scenarioId}-best`] ?? []}
-                                onOpenChange={(ids) =>
-                                    onExpandedChange(`${bestReady.scenario.scenarioId}-best`, ids)
-                                }
-                            />
-                        </div>
-                    </div>
-                </section>
-            ) : null}
+					<div className="mt-8 rounded-2xl border border-dashed p-4 md:p-6">
+						<h5
+							className={`text-sm font-semibold uppercase tracking-wide ${
+								isDark ? "text-gray-300" : "text-gray-600"
+							}`}
+						>
+							Detailed breakdown — {bestReady.scenario.name}
+						</h5>
+						<div className="mt-4">
+							<CostBreakdown
+								items={
+									bestReady.metrics.breakdownItems as CostBreakdownItem[]
+								}
+								openValues={expandedMap[`${bestReady.scenario.scenarioId}-best`] ?? []}
+								onOpenChange={(ids) =>
+									onExpandedChange(`${bestReady.scenario.scenarioId}-best`, ids)
+								}
+							/>
+						</div>
+					</div>
+				</section>
+			) : null}
 
             {hasReadyScenario && readyEntries.length > 1 ? (
                 <section className="mt-10 space-y-6">
@@ -622,166 +630,180 @@ export function ScenarioComparisonPanel({
                 </section>
             ) : null}
 
-            {showDetailedBreakdowns ? (
-                <section className="mt-10 space-y-6">
-                    <h4
-                        className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"
-                            }`}
-                    >
-                        Detailed scenario breakdowns
-                    </h4>
-                    <div className="grid gap-6 lg:grid-cols-2">
-                        {presentations.map((entry) => {
-                            const Icon = methodIcons[entry.scenario.shippingMethod];
-                            const expandedIds = expandedMap[entry.scenario.scenarioId] ?? [];
+			{showDetailedBreakdowns ? (
+				<section className="mt-10 space-y-6">
+					<h4
+						className={`text-lg font-semibold ${
+							isDark ? "text-white" : "text-gray-900"
+						}`}
+					>
+						Detailed scenario breakdowns
+					</h4>
+					<div className="grid gap-6 lg:grid-cols-2">
+						{presentations.map((entry) => {
+						const Icon = methodIcons[entry.scenario.shippingMethod];
+						const expandedIds = expandedMap[entry.scenario.scenarioId] ?? [];
 
-                            if (entry.scenario.status === "loading") {
-                                return (
-                                    <div
-                                        key={entry.scenario.scenarioId}
-                                        className={`rounded-2xl border p-6 ${isDark
-                                            ? "border-gray-800 bg-gray-950/60"
-                                            : "border-gray-200 bg-white"
-                                            }`}
-                                    >
-                                        <div className="flex items-center gap-3 text-sm font-semibold">
-                                            <Loader2 className="h-4 w-4 animate-spin" />
-                                            Calculating {entry.scenario.name}…
-                                        </div>
-                                    </div>
-                                );
-                            }
-
-                            if (entry.scenario.status === "error") {
-                                return (
-                                    <div
-                                        key={entry.scenario.scenarioId}
-                                        className={`rounded-2xl border p-6 ${isDark
-                                            ? "border-red-700/40 bg-red-950/40"
-                                            : "border-red-200 bg-red-50"
-                                            }`}
-                                    >
-                                        <div className="flex items-start gap-3 text-sm">
-                                            <AlertTriangle className="mt-0.5 h-5 w-5" />
-                                            <div>
-                                                <p className="font-semibold">{entry.scenario.name}</p>
-                                                <p className="text-xs">
-                                                    {entry.scenario.error ||
-                                                        "Unexpected error occurred while calculating this scenario."}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            }
-
-                            if (!entry.metrics) {
-                                return null;
-                            }
-
-                            const isBest =
-                                bestReady?.scenario.scenarioId === entry.scenario.scenarioId;
-
+                        if (entry.scenario.status === "loading") {
                             return (
                                 <div
                                     key={entry.scenario.scenarioId}
-                                    className={`flex flex-col gap-4 rounded-2xl border p-6 ${isDark
+                                    className={`rounded-2xl border p-6 ${isDark
                                         ? "border-gray-800 bg-gray-950/60"
                                         : "border-gray-200 bg-white"
                                         }`}
                                 >
-                                    <header className="flex items-start justify-between gap-3">
-                                        <div>
-                                            <p
-                                                className={`text-sm font-semibold ${isDark ? "text-white" : "text-gray-900"
-                                                    }`}
-                                            >
-                                                {entry.scenario.name}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {entry.tradeRouteLabel}
-                                            </p>
-                                        </div>
-                                        <div
-                                            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${isDark
-                                                ? "bg-gray-900 text-gray-300"
-                                                : "bg-gray-50 text-gray-600"
-                                                }`}
-                                        >
-                                            <Icon className="w-3.5 h-3.5" />
-                                            {entry.scenario.shippingMethod.toUpperCase()}
-                                        </div>
-                                    </header>
-
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <div>
-                                            <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                                                Total landing cost
-                                            </p>
-                                            <p className="text-xl font-semibold tabular-nums">
-                                                {formatMoney(entry.metrics.grandTotal)}
-                                            </p>
-                                        </div>
-                                        {isBest ? (
-                                            <span
-                                                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${isDark
-                                                    ? "bg-emerald-900/80 text-emerald-100"
-                                                    : "bg-emerald-100 text-emerald-700"
-                                                    }`}
-                                            >
-                                                <Crown className="h-3.5 w-3.5" />
-                                                Best pick
-                                            </span>
-                                        ) : (
-                                            <span className="text-xs text-muted-foreground">
-                                                Δ vs best:{" "}
-                                                {deltaLabel(
-                                                    entry.metrics.grandTotal -
-                                                    (bestReady?.metrics.grandTotal ?? 0),
-                                                )}
-                                            </span>
-                                        )}
+                                    <div className="flex items-center gap-3 text-sm font-semibold">
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        Calculating {entry.scenario.name}…
                                     </div>
-
-                                    <div className="grid grid-cols-2 gap-3 text-sm text-muted-foreground">
-                                        {metricPalette.map(({ key, label }) => (
-                                            <div key={key}>
-                                                <p className="text-xs uppercase tracking-wide">
-                                                    {label}
-                                                </p>
-                                                <p className="font-semibold text-foreground">
-                                                    {formatMoney(entry.metrics[key])}
-                                                </p>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    {/* Scenario-specific trade news impact */}
-                                    {entry.scenario.result &&
-                                        importIso3 &&
-                                        entry.scenario.exportCountry && (
-                                            <NewsImpactBanner
-                                                htsCode={entry.scenario.result.tariff.htsCode}
-                                                importIso3={importIso3}
-                                                exportIso3={entry.scenario.exportCountry}
-                                                currentTotalDuty={entry.metrics.totalDuty}
-                                                isDark={isDark}
-                                            />
-                                        )}
-
-                                    <CostBreakdown
-                                        items={entry.metrics.breakdownItems as CostBreakdownItem[]}
-                                        openValues={expandedIds}
-                                        onOpenChange={(ids) =>
-                                            onExpandedChange(entry.scenario.scenarioId, ids)
-                                        }
-                                    />
                                 </div>
                             );
-                        })}
-                    </div>
-                </section>
-            ) : null}
+                        }
+
+                        if (entry.scenario.status === "error") {
+                            return (
+                                <div
+                                    key={entry.scenario.scenarioId}
+                                    className={`rounded-2xl border p-6 ${isDark
+                                        ? "border-red-700/40 bg-red-950/40"
+                                        : "border-red-200 bg-red-50"
+                                        }`}
+                                >
+                                    <div className="flex items-start gap-3 text-sm">
+                                        <AlertTriangle className="mt-0.5 h-5 w-5" />
+                                        <div>
+                                            <p className="font-semibold">{entry.scenario.name}</p>
+                                            <p className="text-xs">
+                                                {entry.scenario.error ||
+                                                    "Unexpected error occurred while calculating this scenario."}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        }
+
+                        if (!entry.metrics) {
+                            return null;
+                        }
+
+                        const isBest =
+                            bestReady?.scenario.scenarioId === entry.scenario.scenarioId;
+
+                        return (
+                            <div
+                                key={entry.scenario.scenarioId}
+                                className={`flex flex-col gap-4 rounded-2xl border p-6 ${isDark
+                                    ? "border-gray-800 bg-gray-950/60"
+                                    : "border-gray-200 bg-white"
+                                    }`}
+                            >
+                                <header className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <p
+                                            className={`text-sm font-semibold ${isDark ? "text-white" : "text-gray-900"
+                                                }`}
+                                        >
+                                            {entry.scenario.name}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {entry.tradeRouteLabel}
+                                        </p>
+                                    </div>
+                                    <div
+                                        className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${isDark
+                                            ? "bg-gray-900 text-gray-300"
+                                            : "bg-gray-50 text-gray-600"
+                                            }`}
+                                    >
+                                        <Icon className="w-3.5 h-3.5" />
+                                        {entry.scenario.shippingMethod.toUpperCase()}
+                                    </div>
+                                </header>
+
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                                            Total landing cost
+                                        </p>
+                                        <p className="text-xl font-semibold tabular-nums">
+                                            {formatMoney(entry.metrics.grandTotal)}
+                                        </p>
+                                    </div>
+                                    {isBest ? (
+                                        <span
+                                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${isDark
+                                                ? "bg-emerald-900/80 text-emerald-100"
+                                                : "bg-emerald-100 text-emerald-700"
+                                                }`}
+                                        >
+                                            <Crown className="h-3.5 w-3.5" />
+                                            Best pick
+                                        </span>
+                                    ) : (
+                                        <span className="text-xs text-muted-foreground">
+                                            Δ vs best:{" "}
+                                            {deltaLabel(
+                                                entry.metrics.grandTotal -
+                                                (bestReady?.metrics.grandTotal ?? 0),
+                                            )}
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3 text-sm text-muted-foreground">
+                                    {metricPalette.map(({ key, label }) => (
+                                        <div key={key}>
+                                            <p className="text-xs uppercase tracking-wide">
+                                                {label}
+                                            </p>
+                                            <p className="font-semibold text-foreground">
+                                                {entry.metrics ? formatMoney(entry.metrics[key]) : "—"}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+
+								{/* Scenario-specific trade news impact */}
+								{entry.scenario.result &&
+									importIso3 &&
+									entry.scenario.exportCountry && (
+										<NewsImpactBanner
+											htsCode={entry.scenario.result.tariff.htsCode}
+											importIso3={importIso3}
+											exportIso3={entry.scenario.exportCountry}
+											currentTotalDuty={entry.metrics.totalDuty}
+											isDark={isDark}
+										/>
+									)}
+
+								<CostBreakdown
+									items={entry.metrics.breakdownItems as CostBreakdownItem[]}
+									openValues={expandedIds}
+									onOpenChange={(ids) =>
+										onExpandedChange(entry.scenario.scenarioId, ids)
+									}
+								/>
+							</div>
+						);
+					})}
+					</div>
+				</section>
+			) : null}
+
+                                <CostBreakdown
+                                    items={entry.metrics.breakdownItems as CostBreakdownItem[]}
+                                    openValues={expandedIds}
+                                    onOpenChange={(ids) =>
+                                        onExpandedChange(entry.scenario.scenarioId, ids)
+                                    }
+                                />
+                            </div>
+                        );
+                    })}
+                </div>
+            </section>
 
             <footer className="mt-10 flex flex-col gap-4 border-t border-dashed pt-6 sm:flex-row sm:items-center sm:justify-center">
                 <button
