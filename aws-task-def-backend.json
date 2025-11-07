@@ -1,0 +1,87 @@
+{
+    "family": "cs203-backend",
+    "networkMode": "awsvpc",
+    "requiresCompatibilities": [
+        "EC2"
+    ],
+    "cpu": "512",
+    "memory": "1024",
+    "executionRoleArn": "arn:aws:iam::108782083795:role/cs203-task-execution-role",
+    "taskRoleArn": "arn:aws:iam::108782083795:role/cs203-task-role",
+    "containerDefinitions": [
+        {
+            "name": "backend",
+            "image": "108782083795.dkr.ecr.ap-southeast-1.amazonaws.com/cs203/backend:latest",
+            "cpu": 512,
+            "memory": 1024,
+            "essential": true,
+            "portMappings": [
+                {
+                    "containerPort": 8080,
+                    "protocol": "tcp"
+                }
+            ],
+            "environment": [
+                {
+                    "name": "SPRING_PROFILES_ACTIVE",
+                    "value": "prod"
+                },
+                {
+                    "name": "AWS_REGION",
+                    "value": "ap-southeast-1"
+                }
+            ],
+            "secrets": [
+                {
+                    "name": "DB_HOST",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/DB_HOST"
+                },
+                {
+                    "name": "DB_PORT",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/DB_PORT"
+                },
+                {
+                    "name": "DB_NAME",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/DB_NAME"
+                },
+                {
+                    "name": "DB_USERNAME",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/DB_USERNAME"
+                },
+                {
+                    "name": "DB_PASSWORD",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/DB_PASSWORD"
+                },
+                {
+                    "name": "JWT_SECRET",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/JWT_SECRET"
+                },
+                {
+                    "name": "GOOGLE_MAPS_API_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/GOOGLE_MAPS_API_KEY"
+                },
+                {
+                    "name": "PERPLEXITY_API_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/PERPLEXITY_API_KEY"
+                },
+                {
+                    "name": "PERPLEXITY_MODEL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/PERPLEXITY_MODEL"
+                },
+                {
+                    "name": "GENERATE_EMBEDDINGS",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/GENERATE_EMBEDDINGS"
+                }
+            ],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/cs203-backend",
+                    "awslogs-region": "ap-southeast-1",
+                    "awslogs-stream-prefix": "ecs",
+                    "awslogs-create-group": "true"
+                }
+            }
+        }
+    ]
+}

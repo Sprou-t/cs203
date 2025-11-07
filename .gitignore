@@ -12,6 +12,7 @@ TODO
 
 # Environment files
 .env
+.env.prod
 
 # IDE settings
 .idea/
