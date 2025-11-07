@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
 	Controller,
 	useFieldArray,
@@ -10,7 +10,7 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Globe, Plane, Plus, Ship, Trash2, Truck } from "lucide-react";
+import { Globe, Loader2, Plane, Plus, Ship, Trash2, Truck } from "lucide-react";
 
 import { CountrySelect } from "@/components/ui/country-select";
 import type { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
@@ -117,6 +117,16 @@ const buildLabelClasses = (isDark: boolean) =>
 
 const buildErrorClasses = "text-red-500 text-xs mt-1";
 
+const DISCOVERY_PROGRESS_MESSAGES = [
+	"Reviewing cargo profile and special handling needs...",
+	"Scanning carrier schedules for compatible departures...",
+	"Comparing transit times with current port congestion data...",
+	"Estimating duties, fees, and buffer costs across routes...",
+	"Checking reliability scores before locking in a recommendation...",
+];
+
+const PROGRESS_INTERVAL_MS = 3200;
+
 export function ScenarioPlanner({
 	isDark,
 	defaultSharedData,
@@ -153,6 +163,31 @@ export function ScenarioPlanner({
 						],
 		},
 	});
+
+	const [progressIndex, setProgressIndex] = useState(0);
+
+	useEffect(() => {
+		if (!discovering) {
+			setProgressIndex(0);
+			return;
+		}
+
+		setProgressIndex(0);
+		const intervalId = window.setInterval(() => {
+			setProgressIndex((prev) =>
+				(prev + 1) % DISCOVERY_PROGRESS_MESSAGES.length,
+			);
+		}, PROGRESS_INTERVAL_MS);
+
+		return () => {
+			window.clearInterval(intervalId);
+		};
+	}, [discovering]);
+
+	const progressMessage = DISCOVERY_PROGRESS_MESSAGES[progressIndex];
+	const progressBarWidth = Math.round(
+		((progressIndex + 1) / DISCOVERY_PROGRESS_MESSAGES.length) * 100,
+	);
 
 	const watchedScenarios = watch("scenarios");
 
@@ -264,18 +299,49 @@ export function ScenarioPlanner({
 					</div>
 				</div>
 				{onDiscover ? (
-					<button
-						type="button"
-						onClick={handleDiscoverSubmit}
-						disabled={discovering || submitting}
-						className={`px-4 py-3 text-sm font-medium rounded-lg border transition-all duration-300 flex items-center gap-2 ${
-							isDark
-								? "bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-500"
-								: "bg-emerald-500 text-white border-emerald-400 hover:bg-emerald-600"
-						} ${(discovering || submitting) ? "opacity-60 cursor-not-allowed" : ""}`}
-					>
-						Discover Cheapest Route
-					</button>
+					<div className="flex w-full flex-col items-end gap-2 md:w-auto">
+						<button
+							type="button"
+							onClick={handleDiscoverSubmit}
+							disabled={discovering || submitting}
+							className={`px-4 py-3 text-sm font-medium rounded-lg border transition-all duration-300 flex items-center gap-2 ${
+								isDark
+									? "bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-500"
+									: "bg-emerald-500 text-white border-emerald-400 hover:bg-emerald-600"
+							} ${(discovering || submitting) ? "opacity-60 cursor-not-allowed" : ""}`}
+						>
+							{discovering ? (
+								<>
+									<Loader2 className="w-4 h-4 animate-spin" />
+									Finding best route...
+								</>
+							) : (
+								"Discover Cheapest Route"
+							)}
+						</button>
+						{discovering ? (
+							<div
+								className={`w-full max-w-xs rounded-lg border p-3 text-left text-xs transition-opacity duration-300 ${
+									isDark
+										? "border-gray-700 bg-gray-800/80 text-gray-200"
+										: "border-emerald-100 bg-emerald-50 text-gray-700"
+								}`}
+								aria-live="polite"
+							>
+								<p className="font-medium">{progressMessage}</p>
+								<div
+									className={`mt-2 h-1.5 w-full overflow-hidden rounded-full ${
+										isDark ? "bg-gray-700" : "bg-emerald-100"
+									}`}
+								>
+									<div
+										className="h-full rounded-full bg-emerald-500 transition-all duration-700 ease-out"
+										style={{ width: `${progressBarWidth}%` }}
+									/>
+								</div>
+							</div>
+						) : null}
+					</div>
 				) : null}
 			</div>
 

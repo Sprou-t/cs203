@@ -71,14 +71,26 @@ public class FreightCalculationService {
         private FreightCalculationResponse buildResponse(
                         FreightCalculationRequest request,
                         double distanceKm) {
-                // Calculate base rate based on transport mode and distance
+                // Calculate base rate (distance + volume components only)
                 BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(request.getTransportMode(), distanceKm,
                                 request.getVolumeCubicMeters(), request.getWeightKg());
 
-                // Calculate weight surcharge
-                BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(request.getTransportMode(),
+                // Calculate weight surcharge separately (shown as separate line item for transparency)
+                BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(
+                                request.getTransportMode(),
                                 request.getWeightKg(),
                                 request.getVolumeCubicMeters());
+                
+                // Apply cap to total base freight (base + weight) before surcharges
+                BigDecimal totalBaseFreight = baseRate.add(weightSurcharge);
+                BigDecimal maxCap = getMaxBaseFreightCap(request.getTransportMode());
+                
+                if (totalBaseFreight.compareTo(maxCap) > 0) {
+                        // If total exceeds cap, scale both base and weight proportionally
+                        BigDecimal scaleFactor = maxCap.divide(totalBaseFreight, 4, RoundingMode.HALF_UP);
+                        baseRate = baseRate.multiply(scaleFactor).setScale(2, RoundingMode.HALF_UP);
+                        weightSurcharge = weightSurcharge.multiply(scaleFactor).setScale(2, RoundingMode.HALF_UP);
+                }
 
                 // Calculate special handling surcharge - consider risk level if provided
                 BigDecimal specialHandlingSurcharge;
@@ -162,5 +174,29 @@ public class FreightCalculationService {
                 response.setIsFragile(Boolean.TRUE.equals(request.getIsFragile()));
 
                 return response;
+        }
+        
+        /**
+         * Get maximum base freight cap for transport mode
+         */
+        private BigDecimal getMaxBaseFreightCap(String transportMode) {
+                double maxCap;
+                switch (transportMode.toLowerCase()) {
+                        case "sea":
+                                maxCap = FreightConstants.SEA_MAX_BASE_FREIGHT;
+                                break;
+                        case "air":
+                                maxCap = FreightConstants.AIR_MAX_BASE_FREIGHT;
+                                break;
+                        case "land":
+                                maxCap = FreightConstants.LAND_MAX_BASE_FREIGHT;
+                                break;
+                        case "rail":
+                                maxCap = FreightConstants.RAIL_MAX_BASE_FREIGHT;
+                                break;
+                        default:
+                                throw new IllegalArgumentException("Invalid transport mode: " + transportMode);
+                }
+                return BigDecimal.valueOf(maxCap);
         }
 }

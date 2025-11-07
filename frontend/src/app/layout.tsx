@@ -5,6 +5,7 @@ import { AppProviders } from '@/components/app-providers'
 import { Header } from '@/components/combined/header'
 import { Footer } from '@/components/combined/footer'
 import { ChatBot } from '@/components/ui/chatbot'
+import { ClerkProvider } from '@clerk/nextjs'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -19,19 +20,21 @@ export default function RootLayout({
     children: React.ReactNode
 }) {
     return (
-        <html lang="en" suppressHydrationWarning>
-            <body className={inter.className}>
-                <AppProviders>
-                    <div className="min-h-screen flex flex-col">
-                        <Header />
-                        <main className="flex-1">
-                            {children}
-                        </main>
-                        <Footer />
-                    </div>
-                    <ChatBot />
-                </AppProviders>
-            </body>
-        </html>
+        <ClerkProvider>
+            <html lang="en" suppressHydrationWarning>
+                <body className={inter.className}>
+                    <AppProviders>
+                        <div className="min-h-screen flex flex-col">
+                            <Header />
+                            <main className="flex-1">
+                                {children}
+                            </main>
+                            <Footer />
+                        </div>
+                        <ChatBot />
+                    </AppProviders>
+                </body>
+            </html>
+        </ClerkProvider>
     )
 }

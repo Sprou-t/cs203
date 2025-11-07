@@ -1,7 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import {
     TrendingUp,
     Calculator,
@@ -12,27 +12,24 @@ import {
     Package,
     Users,
 } from "lucide-react";
+import { useProductCountQuery } from "@/lib/api-hooks";
+import { useUser } from "@clerk/nextjs";
 
 export default function Dashboard() {
-    const user: any = { firstName: "Guest", emailAddresses: [{ emailAddress: "guest@example.com" }] };
-    const isLoaded = true;
+    const { user, isLoaded } = useUser();
     const { resolvedTheme } = useTheme();
     const isDark = useMemo(() => resolvedTheme === "dark", [resolvedTheme]);
+    const [isMounted, setIsMounted] = useState(false);
 
-    if (!isLoaded) {
-        return (
-            <div
-                className={`min-h-screen flex items-center justify-center ${isDark ? "bg-gray-900" : "bg-white"
-                    }`}
-            >
-                <div className={isDark ? "text-white" : "text-gray-900"}>
-                    Loading...
-                </div>
-            </div>
-        );
-    }
+    // Fetch product count from database (only on client)
+    const { data: productCount, isLoading: isLoadingProductCount } = useProductCountQuery();
 
-    const stats = [
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    // Memoize stats to prevent hydration mismatch
+    const stats = useMemo(() => [
         {
             icon: Calculator,
             label: "Total Calculations",
@@ -57,11 +54,21 @@ export default function Dashboard() {
         {
             icon: Package,
             label: "Product Types",
-            value: "18",
-            change: "+5",
+            value: !isMounted || isLoadingProductCount ? "0" : String(productCount ?? 0),
+            change: !isMounted || !productCount || productCount === 0 ? "0" : `+${productCount}`,
             trend: "up",
         },
-    ];
+    ], [isMounted, isLoadingProductCount, productCount]);
+
+    if (!isMounted || !isLoaded) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-gray-900">
+                <div className="text-white">
+                    Loading...
+                </div>
+            </div>
+        );
+    }
 
     const recentActivity = [
         {
@@ -141,8 +148,8 @@ export default function Dashboard() {
                             <div
                                 key={stat.label}
                                 className={`p-6 rounded-lg border ${isDark
-                                        ? "bg-gray-800 border-gray-600"
-                                        : "bg-white border-gray-200"
+                                    ? "bg-gray-800 border-gray-600"
+                                    : "bg-white border-gray-200"
                                     }`}
                             >
                                 <div className="flex items-center justify-between mb-4">
@@ -151,8 +158,8 @@ export default function Dashboard() {
                                     </div>
                                     <div
                                         className={`text-sm font-medium ${stat.trend === "up"
-                                                ? "text-emerald-500"
-                                                : "text-amber-500"
+                                            ? "text-emerald-500"
+                                            : "text-amber-500"
                                             }`}
                                     >
                                         {stat.change}
@@ -183,8 +190,8 @@ export default function Dashboard() {
                     <div className="lg:col-span-1">
                         <div
                             className={`rounded-lg border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                ? "bg-gray-800 border-gray-600"
+                                : "bg-white border-gray-200"
                                 }`}
                         >
                             <div
@@ -239,8 +246,8 @@ export default function Dashboard() {
                     <div>
                         <div
                             className={`rounded-lg border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                ? "bg-gray-800 border-gray-600"
+                                : "bg-white border-gray-200"
                                 }`}
                         >
                             <div

@@ -3,5 +3,6 @@
 import IntegratedCalculatorPage from './integrated-page'
 
 export default function CalculatorPage() {
-    return <IntegratedCalculatorPage />
+    const currentYear = new Date().getFullYear().toString()
+    return <IntegratedCalculatorPage defaultTariffYear={currentYear} />
 }

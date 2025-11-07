@@ -1,7 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DynamicTariffForm } from "@/features/tariff-calculator/components/dynamic-tariff-form";
 import type { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
 import {
@@ -51,6 +51,7 @@ import {
     Shield,
     Truck,
 } from "lucide-react";
+import { useUser } from "@clerk/nextjs";
 
 // Money formatter
 const formatMoney = (n: number | string | null | undefined) => {
@@ -547,10 +548,7 @@ const extractErrorMessage = (error: unknown): string => {
     return "Unexpected error occurred while calculating scenarios.";
 };
 
-const getScenarioRouteLabel = (
-    exportCountry: string,
-    importCountry?: string
-) => {
+const getScenarioRouteLabel = (exportCountry: string, importCountry?: string) => {
     const destination = importCountry || "destination";
     const originLabel =
         exportCountry && exportCountry.trim().length > 0
@@ -559,8 +557,14 @@ const getScenarioRouteLabel = (
     return `${originLabel} → ${destination}`;
 };
 
-export default function IntegratedCalculatorPage() {
-    const isLoaded = true;
+type IntegratedCalculatorPageProps = {
+    defaultTariffYear?: string;
+};
+
+export default function IntegratedCalculatorPage({
+    defaultTariffYear,
+}: IntegratedCalculatorPageProps = {}) {
+    const { isLoaded } = useUser();
     const { resolvedTheme } = useTheme();
     const [isClient, setIsClient] = useState(false);
     const [currentStep, setCurrentStep] = useState(1);
@@ -575,16 +579,33 @@ export default function IntegratedCalculatorPage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string> | null>(
-        null
+        null,
     );
     const [isSaved, setIsSaved] = useState(false);
     const [saveMessage, setSaveMessage] = useState("");
     const [isDiscovering, setIsDiscovering] = useState(false);
     const [discoveryMeta, setDiscoveryMeta] = useState<{
-        evaluated: number;
+        completed: number;
+        total: number;
         truncated: boolean;
     } | null>(null);
+    const [discoveryStages, setDiscoveryStages] = useState<
+        Array<{ step: number; total: number; message: string }>
+    >([]);
+    const [discoveryStageMessage, setDiscoveryStageMessage] = useState<string | null>(
+        null,
+    );
+    const placeholderScenarioIdsRef = useRef<string[]>([]);
     const authorizedApi = useAuthorizedApi();
+    const dynamicFormInitialData = useMemo(() => {
+        if (!dynamicFormData) {
+            return defaultTariffYear ? { tariffYear: defaultTariffYear } : {};
+        }
+        if (!dynamicFormData.tariffYear && defaultTariffYear) {
+            return { ...dynamicFormData, tariffYear: defaultTariffYear };
+        }
+        return dynamicFormData;
+    }, [dynamicFormData, defaultTariffYear]);
 
     useEffect(() => {
         setIsClient(true);
@@ -756,6 +777,8 @@ export default function IntegratedCalculatorPage() {
         setIsSaved(false);
         setSaveMessage("");
         setDiscoveryMeta(null);
+        setDiscoveryStages([]);
+        setDiscoveryStageMessage(null);
         setCurrentStep(3);
         setLoading(true);
         setIsDiscovering(true);
@@ -844,9 +867,11 @@ export default function IntegratedCalculatorPage() {
 
         const buildScenarioState = (
             scenario: DiscoveryScenarioResult,
-            index: number
+            index: number,
+            overrideId?: string,
+            overrideName?: string,
         ): ScenarioState => {
-            const scenarioId = createScenarioId();
+            const scenarioId = overrideId ?? createScenarioId();
             const rawMode = (scenario.transportMode ?? "sea").toLowerCase();
             const transportMode: ShippingInfoForm["shippingMethod"] =
                 rawMode === "air" || rawMode === "land" || rawMode === "sea"
@@ -854,16 +879,20 @@ export default function IntegratedCalculatorPage() {
                     : "sea";
             const shipping = normalizeShippingResponse(
                 (scenario.freight ?? {}) as ShippingInfoResponse &
-                Record<string, unknown>
+                Record<string, unknown>,
             );
             const insuranceCost =
                 scenario.insuranceCost != null
                     ? toNumber(scenario.insuranceCost)
                     : toNumber(scenario.insurance?.insuranceCost ?? 0);
+            const resolvedName =
+                overrideName && overrideName.trim().length > 0
+                    ? overrideName
+                    : `Auto ${index + 1}: ${scenario.exportIso3
+                    } • ${transportMode.toUpperCase()}`;
             return {
                 scenarioId,
-                name: `Auto ${index + 1}: ${scenario.exportIso3
-                    } • ${transportMode.toUpperCase()}`,
+                name: resolvedName,
                 exportCountry: scenario.exportIso3,
                 shippingMethod: transportMode,
                 status: "ready",
@@ -883,31 +912,203 @@ export default function IntegratedCalculatorPage() {
             };
         };
 
-        try {
-            const discoveryResponse: CheapestRouteDiscoveryResponse =
-                await authorizedApi.discoverCheapestRoute(payload);
-
+        const finalizeDiscoveryResponse = (
+            discoveryResponse: CheapestRouteDiscoveryResponse,
+        ) => {
             const mappedScenarios = discoveryResponse.scenarios.map(
-                (scenario, index) => buildScenarioState(scenario, index)
+                (scenario, index) => buildScenarioState(scenario, index),
             );
 
             if (mappedScenarios.length === 0) {
                 setError("Discovery did not return any viable scenarios.");
                 setScenarios([]);
+                setScenarioExpandedMap({});
             } else {
+                setError(null);
                 setScenarios(mappedScenarios);
                 setScenarioExpandedMap(
                     mappedScenarios.reduce<Record<string, string[]>>((acc, scenario) => {
                         acc[scenario.scenarioId] = [];
                         return acc;
-                    }, {})
+                    }, {}),
                 );
             }
 
             setDiscoveryMeta({
-                evaluated: discoveryResponse.evaluatedScenarios,
+                completed: discoveryResponse.evaluatedScenarios,
+                total: discoveryResponse.evaluatedScenarios,
                 truncated: discoveryResponse.truncated,
             });
+            setDiscoveryStageMessage("Evaluations complete.");
+            placeholderScenarioIdsRef.current = [];
+        };
+
+        let completionHandled = false;
+        placeholderScenarioIdsRef.current = [];
+
+        try {
+            const discoveryResponse =
+                await authorizedApi.discoverCheapestRouteStream(payload, {
+                    onPreparing: (event) => {
+                        placeholderScenarioIdsRef.current = [];
+                        setDiscoveryMeta({ completed: 0, total: 0, truncated: false });
+                        setDiscoveryStages([]);
+                        setDiscoveryStageMessage(event.message ?? "Preparing discovery...");
+                    },
+                    onStage: (event) => {
+                        if (event.message) {
+                            setDiscoveryStageMessage(event.message);
+                        }
+                        setDiscoveryStages((prev) => {
+                            const step = event.completed ?? prev.length + 1;
+                            const total = event.total ?? Math.max(step, prev.length + 1);
+                            const filtered = prev.filter(
+                                (entry) => !(entry.step === step && entry.total === total),
+                            );
+                            return [
+                                ...filtered,
+                                {
+                                    step,
+                                    total,
+                                    message: event.message ?? "",
+                                },
+                            ];
+                        });
+                    },
+                    onStarted: (event) => {
+                        const placeholderIds = Array.from({ length: event.total }, () =>
+                            createScenarioId(),
+                        );
+                        placeholderScenarioIdsRef.current = placeholderIds;
+                        setScenarios(
+                            placeholderIds.map((id, index) => ({
+                                scenarioId: id,
+                                name: `Evaluating candidate ${index + 1}`,
+                                exportCountry: "",
+                                shippingMethod: "sea",
+                                status: "loading",
+                                autoMeta: { source: "auto", isBest: false },
+                            })),
+                        );
+                        setScenarioExpandedMap(
+                            placeholderIds.reduce<Record<string, string[]>>((acc, id) => {
+                                acc[id] = [];
+                                return acc;
+                            }, {}),
+                        );
+                        setDiscoveryMeta({
+                            completed: 0,
+                            total: event.total,
+                            truncated:
+                                event.totalCandidates != null
+                                    ? event.totalCandidates > event.total
+                                    : false,
+                        });
+                        setDiscoveryStageMessage(
+                            `Evaluating top ${event.total} shortlisted candidates...`,
+                        );
+                    },
+                    onScenarioEvaluated: (event) => {
+                        setError(null);
+                        setScenarios((prev) => {
+                            const next = [...prev];
+                            const placeholderIds = placeholderScenarioIdsRef.current;
+                            const suggestedIndex = Math.max(0, event.completed - 1);
+                            const targetIndex =
+                                suggestedIndex < next.length
+                                    ? suggestedIndex
+                                    : next.findIndex((scenario) => scenario.status === "loading");
+                            const resolvedIndex =
+                                targetIndex >= 0 ? targetIndex : next.length - 1;
+                            const existing = next[resolvedIndex];
+                            const overrideId = existing?.scenarioId ?? placeholderIds[resolvedIndex];
+                            const scenarioState = buildScenarioState(
+                                event.scenario,
+                                resolvedIndex,
+                                overrideId,
+                                existing?.name,
+                            );
+                            scenarioState.autoMeta = {
+                                ...(scenarioState.autoMeta ?? {}),
+                                source: "auto",
+                                isBest: false,
+                            };
+                            next[resolvedIndex] = scenarioState;
+                            return next;
+                        });
+                        setDiscoveryMeta((prev) => ({
+                            completed: event.completed,
+                            total:
+                                prev?.total ?? event.total ?? Math.max(event.completed, prev?.completed ?? 0),
+                            truncated: prev?.truncated ?? false,
+                        }));
+                        setDiscoveryStageMessage(
+                            `Evaluated candidate ${event.completed} of ${event.total}`,
+                        );
+                    },
+                    onScenarioFailed: (event) => {
+                        setScenarios((prev) => {
+                            const next = [...prev];
+                            const placeholderIds = placeholderScenarioIdsRef.current;
+                            const normalizedMode = (event.transportMode ?? "sea").toLowerCase();
+                            const shippingMethod: ShippingInfoForm["shippingMethod"] =
+                                normalizedMode === "air" || normalizedMode === "land"
+                                    ? (normalizedMode as ShippingInfoForm["shippingMethod"])
+                                    : "sea";
+                            const suggestedIndex = Math.max(0, event.completed - 1);
+                            const targetIndex =
+                                suggestedIndex < next.length
+                                    ? suggestedIndex
+                                    : next.findIndex((scenario) => scenario.status === "loading");
+                            const resolvedIndex =
+                                targetIndex >= 0 ? targetIndex : next.length - 1;
+                            const existing = next[resolvedIndex];
+                            const scenarioId = existing?.scenarioId ?? placeholderIds[resolvedIndex] ?? createScenarioId();
+                            const scenarioNamePrefix = existing?.name?.split(":")[0] ?? `Auto ${resolvedIndex + 1}`;
+                            const scenarioExport = event.exportIso3?.toUpperCase() ?? "?";
+                            const scenarioState: ScenarioState = {
+                                scenarioId,
+                                name: `${scenarioNamePrefix}: ${scenarioExport} • ${shippingMethod.toUpperCase()}`,
+                                exportCountry: event.exportIso3 ?? "",
+                                shippingMethod,
+                                status: "error",
+                                error:
+                                    event.message && event.message.length > 0
+                                        ? event.message
+                                        : "Scenario evaluation failed.",
+                                autoMeta: {
+                                    source: "auto",
+                                    isBest: false,
+                                },
+                            };
+                            next[resolvedIndex] = scenarioState;
+                            return next;
+                        });
+                        setDiscoveryMeta((prev) => ({
+                            completed: event.completed,
+                            total:
+                                prev?.total ?? event.total ?? Math.max(event.completed, prev?.completed ?? 0),
+                            truncated: prev?.truncated ?? false,
+                        }));
+                        setDiscoveryStageMessage(
+                            `Candidate ${event.completed} of ${event.total} failed${event.exportIso3 ? ` (${event.exportIso3.toUpperCase()})` : ""
+                            }`,
+                        );
+                    },
+                    onCompleted: (event) => {
+                        completionHandled = true;
+                        finalizeDiscoveryResponse(event.finalResponse);
+                    },
+                    onErrorEvent: (event) => {
+                        if (event.message) {
+                            setError(event.message);
+                        }
+                    },
+                });
+
+            if (!completionHandled) {
+                finalizeDiscoveryResponse(discoveryResponse);
+            }
         } catch (err) {
             const message = extractErrorMessage(err);
             setError(message);
@@ -918,9 +1119,13 @@ export default function IntegratedCalculatorPage() {
                         status: "error" as const,
                         error: message,
                         autoMeta: { source: "manual" },
-                    }))
+                    })),
                 );
             }
+            setDiscoveryMeta(null);
+            setDiscoveryStages([]);
+            setDiscoveryStageMessage(null);
+            placeholderScenarioIdsRef.current = [];
         } finally {
             setLoading(false);
             setIsDiscovering(false);
@@ -948,6 +1153,8 @@ export default function IntegratedCalculatorPage() {
         setSaveMessage("");
         setIsDiscovering(false);
         setDiscoveryMeta(null);
+        setDiscoveryStages([]);
+        setDiscoveryStageMessage(null);
         setCurrentStep(3);
         setLoading(true);
 
@@ -1174,6 +1381,8 @@ export default function IntegratedCalculatorPage() {
         setSaveMessage("");
         setIsDiscovering(false);
         setDiscoveryMeta(null);
+        setDiscoveryStages([]);
+        setDiscoveryStageMessage(null);
     };
 
     if (!isLoaded) {
@@ -1208,7 +1417,7 @@ export default function IntegratedCalculatorPage() {
             <div className="container px-4 py-8 mx-auto max-w-6xl relative z-10">
                 <PageHeader
                     isDark={isDark}
-                    title="Smart Tariff Calculator"
+                    title="Tariff Calculator"
                     subtitle="Calculate import duties and fees for your international shipments with precision."
                 />
 
@@ -1222,7 +1431,7 @@ export default function IntegratedCalculatorPage() {
                     {currentStep === 1 && (
                         <DynamicTariffForm
                             onSubmit={handleDynamicFormSubmit}
-                            initialData={dynamicFormData || {}}
+                            initialData={dynamicFormInitialData}
                         />
                     )}
 
@@ -1246,6 +1455,7 @@ export default function IntegratedCalculatorPage() {
                     loading={aggregatedLoading}
                     error={displayError}
                     fieldErrors={fieldErrors}
+                    progressMessage={discoveryStageMessage ?? undefined}
                 />
 
                 {dynamicFormData && currentStep >= 2 && (
@@ -1260,8 +1470,8 @@ export default function IntegratedCalculatorPage() {
                                         type="button"
                                         onClick={handleBackToDynamicForm}
                                         className={`px-6 py-3 text-sm font-medium rounded-lg border transition-all duration-300 min-w-[140px] hover:border-cyan-500 hover:text-cyan-500 ${isDark
-                                                ? "bg-transparent text-gray-300 border-gray-600"
-                                                : "bg-transparent text-gray-600 border-gray-300"
+                                            ? "bg-transparent text-gray-300 border-gray-600"
+                                            : "bg-transparent text-gray-600 border-gray-300"
                                             }`}
                                     >
                                         Back to Product Info
@@ -1271,8 +1481,8 @@ export default function IntegratedCalculatorPage() {
                                         form={SCENARIO_PLANNER_FORM_ID}
                                         disabled={aggregatedLoading}
                                         className={`px-6 py-3 text-sm font-medium rounded-lg border-none transition-all min-w-[160px] text-white ${aggregatedLoading
-                                                ? "bg-gray-500 cursor-not-allowed"
-                                                : "bg-cyan-500 hover:bg-cyan-600 cursor-pointer"
+                                            ? "bg-gray-500 cursor-not-allowed"
+                                            : "bg-cyan-500 hover:bg-cyan-600 cursor-pointer"
                                             }`}
                                     >
                                         {isDiscovering
@@ -1301,6 +1511,8 @@ export default function IntegratedCalculatorPage() {
                         bestScenarioId={bestScenarioId}
                         discovering={isDiscovering}
                         discoverySummary={discoveryMeta}
+                        stageSteps={discoveryStages}
+                        importIso3={dynamicFormData?.importCountry}
                     />
                 )}
             </div>

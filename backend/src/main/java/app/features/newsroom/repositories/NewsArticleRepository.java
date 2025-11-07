@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -74,10 +75,39 @@ public interface NewsArticleRepository extends JpaRepository<NewsArticle, Long> 
     /**
      * Find articles by urgency level.
      * Used to filter urgent/high-priority news.
-     * 
+     *
      * @param urgencyLevel Urgency level ("low", "medium", "high", "urgent")
      * @param pageable Pagination parameters
      * @return Page of articles with the specified urgency
      */
     Page<NewsArticle> findByUrgencyLevel(String urgencyLevel, Pageable pageable);
+
+    /**
+     * Find all articles filtered by import and/or export country (non-paginated).
+     * Used for impact analysis on calculator results.
+     * Returns all matching articles sorted by urgency and creation date.
+     *
+     * Note: News articles with NULL country fields are treated as "applies to all countries"
+     *
+     * @param importCountryId Country ID for imports (null to ignore)
+     * @param exportCountryId Country ID for exports (null to ignore)
+     * @return List of filtered articles
+     */
+    @Query("SELECT n FROM NewsArticle n WHERE " +
+           "(:importCountryId IS NULL OR n.importCountry.id IS NULL OR n.importCountry.id = :importCountryId) AND " +
+           "(:exportCountryId IS NULL OR n.exportCountry.id IS NULL OR n.exportCountry.id = :exportCountryId) AND " +
+           "n.htsCodes IS NOT NULL " +
+           "ORDER BY " +
+           "CASE n.urgencyLevel " +
+           "  WHEN 'urgent' THEN 1 " +
+           "  WHEN 'high' THEN 2 " +
+           "  WHEN 'medium' THEN 3 " +
+           "  WHEN 'low' THEN 4 " +
+           "  ELSE 5 " +
+           "END, " +
+           "n.createdAt DESC")
+    List<NewsArticle> findAllByCountriesForImpactAnalysis(
+        @Param("importCountryId") Long importCountryId,
+        @Param("exportCountryId") Long exportCountryId
+    );
 }

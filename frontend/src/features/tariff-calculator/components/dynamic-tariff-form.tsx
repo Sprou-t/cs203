@@ -15,6 +15,7 @@ import {
 	Scale,
 	ArrowRight,
 	ChevronDown,
+	BadgeCheck,
 } from "lucide-react";
 import { HtsAutocomplete } from "./hts-autocomplete";
 import { CountrySelect } from "@/components/ui/country-select";
@@ -26,6 +27,8 @@ import { z } from "zod";
 import InteractiveGlobe from "./interactive-globe-wrapper";
 import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
 
+const YEAR_OPTIONS = Array.from({ length: 2025 - 1989 + 1 }, (_, idx) => (2025 - idx).toString());
+
 // Enhanced schema for dynamic form
 const dynamicTariffSchema = z.object({
 	// Core required fields
@@ -33,6 +36,12 @@ const dynamicTariffSchema = z.object({
 	exportCountry: z.string().optional(),
 	htsCode: z.string().min(1, "HTS code is required"),
 	customsValue: z.string().optional(), // Made optional - conditionally validated
+	tariffYear: z
+		.string()
+		.optional()
+		.refine((value) => !value || /^\d{4}$/.test(value), {
+			message: "Select a valid year",
+		}),
 
 	// Dynamic quantity fields (optional, shown based on HTS requirements)
 	quantity: z
@@ -53,6 +62,8 @@ const dynamicTariffSchema = z.object({
 		.string()
 		.max(200, "Product description too long (max 200 characters)")
 		.optional(),
+	volumeCubicMeters: z.string().optional(),
+	weightKg: z.string().optional(),
 });
 
 type DynamicTariffForm = z.infer<typeof dynamicTariffSchema>;
@@ -112,6 +123,8 @@ export function DynamicTariffForm({
 		...DEFAULT_QUANTITY_REQUIREMENTS,
 	}));
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+const [availableYears, setAvailableYears] = useState<string[]>([]);
+const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 
 	const {
 		register,
@@ -125,37 +138,23 @@ export function DynamicTariffForm({
 		reset,
 	} = useForm<DynamicTariffForm>({
 		resolver: zodResolver(dynamicTariffSchema),
-		defaultValues: initialData,
+		defaultValues: {
+			...initialData,
+			tariffYear: initialData?.tariffYear ?? "",
+		},
 	});
 	const watchedValues = useWatch({ control });
 	const htsCode = watchedValues.htsCode || "";
 	const importCountry = watchedValues.importCountry || "";
 	const exportCountry = watchedValues.exportCountry || "";
+	const selectedYear = watchedValues.tariffYear || "";
+	const defaultTariffYearValue = initialData?.tariffYear ?? "";
+	const resetTariffYearToDefault = useCallback(() => {
+		setValue("tariffYear", defaultTariffYearValue, { shouldDirty: false });
+	}, [defaultTariffYearValue, setValue]);
 
-	const previousImportCountry = useRef<string | null>(null);
 	const previousProductName = useRef<string | null>(null);
 	const isProductAutoFilled = useRef(false);
-
-	// Clear dependent fields when import country changes
-	useEffect(() => {
-		if (!watchedValues.importCountry) {
-			return;
-		}
-
-		if (
-			previousImportCountry.current &&
-			previousImportCountry.current !== watchedValues.importCountry
-		) {
-			// Clear product name and HTS code when country actually changes
-			// This prevents stale suggestions from the wrong country
-			setValue("productName", "");
-			setValue("htsCode", "");
-			setSelectedHts(null);
-			setSelectedProduct(null);
-		}
-
-		previousImportCountry.current = watchedValues.importCountry;
-	}, [watchedValues.importCountry, setValue]);
 
 	// Clear HTS code when product name changes after auto-fill
 	// This allows fresh HTS suggestions when user edits the product name
@@ -190,6 +189,7 @@ export function DynamicTariffForm({
 		htsCode,
 		importCountryCode: importCountry,
 		exportCountryCode: exportCountry || importCountry,
+		year: selectedYear ? Number(selectedYear) : undefined,
 	};
 
 	const htsDetailsQuery = useHtsDetailsQuery(htsDetailsRequest, {
@@ -203,6 +203,28 @@ export function DynamicTariffForm({
 	});
 
 	const isLoadingHts = htsDetailsQuery.isFetching;
+
+	useEffect(() => {
+		if (!importCountry && isYearMenuOpen) {
+			setIsYearMenuOpen(false);
+		}
+	}, [importCountry, isYearMenuOpen]);
+
+	useEffect(() => {
+		if (!isYearMenuOpen) {
+			return;
+		}
+		const handler = (event: MouseEvent) => {
+			const target = event.target as HTMLElement;
+			if (!target.closest("[data-year-dropdown]")) {
+				setIsYearMenuOpen(false);
+			}
+		};
+		document.addEventListener("mousedown", handler);
+		return () => {
+			document.removeEventListener("mousedown", handler);
+		};
+	}, [isYearMenuOpen]);
 
 	// Helper to format quantity unit codes for display
 	const formatQuantityUnit = (code: string | null | undefined): string => {
@@ -241,29 +263,59 @@ export function DynamicTariffForm({
 		}
 	}, []);
 
-	// Handle saved product selection
-	const handleProductSelect = useCallback((product: Product | null) => {
-		setSelectedProduct(product);
+	const handleYearSelect = useCallback((year: string) => {
+		setValue("tariffYear", year, { shouldDirty: true });
+		setSelectedTariffMeasure(null);
+		setAvailableTariffMeasures([]);
+		setQuantityReqs({ ...DEFAULT_QUANTITY_REQUIREMENTS });
+		setIsYearMenuOpen(false);
+	}, [setValue]);
+
+		// Handle saved product selection
+		const handleProductSelect = useCallback((product: Product | null) => {
+			setSelectedProduct(product);
 		
-		if (product) {
-			// Map product data to form and reset the form with it
-			const formData = mapProductToFormData(product);
-			reset(formData);
-			
-			// Mark as auto-filled and store the initial name
-			isProductAutoFilled.current = true;
-			previousProductName.current = formData.productName || "";
-			
-			// Clear selected HTS to allow fresh lookup if user edits
-			setSelectedHts(null);
-		} else {
-			// Clear the form when product is deselected
-			reset({});
-			setSelectedHts(null);
-			isProductAutoFilled.current = false;
-			previousProductName.current = null;
-		}
-	}, [reset]);
+			if (product) {
+				// Map product data to form and reset the form with it
+				const formData = mapProductToFormData(product);
+				const preservedImportCountry =
+					watchedValues.importCountry && watchedValues.importCountry.trim().length > 0
+						? watchedValues.importCountry
+						: formData.importCountry || "";
+				const preservedTariffYear =
+					watchedValues.tariffYear && watchedValues.tariffYear.trim().length > 0
+						? watchedValues.tariffYear
+						: defaultTariffYearValue;
+				const nextProductName =
+					formData.productName && formData.productName.trim().length > 0
+						? formData.productName
+						: watchedValues.productName || "";
+				const mergedFormData = {
+					...formData,
+					importCountry: preservedImportCountry,
+					tariffYear: preservedTariffYear,
+					productName: nextProductName,
+				};
+				reset(mergedFormData);
+				setValue("productName", nextProductName, { shouldDirty: false });
+				setValue("volumeCubicMeters", formData.volumeCubicMeters ?? "", { shouldDirty: false });
+				setValue("weightKg", formData.weightKg ?? "", { shouldDirty: false });
+				setValue("tariffYear", preservedTariffYear, { shouldDirty: false });
+				
+				// Mark as auto-filled and store the initial name
+				isProductAutoFilled.current = true;
+				previousProductName.current = nextProductName;
+				
+				// Clear selected HTS to allow fresh lookup if user edits
+				setSelectedHts(null);
+			} else {
+				// Clear the form when product is deselected
+				reset({});
+				setSelectedHts(null);
+				isProductAutoFilled.current = false;
+				previousProductName.current = null;
+			}
+		}, [reset, setSelectedHts, setValue, watchedValues.importCountry]);
 
 	// Handle tariff measure selection change
 	const handleTariffMeasureChange = useCallback(
@@ -373,8 +425,11 @@ export function DynamicTariffForm({
 			setAvailableTariffMeasures([]);
 			setSelectedTariffMeasure(null);
 			setQuantityReqs({ ...DEFAULT_QUANTITY_REQUIREMENTS });
+			setAvailableYears([]);
+			resetTariffYearToDefault();
+			setIsYearMenuOpen(false);
 		}
-	}, [htsDetailsEnabled]);
+	}, [htsDetailsEnabled, resetTariffYearToDefault]);
 
 	useEffect(() => {
 		const details = htsDetailsQuery.data;
@@ -383,6 +438,19 @@ export function DynamicTariffForm({
 		}
 
 		console.log("htsDetailsQuery", details);
+
+		const yearsFromResponse = (details.availableYears ?? []).map((year) => year.toString());
+        const mergedYears = yearsFromResponse.length
+            ? Array.from(new Set([...yearsFromResponse, ...YEAR_OPTIONS])).sort((a, b) => Number(b) - Number(a))
+            : YEAR_OPTIONS;
+		setAvailableYears(mergedYears);
+
+        const responseSelectedYear = details.selectedYear ??
+            (yearsFromResponse.length ? Number(yearsFromResponse[0]) : undefined);
+
+        if (selectedYear && !mergedYears.includes(selectedYear)) {
+            setValue("tariffYear", "", { shouldDirty: false });
+        }
 
 		const normalizedHts = {
 			htsCode: details.htsCode,
@@ -464,6 +532,8 @@ export function DynamicTariffForm({
 		importCountry,
 		exportCountry,
 		getRateTypeDescription,
+		selectedYear,
+		setValue,
 	]);
 
 	useEffect(() => {
@@ -576,6 +646,8 @@ export function DynamicTariffForm({
 			</div>
 
 			<form onSubmit={handleSubmit(handleFormSubmit)}>
+				<input type="hidden" {...register("volumeCubicMeters")} />
+				<input type="hidden" {...register("weightKg")} />
 				{/* Product Selector - Quick Start */}
 				<ProductSelector
 					selectedProduct={selectedProduct}
@@ -604,45 +676,110 @@ export function DynamicTariffForm({
 					<h3 className={`text-lg font-semibold mb-3 ${isDark ? "text-gray-200" : "text-gray-800"}`}>
 						Select Country Visually
 					</h3>
-					<InteractiveGlobe
-						onCountrySelect={(countryCode) => {
-						setValue("importCountry", countryCode);
-						// Clear dependent fields when country changes
-						setValue("htsCode", "");
-						setSelectedHts(null);
-						}}
+						<InteractiveGlobe
+							onCountrySelect={(countryCode) => {
+							setValue("importCountry", countryCode);
+							}}
 						selectedCountry={importCountry}
 						availableCountries={COUNTRY_COORDINATES}
 						mode="import"
 					/>
 					</div>
 
-					{/* Countries Row */}
-					<div className="grid grid-cols-1 gap-4 mb-6">
-						<CountrySelect
-							value={watchedValues.importCountry || ""}
-							onChange={(value) => {
-								setValue("importCountry", value);
+					{/* Import Country */}
+					<div className="mb-6">
+							<CountrySelect
+								value={watchedValues.importCountry || ""}
+								onChange={(value) => {
+									setValue("importCountry", value);
 								if (watchedValues.exportCountry === value) {
 									setValue("exportCountry", "");
 								}
-							}}
+								}}
 							label="Import Country (To) *"
 							placeholder="Select destination..."
 							error={errors.importCountry?.message}
 							countries="import-only"
 						/>
-						<CountrySelect
-							value={watchedValues.exportCountry || ""}
-							onChange={(value) => setValue("exportCountry", value)}
-							label="Export Country (From)"
-							placeholder="Select origin (optional)..."
-							error={errors.exportCountry?.message}
-							countries="preseed"
-							className={!importCountry ? "opacity-50" : ""}
-							disabled={!importCountry}
-							excludeValues={importCountry ? [importCountry] : undefined}
-						/>
+					</div>
+
+				{/* Export Country */}
+				<div className="mb-6">
+					<CountrySelect
+						value={watchedValues.exportCountry || ""}
+						onChange={(value) => setValue("exportCountry", value)}
+						label="Export Country (From)"
+						placeholder="Select origin (optional)..."
+						error={errors.exportCountry?.message}
+						countries="all"
+						className={!importCountry ? "opacity-50" : ""}
+						disabled={!importCountry}
+						excludeValues={importCountry ? [importCountry] : undefined}
+					/>
+				</div>
+
+					{/* Tariff Year */}
+				<div className="mt-6 mb-3" data-year-dropdown>
+						<label className={labelClasses}>
+							Tariff Year
+							{!importCountry && (
+								<span className="text-xs font-normal ml-2 text-amber-500">
+									- Select import country first
+								</span>
+							)}
+						</label>
+						<div className="relative">
+							<button
+								type="button"
+								disabled={!importCountry}
+								onClick={() => {
+									if (!importCountry) return;
+									setIsYearMenuOpen((prev) => !prev);
+								}}
+								className={`w-full p-3 rounded-lg border text-sm transition-all duration-300 outline-none box-border flex items-center justify-between gap-2 focus:border-cyan-500 ${
+									isDark
+										? "bg-gray-800 border-gray-600 text-white"
+										: "bg-white border-gray-300 text-gray-900"
+								} ${!importCountry ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+							>
+								<span className={`${selectedYear ? "text-inherit" : isDark ? "text-gray-400" : "text-gray-500"}`}>
+									{selectedYear || "Select tariff year..."}
+								</span>
+								<ChevronDown className="w-4 h-4" />
+							</button>
+							{isYearMenuOpen && (
+								<ul
+									className={`absolute z-30 mt-2 w-full max-h-48 overflow-y-auto rounded-lg border shadow-lg py-1 ${
+										isDark
+											? "bg-gray-900 border-gray-700"
+											: "bg-white border-gray-200"
+									}`}
+								>
+									{(availableYears.length > 0 ? availableYears : YEAR_OPTIONS).map((year) => {
+										const isActive = year === selectedYear;
+										return (
+											<li key={year}>
+												<button
+													type="button"
+													onClick={() => handleYearSelect(year)}
+													className={`w-full text-left px-3 py-2 text-sm transition-colors ${
+														isActive
+															? isDark
+																? "bg-cyan-700 text-white"
+																: "bg-cyan-100 text-cyan-800"
+															: isDark
+																? "text-gray-200 hover:bg-gray-800"
+																: "text-gray-700 hover:bg-gray-100"
+													}`}
+												>
+													{year}
+												</button>
+											</li>
+										);
+									})}
+								</ul>
+							)}
+						</div>
 					</div>
 
 					{/* Product Name (Optional) */}
@@ -728,79 +865,6 @@ export function DynamicTariffForm({
 						)}
 					</div>
 
-					{/* Tariff Measure Selection Dropdown */}
-					{availableTariffMeasures.length > 1 && (
-						<div className="mt-6 mb-6">
-							<label className={labelClasses}>
-								Tariff Measure Selection
-								<span
-									className={`text-xs font-normal ml-2 ${
-										isDark ? "text-gray-400" : "text-gray-500"
-									}`}
-								>
-									- Choose between available tariff measures
-								</span>
-							</label>
-							<div className="relative">
-								<select
-									value={selectedTariffMeasure?.tariffMeasureId || ""}
-									onChange={(e) => {
-										const selectedId = parseInt(e.target.value);
-										const selected = availableTariffMeasures.find(
-											(tm) => tm.tariffMeasureId === selectedId,
-										);
-										if (selected) {
-											handleTariffMeasureChange(selected);
-										}
-									}}
-									className={`w-full p-3 rounded-lg border text-sm transition-all duration-300 outline-none box-border focus:border-cyan-500 appearance-none pr-10 ${
-										isDark
-											? "bg-gray-800 border-gray-600 text-white"
-											: "bg-white border-gray-300 text-gray-900"
-									}`}
-								>
-									{availableTariffMeasures.map((measure) => {
-										const rateDesc = getRateTypeDescription(
-											measure.rateTypeCode,
-										);
-										const rateInfo = measure.adValRate
-											? `${measure.adValRate}%`
-											: measure.specificRate
-												? `$${measure.specificRate}/unit`
-												: measure.otherRate
-													? `$${measure.otherRate}`
-													: "Rate varies";
-
-										return (
-											<option
-												key={measure.tariffMeasureId}
-												value={measure.tariffMeasureId}
-											>
-												{measure.agreementName} - {rateInfo} (
-												{rateDesc.split(" -")[0]})
-												{measure.createdBy &&
-													` - Created by ${measure.createdBy}`}
-											</option>
-										);
-									})}
-								</select>
-								<ChevronDown
-									className={`absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none ${
-										isDark ? "text-gray-400" : "text-gray-500"
-									}`}
-								/>
-							</div>
-							<div
-								className={`text-xs mt-2 flex items-center gap-1.5 ${
-									isDark ? "text-gray-400" : "text-gray-500"
-								}`}
-							>
-								<Info className="w-3 h-3 flex-shrink-0" />
-								Multiple tariff measures available - latest created is selected
-								by default
-							</div>
-						</div>
-					)}
 				</div>
 
 				{/* Dynamic Quantity Section - Shows only when HTS is selected */}
@@ -836,6 +900,19 @@ export function DynamicTariffForm({
 							<div className="text-sm text-cyan-500 mb-3">
 								{htsLabel}
 							</div>
+
+					{selectedTariffMeasure && selectedTariffMeasure.agreementName && (
+						<div
+							className={`inline-flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium mb-3 border ${
+								isDark
+									? "bg-cyan-950/60 border-cyan-700 text-cyan-200"
+									: "bg-cyan-50 border-cyan-200 text-cyan-700"
+							}`}
+						>
+							<BadgeCheck className="w-3.5 h-3.5" />
+							<span>{selectedTariffMeasure.agreementName}</span>
+						</div>
+					)}
 
 							{quantityReqs.rateTypeInfo && (
 								<div

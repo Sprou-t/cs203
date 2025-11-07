@@ -7,14 +7,18 @@ import { ThemeProvider } from "@/lib/theme-provider";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 export function AppProviders({ children }: { children: ReactNode }) {
-    return (
-        <ClerkProvider>
-            <ReactQueryProvider>
-                <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-                    {children}
-                    <ReactQueryDevtools />
-                </ThemeProvider>
-            </ReactQueryProvider>
-        </ClerkProvider>
-    );
+	return (
+		<ReactQueryProvider>
+			<ThemeProvider 
+				attribute="class" 
+				defaultTheme="dark"
+				enableSystem={false}
+				storageKey="tariffease-theme"
+				disableTransitionOnChange
+				>
+				{children}
+				<ReactQueryDevtools />
+			</ThemeProvider>
+		</ReactQueryProvider>
+	);
 }

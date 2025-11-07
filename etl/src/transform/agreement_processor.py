@@ -9,6 +9,7 @@ instead of using hardcoded fake data.
 import pandas as pd
 from typing import List, Dict, Set
 import logging
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,8 @@ class AgreementProcessor:
             country_code (str): ISO3 code of the importing country (e.g., 'USA', 'FRA', 'CHN')
         """
         self.country_code = country_code
-        self.raw_tariff_file = f"data/processed/tariff_data_{country_code}_2025_2025.csv"
+        base_dir = Path(__file__).resolve().parents[2] / 'data' / 'processed'
+        self.raw_tariff_file = base_dir / f"tariff_data_{country_code}_2025_2025.csv"
         
     def load_raw_tariff_data(self) -> pd.DataFrame:
         """Load raw tariff data from CSV file."""
@@ -236,5 +238,5 @@ def process_real_agreements(country_code: str) -> pd.DataFrame:
     Returns:
         pd.DataFrame: Agreement types DataFrame from real data
     """
-    processor = RealAgreementProcessor(country_code)
+    processor = AgreementProcessor(country_code)
     return processor.create_agreement_types_df()

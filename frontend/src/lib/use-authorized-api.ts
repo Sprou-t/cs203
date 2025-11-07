@@ -24,12 +24,14 @@ import {
     CreateTariffMeasureRequest,
     CheapestRouteDiscoveryRequest,
     CheapestRouteDiscoveryResponse,
+    CheapestRouteStreamOptions,
     // UpdateTariffMeasureRequest removed as it's now identical to CreateTariffMeasureRequest,
     Agreement,
     HtsCode,
     RiskAssessRequest,
     RiskAssessResponse,
     NewsArticle,
+    NewsImpactDTO,
     NewsProcessingResponse,
     PaginatedNewsResponse,
     Product,
@@ -132,6 +134,27 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         [callWithToken]
     )
 
+    const discoverCheapestRouteStream = useCallback(
+        async (
+            data: CheapestRouteDiscoveryRequest,
+            options?: CheapestRouteStreamOptions
+        ): Promise<CheapestRouteDiscoveryResponse> =>
+            callWithToken((token) => {
+                if (options) {
+                    const merged: CheapestRouteStreamOptions = { ...options };
+                    if (token) {
+                        merged.token = token;
+                    }
+                    return api.discoverCheapestRouteStream(data, merged);
+                }
+                if (token) {
+                    return api.discoverCheapestRouteStream(data, { token });
+                }
+                return api.discoverCheapestRouteStream(data, undefined);
+            }),
+        [callWithToken]
+    );
+
     const fetchCountries = useCallback(
         async (options?: RequestOptions): Promise<Country[]> =>
             callWithToken((token) => api.getCountries(withToken(token, options))),
@@ -154,9 +177,44 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
             data: HtsSuggestionRequest,
             options?: RequestOptions
         ): Promise<HtsSuggestionResponse> =>
-            callWithToken((token) =>
-                api.suggestHtsCodes(data, withToken(token, options))
-            ),
+            callWithToken(async (token) => {
+                const descriptionParts = [
+                    data.productName?.trim(),
+                    data.productDescription?.trim(),
+                ].filter(Boolean) as string[];
+
+                const combinedDescription = descriptionParts.join(". ").trim();
+
+                if (combinedDescription.length < 3) {
+                    return { suggestions: [] };
+                }
+
+                const results = await api.searchHtsCodes(
+                    {
+                        productDescription: combinedDescription,
+                        countryCode: data.destinationCountry,
+                        limit: data.limit ?? 8,
+                        searchMethod: "HYBRID",
+                    },
+                    withToken(token, options)
+                );
+
+                return {
+                    suggestions: results.map((result) => ({
+                        htsCode: result.htsCode,
+                        description: result.briefDescription,
+                        matchScore:
+                            typeof result.similarityScore === "number"
+                                ? Math.round(result.similarityScore * 100)
+                                : 0,
+                        countryCode: result.countryCode ?? data.destinationCountry,
+                        matchReason: result.matchExplanation ?? result.confidenceLevel ?? undefined,
+                        similarityScore: result.similarityScore,
+                        confidenceLevel: result.confidenceLevel,
+                        htsCodeId: result.htsCodeId,
+                    })),
+                } satisfies HtsSuggestionResponse;
+            }),
         [callWithToken]
     );
 
@@ -323,6 +381,20 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         [callWithToken]
     );
 
+    const fetchNewsImpact = useCallback(
+        async (
+            htsCode: string,
+            importIso3: string,
+            exportIso3: string,
+            currentTotalDuty: number,
+            options?: RequestOptions
+        ): Promise<NewsImpactDTO[]> =>
+            callWithToken((token) =>
+                api.getNewsImpact(htsCode, importIso3, exportIso3, currentTotalDuty, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
     const processNews = useCallback(
         async (options?: RequestOptions): Promise<NewsProcessingResponse> =>
             callWithToken((token) => api.processNews(withToken(token, options))),
@@ -401,6 +473,7 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         getCustoms,
         getInsuranceInfo,
         discoverCheapestRoute,
+        discoverCheapestRouteStream,
         fetchAgreementNames,
         fetchRateTypeCodes,
         // Tariff Measures CRUD
@@ -417,6 +490,7 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         // Newsroom methods
         fetchNewsArticles,
         fetchNewsArticleById,
+        fetchNewsImpact,
         processNews,
         testPerplexity,
         // Product methods

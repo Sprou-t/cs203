@@ -39,6 +39,7 @@ export function useHtsDetailsQuery(
             request.htsCode,
             request.importCountryCode,
             request.exportCountryCode,
+            request.year,
         ],
         queryFn: ({ signal }) => api.fetchHtsDetails(request, { signal }),
         ...options,
@@ -50,6 +51,13 @@ export function useHtsSuggestionsQuery(
     options?: UseQueryOptions<HtsSuggestionResponse, Error>,
 ) {
     const api = useAuthorizedApi();
+    const descriptionParts = [
+        request.productName?.trim(),
+        request.productDescription?.trim(),
+    ].filter(Boolean) as string[];
+    const combinedDescription = descriptionParts.join(" ").trim();
+    const shouldFetch = combinedDescription.length >= 3;
+    const enabled = (options?.enabled ?? true) && shouldFetch;
 
     return useQuery<HtsSuggestionResponse, Error>({
         queryKey: [
@@ -62,6 +70,7 @@ export function useHtsSuggestionsQuery(
         queryFn: ({ signal }) => api.fetchHtsSuggestions(request, { signal }),
         staleTime: 1000 * 60 * 5,
         ...options,
+        enabled,
     });
 }
 
@@ -481,6 +490,31 @@ export function useProductsByHtsCodeQuery(
         queryFn: ({ signal }) => api.getProductsByHtsCode(htsCodeId!, { signal }),
         enabled: Boolean(htsCodeId), // Only run when htsCodeId is provided
         staleTime: 1000 * 60 * 5, // cache for 5 minutes
+        ...options,
+    });
+}
+
+// ==================== News Impact Hooks ====================
+
+import type { NewsImpactDTO } from "@/lib/api-client";
+
+// Get news impact predictions for calculator results
+export function useNewsImpactQuery(
+    htsCode: string | undefined,
+    importIso3: string | undefined,
+    exportIso3: string | undefined,
+    currentTotalDuty: number | undefined,
+    options?: UseQueryOptions<NewsImpactDTO[], Error>
+) {
+    const api = useAuthorizedApi({ bypassAuth: true });
+
+    return useQuery<NewsImpactDTO[], Error>({
+        queryKey: ["news-impact", htsCode, importIso3, exportIso3, currentTotalDuty],
+        queryFn: ({ signal }) =>
+            api.fetchNewsImpact(htsCode!, importIso3!, exportIso3!, currentTotalDuty!, { signal }),
+        enabled: Boolean(htsCode && importIso3 && exportIso3 && currentTotalDuty !== undefined),
+        staleTime: 1000 * 60 * 5, // cache for 5 minutes
+        retry: false, // Don't retry on 404 (no matching news)
         ...options,
     });
 }

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { RiskAssessmentPanel } from "./risk-assessment-panel";
+import { NewsImpactBanner } from "./news-impact-banner";
 
 import { NumberTicker } from "@/components/ui/number-ticker";
 import {
@@ -37,7 +38,9 @@ interface ScenarioComparisonPanelProps {
     saveMessage: string;
     bestScenarioId: string | null;
     discovering: boolean;
-    discoverySummary?: { evaluated: number; truncated: boolean } | null;
+    discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
+    stageSteps?: Array<{ step: number; total: number; message: string }>;
+    importIso3?: string;
 }
 
 const methodIcons: Record<
@@ -90,6 +93,8 @@ export function ScenarioComparisonPanel({
     bestScenarioId,
     discovering,
     discoverySummary,
+    stageSteps = [],
+    importIso3,
 }: ScenarioComparisonPanelProps) {
     const readyEntries = useMemo(
         () =>
@@ -124,6 +129,10 @@ export function ScenarioComparisonPanel({
 
     const hasReadyScenario = readyEntries.length > 0;
     const showWinnerBanner = hasReadyScenario && readyEntries.length > 1;
+    const showDetailedBreakdowns = presentations.length > 1;
+    const progressLabel = discoverySummary && discoverySummary.total > 0
+        ? `${discoverySummary.completed}/${discoverySummary.total}`
+        : null;
 
     return (
         <div className={containerClasses}>
@@ -405,7 +414,7 @@ export function ScenarioComparisonPanel({
                     </div>
 
                     {/* Display risk assessment panel for best option */}
-                    {bestReady.scenario.result?.risk && (
+                    {bestReady.scenario.result?.riskAssessment && (
                         <div className="mt-6 rounded-2xl border border-dashed p-4 md:p-6">
                             <h5
                                 className={`text-sm font-semibold uppercase tracking-wide mb-4 ${isDark ? "text-gray-300" : "text-gray-600"
@@ -415,7 +424,7 @@ export function ScenarioComparisonPanel({
                             </h5>
                             <RiskAssessmentPanel
                                 isDark={isDark}
-                                riskAssessment={bestReady.scenario.result.risk}
+                                riskAssessment={bestReady.scenario.result.riskAssessment}
                             />
                         </div>
                     )}
@@ -685,17 +694,17 @@ export function ScenarioComparisonPanel({
                                                 {label}
                                             </p>
                                             <p className="font-semibold text-foreground">
-                                                {entry.metrics ? formatMoney(entry.metrics[key]) : "—"}
+                                                {formatMoney(entry.metrics[key])}
                                             </p>
                                         </div>
                                     ))}
                                 </div>
 
                                 {/* Display risk assessment recommendations */}
-                                {entry.scenario.result?.risk && (
+                                {entry.scenario.result?.riskAssessment && (
                                     <RiskAssessmentPanel
                                         isDark={isDark}
-                                        riskAssessment={entry.scenario.result.risk}
+                                        riskAssessment={entry.scenario.result.riskAssessment}
                                         showRecommendationsOnly={true}
                                     />
                                 )}
