@@ -1,8 +1,10 @@
 package app.features.newsroom.controllers;
 
 import app.features.newsroom.dto.NewsArticleResponse;
+import app.features.newsroom.dto.NewsImpactDTO;
 import app.features.newsroom.entities.NewsArticle;
 import app.features.newsroom.repositories.NewsArticleRepository;
+import app.features.newsroom.services.NewsImpactService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +16,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Public controller for news articles.
@@ -28,6 +32,7 @@ import java.time.LocalDateTime;
 public class NewsArticleController {
 
     private final NewsArticleRepository newsArticleRepository;
+    private final NewsImpactService newsImpactService;
 
     /**
      * Get all news articles with pagination.
@@ -101,7 +106,7 @@ public class NewsArticleController {
 
     /**
      * Get articles by country (import or export).
-     * 
+     *
      * @param importCountryId Import country ID (optional)
      * @param exportCountryId Export country ID (optional)
      * @param page Page number (0-indexed)
@@ -109,18 +114,50 @@ public class NewsArticleController {
      * @return Paginated list of articles mentioning the countries
      */
     @GetMapping("/by-country")
-    @Operation(summary = "Get articles by country", 
+    @Operation(summary = "Get articles by country",
                description = "Returns articles where the country is mentioned as importer or exporter")
     public ResponseEntity<Page<NewsArticleResponse>> getArticlesByCountry(
             @RequestParam(required = false) Long importCountryId,
             @RequestParam(required = false) Long exportCountryId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        
+
         Pageable pageable = PageRequest.of(page, size);
         Page<NewsArticle> articles = newsArticleRepository.findByCountries(
             importCountryId, exportCountryId, pageable);
         Page<NewsArticleResponse> response = articles.map(NewsArticleResponse::fromEntity);
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Get news impact predictions for calculator results.
+     * Matches HTS codes and countries to find relevant news affecting the calculation.
+     *
+     * @param htsCode User's product HTS code (normalized, no dots)
+     * @param importIso3 Import country ISO3 code (e.g., "USA", "CHN")
+     * @param exportIso3 Export country ISO3 code
+     * @param currentTotalDuty Current total duty amount from calculation
+     * @return List of news impacts with predicted cost changes
+     */
+    @GetMapping("/impact")
+    @Operation(summary = "Get news impact predictions",
+               description = "Returns news articles that may affect the tariff calculation with predicted cost changes")
+    public ResponseEntity<List<NewsImpactDTO>> getNewsImpact(
+            @RequestParam String htsCode,
+            @RequestParam String importIso3,
+            @RequestParam String exportIso3,
+            @RequestParam BigDecimal currentTotalDuty) {
+
+        log.info("Getting news impact for HTS: {}, import: {}, export: {}, duty: {}",
+                htsCode, importIso3, exportIso3, currentTotalDuty);
+
+        List<NewsImpactDTO> impacts = newsImpactService.getImpactPredictions(
+                htsCode,
+                importIso3,
+                exportIso3,
+                currentTotalDuty
+        );
+
+        return ResponseEntity.ok(impacts);
     }
 }

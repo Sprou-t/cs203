@@ -31,6 +31,7 @@ import {
     RiskAssessRequest,
     RiskAssessResponse,
     NewsArticle,
+    NewsImpactDTO,
     NewsProcessingResponse,
     PaginatedNewsResponse,
     Product,
@@ -380,6 +381,20 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         [callWithToken]
     );
 
+    const fetchNewsImpact = useCallback(
+        async (
+            htsCode: string,
+            importIso3: string,
+            exportIso3: string,
+            currentTotalDuty: number,
+            options?: RequestOptions
+        ): Promise<NewsImpactDTO[]> =>
+            callWithToken((token) =>
+                api.getNewsImpact(htsCode, importIso3, exportIso3, currentTotalDuty, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
     const processNews = useCallback(
         async (options?: RequestOptions): Promise<NewsProcessingResponse> =>
             callWithToken((token) => api.processNews(withToken(token, options))),
@@ -475,6 +490,7 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         // Newsroom methods
         fetchNewsArticles,
         fetchNewsArticleById,
+        fetchNewsImpact,
         processNews,
         testPerplexity,
         // Product methods
