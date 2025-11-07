@@ -41,6 +41,20 @@ interface ScenarioComparisonPanelProps {
     discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
     stageSteps?: Array<{ step: number; total: number; message: string }>;
     importIso3?: string;
+    isDark: boolean;
+    presentations: ScenarioPresentation[];
+    sharedShippingData?: SharedShippingData | null;
+    expandedMap: Record<string, string[]>;
+    onExpandedChange: (scenarioId: string, ids: string[]) => void;
+    onRestart: () => void;
+    onSave: () => void;
+    isSaved: boolean;
+    saveMessage: string;
+    bestScenarioId: string | null;
+    discovering: boolean;
+    discoverySummary?: { completed: number; total: number; truncated: boolean } | null;
+    stageSteps?: Array<{ step: number; total: number; message: string }>;
+    importIso3?: string;
 }
 
 const methodIcons: Record<
@@ -176,8 +190,8 @@ export function ScenarioComparisonPanel({
 
             {stageSteps.length > 0 ? (
                 <div className={`mt-5 rounded-xl border px-4 py-3 text-xs ${isDark
-                        ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
-                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
+                    ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
+                    : "border-cyan-200 bg-cyan-50 text-cyan-700"
                     }`}
                 >
                     <p className="mb-2 font-semibold tracking-wide">Discovery Progress</p>
@@ -200,8 +214,8 @@ export function ScenarioComparisonPanel({
             {discovering && !hasReadyScenario ? (
                 <div
                     className={`mt-6 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${isDark
-                            ? "border-cyan-700/50 bg-cyan-950/40 text-cyan-100"
-                            : "border-cyan-200 bg-cyan-50 text-cyan-700"
+                        ? "border-cyan-700/50 bg-cyan-950/40 text-cyan-100"
+                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
                         }`}
                 >
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -217,8 +231,8 @@ export function ScenarioComparisonPanel({
             {discovering && hasReadyScenario ? (
                 <div
                     className={`mt-6 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${isDark
-                            ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
-                            : "border-cyan-200 bg-cyan-50 text-cyan-700"
+                        ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
+                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
                         }`}
                 >
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -704,8 +718,8 @@ export function ScenarioComparisonPanel({
                                             <p className="text-xs uppercase tracking-wide text-muted-foreground">
                                                 Total landing cost
                                             </p>
-                                            <p className="font-semibold text-foreground">
-                                                {formatMoney(entry.metrics[key])}
+                                            <p className="text-xl font-semibold tabular-nums">
+                                                {formatMoney(entry.metrics.grandTotal)}
                                             </p>
                                         </div>
                                         {isBest ? (
