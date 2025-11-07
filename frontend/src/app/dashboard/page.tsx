@@ -1,5 +1,6 @@
 "use client";
 
+import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import { useMemo, useEffect, useState } from "react";
 import {
@@ -15,59 +16,59 @@ import {
 import { useProductCountQuery } from "@/lib/api-hooks";
 
 export default function Dashboard() {
-	const { user, isLoaded } = useUser();
-	const { resolvedTheme } = useTheme();
-	const isDark = useMemo(() => resolvedTheme === "dark", [resolvedTheme]);
-	const [isMounted, setIsMounted] = useState(false);
-	
-	// Fetch product count from database (only on client)
-	const { data: productCount, isLoading: isLoadingProductCount } = useProductCountQuery();
+    const { user, isLoaded } = useUser();
+    const { resolvedTheme } = useTheme();
+    const isDark = useMemo(() => resolvedTheme === "dark", [resolvedTheme]);
+    const [isMounted, setIsMounted] = useState(false);
 
-	useEffect(() => {
-		setIsMounted(true);
-	}, []);
+    // Fetch product count from database (only on client)
+    const { data: productCount, isLoading: isLoadingProductCount } = useProductCountQuery();
 
-	// Memoize stats to prevent hydration mismatch
-	const stats = useMemo(() => [
-		{
-			icon: Calculator,
-			label: "Total Calculations",
-			value: "24",
-			change: "+12%",
-			trend: "up",
-		},
-		{
-			icon: DollarSign,
-			label: "Duties Calculated",
-			value: "$45,230",
-			change: "+8%",
-			trend: "up",
-		},
-		{
-			icon: Globe,
-			label: "Countries",
-			value: "12",
-			change: "+2",
-			trend: "up",
-		},
-		{
-			icon: Package,
-			label: "Product Types",
-			value: !isMounted || isLoadingProductCount ? "0" : String(productCount ?? 0),
-			change: !isMounted || !productCount || productCount === 0 ? "0" : `+${productCount}`,
-			trend: "up",
-		},
-	], [isMounted, isLoadingProductCount, productCount]);
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
 
-	if (!isMounted || !isLoaded) {
-		return (
-			<div className="min-h-screen flex items-center justify-center bg-gray-900">
-				<div className="text-white">
-					Loading...
-				</div>
-			</div>
-		);
-	}
+    // Memoize stats to prevent hydration mismatch
+    const stats = useMemo(() => [
+        {
+            icon: Calculator,
+            label: "Total Calculations",
+            value: "24",
+            change: "+12%",
+            trend: "up",
+        },
+        {
+            icon: DollarSign,
+            label: "Duties Calculated",
+            value: "$45,230",
+            change: "+8%",
+            trend: "up",
+        },
+        {
+            icon: Globe,
+            label: "Countries",
+            value: "12",
+            change: "+2",
+            trend: "up",
+        },
+        {
+            icon: Package,
+            label: "Product Types",
+            value: !isMounted || isLoadingProductCount ? "0" : String(productCount ?? 0),
+            change: !isMounted || !productCount || productCount === 0 ? "0" : `+${productCount}`,
+            trend: "up",
+        },
+    ], [isMounted, isLoadingProductCount, productCount]);
+
+    if (!isMounted || !isLoaded) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-gray-900">
+                <div className="text-white">
+                    Loading...
+                </div>
+            </div>
+        );
+    }
 
     const recentActivity = [
         {
