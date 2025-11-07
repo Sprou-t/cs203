@@ -8,7 +8,13 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 export function AppProviders({ children }: { children: ReactNode }) {
 	return (
 		<ReactQueryProvider>
-			<ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+			<ThemeProvider 
+				attribute="class" 
+				defaultTheme="dark"
+				enableSystem={false}
+				storageKey="tariffease-theme"
+				disableTransitionOnChange
+				>
 				{children}
 				<ReactQueryDevtools />
 			</ThemeProvider>
