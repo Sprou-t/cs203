@@ -173,7 +173,49 @@ export function ScenarioComparisonPanel({
                     </div>
                 ) : null}
             </header>
+                {sharedShippingData ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className={chipClasses}>
+                            <span className="font-semibold">Weight</span>
+                            {sharedShippingData.weightKg} kg
+                        </span>
+                        <span className={chipClasses}>
+                            <span className="font-semibold">Volume</span>
+                            {sharedShippingData.volumeCubicMeters} m³
+                        </span>
+                        {(["isHazardous", "isRefrigerated", "isFragile"] as const)
+                            .filter((key) => sharedShippingData[key] === "yes")
+                            .map((key) => (
+                                <span key={key} className={chipClasses}>
+                                    Special: {key.replace("is", "")}
+                                </span>
+                            ))}
+                    </div>
+                ) : null}
+            </header>
 
+            {stageSteps.length > 0 ? (
+                <div className={`mt-5 rounded-xl border px-4 py-3 text-xs ${isDark
+                    ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
+                    : "border-cyan-200 bg-cyan-50 text-cyan-700"
+                    }`}
+                >
+                    <p className="mb-2 font-semibold tracking-wide">Discovery Progress</p>
+                    <ol className="space-y-1">
+                        {stageSteps
+                            .slice()
+                            .sort((a, b) => a.step - b.step)
+                            .map((stage) => (
+                                <li key={`${stage.step}-${stage.message}`}>
+                                    <span className="font-medium">
+                                        Step {stage.step}/{stage.total}
+                                    </span>{" "}
+                                    <span className="opacity-80">{stage.message}</span>
+                                </li>
+                            ))}
+                    </ol>
+                </div>
+            ) : null}
             {stageSteps.length > 0 ? (
                 <div className={`mt-5 rounded-xl border px-4 py-3 text-xs ${isDark
                         ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
@@ -200,8 +242,8 @@ export function ScenarioComparisonPanel({
             {discovering && !hasReadyScenario ? (
                 <div
                     className={`mt-6 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${isDark
-                            ? "border-cyan-700/50 bg-cyan-950/40 text-cyan-100"
-                            : "border-cyan-200 bg-cyan-50 text-cyan-700"
+                        ? "border-cyan-700/50 bg-cyan-950/40 text-cyan-100"
+                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
                         }`}
                 >
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -217,8 +259,8 @@ export function ScenarioComparisonPanel({
             {discovering && hasReadyScenario ? (
                 <div
                     className={`mt-6 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${isDark
-                            ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
-                            : "border-cyan-200 bg-cyan-50 text-cyan-700"
+                        ? "border-cyan-700/40 bg-cyan-950/30 text-cyan-100"
+                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
                         }`}
                 >
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
