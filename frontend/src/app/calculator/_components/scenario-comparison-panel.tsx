@@ -131,6 +131,7 @@ export function ScenarioComparisonPanel({
 
 	const hasReadyScenario = readyEntries.length > 0;
 	const showWinnerBanner = hasReadyScenario && readyEntries.length > 1;
+	const showDetailedBreakdowns = presentations.length > 1;
 	const progressLabel = discoverySummary && discoverySummary.total > 0
 		? `${discoverySummary.completed}/${discoverySummary.total}`
 		: null;
@@ -481,18 +482,20 @@ export function ScenarioComparisonPanel({
 						</div>
 					)}
 
-					{/* Display news impact analysis */}
-					{bestReady.scenario.result && importIso3 && bestReady.scenario.exportCountry && (
-						<div className="mt-6">
-							<NewsImpactBanner
-								htsCode={bestReady.scenario.result.tariff.htsCode}
-								importIso3={importIso3}
-								exportIso3={bestReady.scenario.exportCountry}
-								currentTotalDuty={bestReady.metrics.totalDuty}
-								isDark={isDark}
-							/>
-						</div>
-					)}
+					{/* Highlighted news impact for best scenario */}
+					{bestReady.scenario.result &&
+						importIso3 &&
+						bestReady.scenario.exportCountry && (
+							<div className="mt-6">
+								<NewsImpactBanner
+									htsCode={bestReady.scenario.result.tariff.htsCode}
+									importIso3={importIso3}
+									exportIso3={bestReady.scenario.exportCountry}
+									currentTotalDuty={bestReady.metrics.totalDuty}
+									isDark={isDark}
+								/>
+							</div>
+						)}
 
 					<div className="mt-8 rounded-2xl border border-dashed p-4 md:p-6">
 						<h5
@@ -642,16 +645,17 @@ export function ScenarioComparisonPanel({
 				</section>
 			) : null}
 
-			<section className="mt-10 space-y-6">
-				<h4
-					className={`text-lg font-semibold ${
-						isDark ? "text-white" : "text-gray-900"
-					}`}
-				>
-					Detailed scenario breakdowns
-				</h4>
-				<div className="grid gap-6 lg:grid-cols-2">
-					{presentations.map((entry) => {
+			{showDetailedBreakdowns ? (
+				<section className="mt-10 space-y-6">
+					<h4
+						className={`text-lg font-semibold ${
+							isDark ? "text-white" : "text-gray-900"
+						}`}
+					>
+						Detailed scenario breakdowns
+					</h4>
+					<div className="grid gap-6 lg:grid-cols-2">
+						{presentations.map((entry) => {
 						const Icon = methodIcons[entry.scenario.shippingMethod];
 						const expandedIds = expandedMap[entry.scenario.scenarioId] ?? [];
 
@@ -791,6 +795,19 @@ export function ScenarioComparisonPanel({
 									/>
 								)}
 
+								{/* Scenario-specific trade news impact */}
+								{entry.scenario.result &&
+									importIso3 &&
+									entry.scenario.exportCountry && (
+										<NewsImpactBanner
+											htsCode={entry.scenario.result.tariff.htsCode}
+											importIso3={importIso3}
+											exportIso3={entry.scenario.exportCountry}
+											currentTotalDuty={entry.metrics.totalDuty}
+											isDark={isDark}
+										/>
+									)}
+
 								<CostBreakdown
 									items={entry.metrics.breakdownItems as CostBreakdownItem[]}
 									openValues={expandedIds}
@@ -801,8 +818,9 @@ export function ScenarioComparisonPanel({
 							</div>
 						);
 					})}
-				</div>
-			</section>
+					</div>
+				</section>
+			) : null}
 
 			<footer className="mt-10 flex flex-col gap-4 border-t border-dashed pt-6 sm:flex-row sm:items-center sm:justify-center">
 				<button
