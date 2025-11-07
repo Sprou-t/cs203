@@ -1,6 +1,5 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import { useMemo, useEffect, useState } from "react";
 import {
@@ -59,16 +58,6 @@ export default function Dashboard() {
             trend: "up",
         },
     ], [isMounted, isLoadingProductCount, productCount]);
-
-    if (!isMounted || !isLoaded) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-900">
-                <div className="text-white">
-                    Loading...
-                </div>
-            </div>
-        );
-    }
 
     const recentActivity = [
         {
@@ -148,8 +137,8 @@ export default function Dashboard() {
                             <div
                                 key={stat.label}
                                 className={`p-6 rounded-lg border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                        ? "bg-gray-800 border-gray-600"
+                                        : "bg-white border-gray-200"
                                     }`}
                             >
                                 <div className="flex items-center justify-between mb-4">
@@ -158,8 +147,8 @@ export default function Dashboard() {
                                     </div>
                                     <div
                                         className={`text-sm font-medium ${stat.trend === "up"
-                                            ? "text-emerald-500"
-                                            : "text-amber-500"
+                                                ? "text-emerald-500"
+                                                : "text-amber-500"
                                             }`}
                                     >
                                         {stat.change}
@@ -190,8 +179,8 @@ export default function Dashboard() {
                     <div className="lg:col-span-1">
                         <div
                             className={`rounded-lg border ${isDark
-                                ? "bg-gray-800 border-gray-600"
-                                : "bg-white border-gray-200"
+                                    ? "bg-gray-800 border-gray-600"
+                                    : "bg-white border-gray-200"
                                 }`}
                         >
                             <div
@@ -246,8 +235,8 @@ export default function Dashboard() {
                     <div>
                         <div
                             className={`rounded-lg border ${isDark
-                                ? "bg-gray-800 border-gray-600"
-                                : "bg-white border-gray-200"
+                                    ? "bg-gray-800 border-gray-600"
+                                    : "bg-white border-gray-200"
                                 }`}
                         >
                             <div
