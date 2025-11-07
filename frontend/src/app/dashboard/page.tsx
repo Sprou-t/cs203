@@ -2,7 +2,7 @@
 
 import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import {
 	TrendingUp,
 	Calculator,
@@ -13,27 +13,23 @@ import {
 	Package,
 	Users,
 } from "lucide-react";
+import { useProductCountQuery } from "@/lib/api-hooks";
 
 export default function Dashboard() {
 	const { user, isLoaded } = useUser();
 	const { resolvedTheme } = useTheme();
 	const isDark = useMemo(() => resolvedTheme === "dark", [resolvedTheme]);
+	const [isMounted, setIsMounted] = useState(false);
+	
+	// Fetch product count from database (only on client)
+	const { data: productCount, isLoading: isLoadingProductCount } = useProductCountQuery();
 
-	if (!isLoaded) {
-		return (
-			<div
-				className={`min-h-screen flex items-center justify-center ${
-					isDark ? "bg-gray-900" : "bg-white"
-				}`}
-			>
-				<div className={isDark ? "text-white" : "text-gray-900"}>
-					Loading...
-				</div>
-			</div>
-		);
-	}
+	useEffect(() => {
+		setIsMounted(true);
+	}, []);
 
-	const stats = [
+	// Memoize stats to prevent hydration mismatch
+	const stats = useMemo(() => [
 		{
 			icon: Calculator,
 			label: "Total Calculations",
@@ -58,11 +54,21 @@ export default function Dashboard() {
 		{
 			icon: Package,
 			label: "Product Types",
-			value: "18",
-			change: "+5",
+			value: !isMounted || isLoadingProductCount ? "0" : String(productCount ?? 0),
+			change: !isMounted || !productCount || productCount === 0 ? "0" : `+${productCount}`,
 			trend: "up",
 		},
-	];
+	], [isMounted, isLoadingProductCount, productCount]);
+
+	if (!isMounted || !isLoaded) {
+		return (
+			<div className="min-h-screen flex items-center justify-center bg-gray-900">
+				<div className="text-white">
+					Loading...
+				</div>
+			</div>
+		);
+	}
 
 	const recentActivity = [
 		{

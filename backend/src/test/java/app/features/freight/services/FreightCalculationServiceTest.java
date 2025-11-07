@@ -111,6 +111,9 @@ public class FreightCalculationServiceTest {
         assertNotNull(response.getWeightSurcharge());
         assertNotNull(response.getSpecialHandlingSurcharge());
         assertNotNull(response.getFuelSurcharge());
+        
+        // Weight surcharge is now always zero (weight is included in base rate)
+        assertEquals(BigDecimal.ZERO, response.getWeightSurcharge());
 
         // Total should be sum of components
         BigDecimal expectedTotal = response.getBaseRate()
@@ -249,8 +252,13 @@ public class FreightCalculationServiceTest {
         heavyRequest.setWeightKg(new BigDecimal("2000"));
         FreightCalculationResponse heavyResponse = service.calculateFreight(heavyRequest);
 
-        assertThat(heavyResponse.getWeightSurcharge()).isGreaterThan(lightResponse.getWeightSurcharge());
+        // Weight is now included in base rate, so weightSurcharge is always zero
+        assertEquals(BigDecimal.ZERO, heavyResponse.getWeightSurcharge());
+        assertEquals(BigDecimal.ZERO, lightResponse.getWeightSurcharge());
+        
+        // But heavier cargo should still increase total freight cost via base rate
         assertThat(heavyResponse.getFreightCost()).isGreaterThan(lightResponse.getFreightCost());
+        assertThat(heavyResponse.getBaseRate()).isGreaterThan(lightResponse.getBaseRate());
     }
 
     @Test
@@ -264,9 +272,13 @@ public class FreightCalculationServiceTest {
         largeRequest.setVolumeCubicMeters(new BigDecimal("5"));
         FreightCalculationResponse largeResponse = service.calculateFreight(largeRequest);
 
-        // Check if the large volume has higher weight surcharge due to dimensional
-        // weight
-        assertThat(largeResponse.getWeightSurcharge()).isGreaterThanOrEqualTo(smallResponse.getWeightSurcharge());
+        // Weight surcharge is now always zero (weight is in base rate)
+        assertEquals(BigDecimal.ZERO, largeResponse.getWeightSurcharge());
+        assertEquals(BigDecimal.ZERO, smallResponse.getWeightSurcharge());
+        
+        // But larger volume should increase total cost via base rate (both volume component and dimensional weight)
+        assertThat(largeResponse.getBaseRate()).isGreaterThan(smallResponse.getBaseRate());
+        assertThat(largeResponse.getFreightCost()).isGreaterThan(smallResponse.getFreightCost());
     }
 
     @Test

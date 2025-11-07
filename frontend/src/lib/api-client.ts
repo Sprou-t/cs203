@@ -234,17 +234,20 @@ export interface CheapestRouteProgressEventBase {
   message?: string;
 }
 
-export interface CheapestRoutePreparingEvent extends CheapestRouteProgressEventBase {
+export interface CheapestRoutePreparingEvent
+  extends CheapestRouteProgressEventBase {
   type: "PREPARING";
 }
 
-export interface CheapestRouteStageEvent extends CheapestRouteProgressEventBase {
+export interface CheapestRouteStageEvent
+  extends CheapestRouteProgressEventBase {
   type: "STAGE";
   completed: number;
   total: number;
 }
 
-export interface CheapestRouteStartedEvent extends CheapestRouteProgressEventBase {
+export interface CheapestRouteStartedEvent
+  extends CheapestRouteProgressEventBase {
   type: "STARTED";
   completed: number;
   total: number;
@@ -368,13 +371,13 @@ export interface HtsSemanticSearchResult {
 }
 
 export interface Country {
-    id: number;
-    iso3: string;
-    name: string;
-    coordinate?: {
-        latitude: number;
-        longitude: number;
-    };
+  id: number;
+  iso3: string;
+  name: string;
+  coordinate?: {
+    latitude: number;
+    longitude: number;
+  };
 }
 
 export interface HtsSuggestion {
@@ -580,7 +583,7 @@ export type RequestOptions = {
 };
 
 const getBaseUrl = () => {
-    return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+  return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 };
 
 async function http<TResponse>(
@@ -800,7 +803,9 @@ export async function discoverCheapestRouteStream(
   };
 
   if (token) {
-    (requestHeaders as Record<string, string>).Authorization = `Bearer ${token}`;
+    (
+      requestHeaders as Record<string, string>
+    ).Authorization = `Bearer ${token}`;
   }
 
   let response: Response;
@@ -1217,12 +1222,15 @@ export async function lookupHtsCode(
     countryCode,
   });
 
-    return http<HtsCode>(`/api/v1/tariffs/hts-codes/current?${params.toString()}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<HtsCode>(
+    `/api/v1/tariffs/hts-codes/current?${params.toString()}`,
+    {
+      method: "GET",
+      signal: options?.signal,
+      baseUrl: options?.baseUrl,
+      ...(options?.token ? { token: options.token } : {}),
+    }
+  );
 }
 
 // ============================================================================
@@ -1230,46 +1238,46 @@ export async function lookupHtsCode(
 // ============================================================================
 
 export interface NewsArticle {
-    newsId: number;
-    headline: string;
-    summary: string;
-    adminImpact: string;
-    userImpact: string;
-    originalUrl: string;
-    tags: string;
-    perplexityId: string;
-    urgencyLevel: string;
-    htsCodes: string;
-    citations: string;
-    affectedPercentage?: number;
-    affectedDirection?: 'POSITIVE' | 'NEGATIVE';
-    effectiveDate?: string;
-    importCountry?: Country;
-    exportCountry?: Country;
-    viewCount: number;
-    likeCount: number;
-    commentCount: number;
-    createdAt: string;
-    updatedAt: string;
+  newsId: number;
+  headline: string;
+  summary: string;
+  adminImpact: string;
+  userImpact: string;
+  originalUrl: string;
+  tags: string;
+  perplexityId: string;
+  urgencyLevel: string;
+  htsCodes: string;
+  citations: string;
+  affectedPercentage?: number;
+  affectedDirection?: "POSITIVE" | "NEGATIVE";
+  effectiveDate?: string;
+  importCountry?: Country;
+  exportCountry?: Country;
+  viewCount: number;
+  likeCount: number;
+  commentCount: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface NewsProcessingResponse {
-    status: string;
-    message: string;
-    newArticles: number;
-    duplicates: number;
-    errors: number;
-    durationMs: number;
+  status: string;
+  message: string;
+  newArticles: number;
+  duplicates: number;
+  errors: number;
+  durationMs: number;
 }
 
 export interface PaginatedNewsResponse {
-    content: NewsArticle[];
-    totalPages: number;
-    totalElements: number;
-    size: number;
-    number: number;
-    first: boolean;
-    last: boolean;
+  content: NewsArticle[];
+  totalPages: number;
+  totalElements: number;
+  size: number;
+  number: number;
+  first: boolean;
+  last: boolean;
 }
 
 export interface NewsImpactDTO {
@@ -1295,54 +1303,61 @@ export interface NewsImpactDTO {
 
 // Get paginated news articles
 export async function getNewsArticles(
-    page: number = 0,
-    size: number = 20,
-    options?: RequestOptions
+  page: number = 0,
+  size: number = 20,
+  options?: RequestOptions
 ): Promise<PaginatedNewsResponse> {
-    const params = new URLSearchParams({
-        page: page.toString(),
-        size: size.toString(),
-    });
+  const params = new URLSearchParams({
+    page: page.toString(),
+    size: size.toString(),
+  });
 
-    return http<PaginatedNewsResponse>(`/api/news?${params.toString()}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<PaginatedNewsResponse>(`/api/news?${params.toString()}`, {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Get single news article by ID
 export async function getNewsArticleById(
-    newsId: number,
-    options?: RequestOptions
+  newsId: number,
+  options?: RequestOptions
 ): Promise<NewsArticle> {
-    return http<NewsArticle>(`/api/news/${newsId}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<NewsArticle>(`/api/news/${newsId}`, {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Admin: Manually trigger news processing
-export async function processNews(options?: RequestOptions): Promise<NewsProcessingResponse> {
-    return http<NewsProcessingResponse>('/api/admin/newsroom/process-news', {
-        method: 'POST',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+export async function processNews(
+  options?: RequestOptions
+): Promise<NewsProcessingResponse> {
+  return http<NewsProcessingResponse>("/api/admin/newsroom/process-news", {
+    method: "POST",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Admin: Test Perplexity API
-export async function testPerplexity(options?: RequestOptions): Promise<{ status: string; message: string; response: string }> {
-    return http<{ status: string; message: string; response: string }>('/api/admin/newsroom/test-perplexity', {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+export async function testPerplexity( 
+  options?: RequestOptions
+): Promise<{ status: string; message: string; response: string }> {
+  return http<{ status: string; message: string; response: string }>(
+    "/api/admin/newsroom/test-perplexity",
+    {
+      method: "GET",
+      signal: options?.signal,
+      baseUrl: options?.baseUrl,
+      ...(options?.token ? { token: options.token } : {}),
+    }
+  );
 }
 
 // Get news impact predictions for calculator results
@@ -1371,144 +1386,144 @@ export async function getNewsImpact(
 // ==================== Product Management ====================
 
 export interface HtsCodeInfo {
-    id: number;
-    htsCode: string;
-    briefDescription: string;
-    countryCode: string;
+  id: number;
+  htsCode: string;
+  briefDescription: string;
+  countryCode: string;
 }
 
 export interface Product {
-    id: number;
-    name?: string;
-    notes?: string;
-    htsCode: HtsCodeInfo;
-    importCountryIso3?: string;
-    exportCountryIso3?: string;
-    weightKg?: number;
-    volumeCubicMeters?: number;
-    goodsValue?: number;
-    createdAt: string;
-    updatedAt: string;
+  id: number;
+  name?: string;
+  notes?: string;
+  htsCode: HtsCodeInfo;
+  importCountryIso3?: string;
+  exportCountryIso3?: string;
+  weightKg?: number;
+  volumeCubicMeters?: number;
+  goodsValue?: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CreateProductRequest {
-    name?: string;
-    notes?: string;
-    htsCodeId: number;
-    importCountryIso3?: string | null;
-    exportCountryIso3?: string | null;
-    weightKg?: number;
-    volumeCubicMeters?: number;
-    goodsValue?: number;
+  name?: string;
+  notes?: string;
+  htsCodeId: number;
+  importCountryIso3?: string | null;
+  exportCountryIso3?: string | null;
+  weightKg?: number;
+  volumeCubicMeters?: number;
+  goodsValue?: number;
 }
 
 export interface UpdateProductRequest {
-    name?: string;
-    notes?: string;
-    htsCodeId?: number;
-    importCountryIso3?: string | null;
-    exportCountryIso3?: string | null;
-    weightKg?: number;
-    volumeCubicMeters?: number;
-    goodsValue?: number;
+  name?: string;
+  notes?: string;
+  htsCodeId?: number;
+  importCountryIso3?: string | null;
+  exportCountryIso3?: string | null;
+  weightKg?: number;
+  volumeCubicMeters?: number;
+  goodsValue?: number;
 }
 
 export interface DeleteProductResponse {
-    message: string;
-    productId: number;
-    productName?: string;
+  message: string;
+  productId: number;
+  productName?: string;
 }
 
 // Get all products for the current user
 export async function getProducts(
-    options?: RequestOptions
+  options?: RequestOptions
 ): Promise<Product[]> {
-    return http<Product[]>('/api/v1/products', {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product[]>("/api/v1/products", {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Get a specific product by ID
 export async function getProductById(
-    id: number,
-    options?: RequestOptions
+  id: number,
+  options?: RequestOptions
 ): Promise<Product> {
-    return http<Product>(`/api/v1/products/${id}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product>(`/api/v1/products/${id}`, {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Create a new product
 export async function createProduct(
-    data: CreateProductRequest,
-    options?: RequestOptions
+  data: CreateProductRequest,
+  options?: RequestOptions
 ): Promise<Product> {
-    return http<Product>('/api/v1/products', {
-        method: 'POST',
-        body: JSON.stringify(data),
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product>("/api/v1/products", {
+    method: "POST",
+    body: JSON.stringify(data),
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Update an existing product
 export async function updateProduct(
-    id: number,
-    data: UpdateProductRequest,
-    options?: RequestOptions
+  id: number,
+  data: UpdateProductRequest,
+  options?: RequestOptions
 ): Promise<Product> {
-    return http<Product>(`/api/v1/products/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product>(`/api/v1/products/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Delete a product
 export async function deleteProduct(
-    id: number,
-    options?: RequestOptions
+  id: number,
+  options?: RequestOptions
 ): Promise<DeleteProductResponse> {
-    return http<DeleteProductResponse>(`/api/v1/products/${id}`, {
-        method: 'DELETE',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<DeleteProductResponse>(`/api/v1/products/${id}`, {
+    method: "DELETE",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Get product count for the current user
 export async function getProductCount(
-    options?: RequestOptions
+  options?: RequestOptions
 ): Promise<number> {
-    return http<number>('/api/v1/products/count', {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<number>("/api/v1/products/count", {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 // Get products by HTS code
 export async function getProductsByHtsCode(
-    htsCodeId: number,
-    options?: RequestOptions
+  htsCodeId: number,
+  options?: RequestOptions
 ): Promise<Product[]> {
-    return http<Product[]>(`/api/v1/products/by-hts-code/${htsCodeId}`, {
-        method: 'GET',
-        signal: options?.signal,
-        baseUrl: options?.baseUrl,
-        ...(options?.token ? { token: options.token } : {}),
-    });
+  return http<Product[]>(`/api/v1/products/by-hts-code/${htsCodeId}`, {
+    method: "GET",
+    signal: options?.signal,
+    baseUrl: options?.baseUrl,
+    ...(options?.token ? { token: options.token } : {}),
+  });
 }
 
 export const api = {
