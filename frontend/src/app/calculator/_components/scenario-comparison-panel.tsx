@@ -778,19 +778,6 @@ export function ScenarioComparisonPanel({
 				</section>
 			) : null}
 
-                                <CostBreakdown
-                                    items={entry.metrics.breakdownItems as CostBreakdownItem[]}
-                                    openValues={expandedIds}
-                                    onOpenChange={(ids) =>
-                                        onExpandedChange(entry.scenario.scenarioId, ids)
-                                    }
-                                />
-                            </div>
-                        );
-                    })}
-                </div>
-            </section>
-
             <footer className="mt-10 flex flex-col gap-4 border-t border-dashed pt-6 sm:flex-row sm:items-center sm:justify-center">
                 <button
                     onClick={onSave}
