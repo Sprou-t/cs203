@@ -447,7 +447,7 @@ export function ScenarioComparisonPanel({
                     </div>
 
                     {/* Display risk assessment panel for best option */}
-                    {bestReady.scenario.result?.risk && (
+                    {bestReady.scenario.result?.riskAssessment && (
                         <div className="mt-6 rounded-2xl border border-dashed p-4 md:p-6">
                             <h5
                                 className={`text-sm font-semibold uppercase tracking-wide mb-4 ${isDark ? "text-gray-300" : "text-gray-600"
@@ -457,7 +457,7 @@ export function ScenarioComparisonPanel({
                             </h5>
                             <RiskAssessmentPanel
                                 isDark={isDark}
-                                riskAssessment={bestReady.scenario.result.risk}
+                                riskAssessment={bestReady.scenario.result.riskAssessment}
                             />
                         </div>
                     )}
@@ -745,7 +745,7 @@ export function ScenarioComparisonPanel({
                                                 {label}
                                             </p>
                                             <p className="font-semibold text-foreground">
-                                                {entry.metrics ? formatMoney(entry.metrics[key]) : "—"}
+                                                {formatMoney(entry.metrics[key])}
                                             </p>
                                         </div>
                                     ))}

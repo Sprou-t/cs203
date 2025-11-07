@@ -51,6 +51,7 @@ import {
     Shield,
     Truck,
 } from "lucide-react";
+import { useUser } from "@clerk/nextjs";
 
 // Money formatter
 const formatMoney = (n: number | string | null | undefined) => {
@@ -1063,10 +1064,27 @@ export default function IntegratedCalculatorPage({
     const [saveMessage, setSaveMessage] = useState("");
     const [isDiscovering, setIsDiscovering] = useState(false);
     const [discoveryMeta, setDiscoveryMeta] = useState<{
-        evaluated: number;
+        completed: number;
+        total: number;
         truncated: boolean;
     } | null>(null);
+    const [discoveryStages, setDiscoveryStages] = useState<
+        Array<{ step: number; total: number; message: string }>
+    >([]);
+    const [discoveryStageMessage, setDiscoveryStageMessage] = useState<string | null>(
+        null,
+    );
+    const placeholderScenarioIdsRef = useRef<string[]>([]);
     const authorizedApi = useAuthorizedApi();
+    const dynamicFormInitialData = useMemo(() => {
+        if (!dynamicFormData) {
+            return defaultTariffYear ? { tariffYear: defaultTariffYear } : {};
+        }
+        if (!dynamicFormData.tariffYear && defaultTariffYear) {
+            return { ...dynamicFormData, tariffYear: defaultTariffYear };
+        }
+        return dynamicFormData;
+    }, [dynamicFormData, defaultTariffYear]);
 
     useEffect(() => {
         setIsClient(true);
@@ -1659,9 +1677,11 @@ export default function IntegratedCalculatorPage({
 
         const buildScenarioState = (
             scenario: DiscoveryScenarioResult,
-            index: number
+            index: number,
+            overrideId?: string,
+            overrideName?: string,
         ): ScenarioState => {
-            const scenarioId = createScenarioId();
+            const scenarioId = overrideId ?? createScenarioId();
             const rawMode = (scenario.transportMode ?? "sea").toLowerCase();
             const transportMode: ShippingInfoForm["shippingMethod"] =
                 rawMode === "air" || rawMode === "land" || rawMode === "sea"
@@ -1669,16 +1689,20 @@ export default function IntegratedCalculatorPage({
                     : "sea";
             const shipping = normalizeShippingResponse(
                 (scenario.freight ?? {}) as ShippingInfoResponse &
-                Record<string, unknown>
+                Record<string, unknown>,
             );
             const insuranceCost =
                 scenario.insuranceCost != null
                     ? toNumber(scenario.insuranceCost)
                     : toNumber(scenario.insurance?.insuranceCost ?? 0);
+            const resolvedName =
+                overrideName && overrideName.trim().length > 0
+                    ? overrideName
+                    : `Auto ${index + 1}: ${scenario.exportIso3
+                    } • ${transportMode.toUpperCase()}`;
             return {
                 scenarioId,
-                name: `Auto ${index + 1}: ${scenario.exportIso3
-                    } • ${transportMode.toUpperCase()}`,
+                name: resolvedName,
                 exportCountry: scenario.exportIso3,
                 shippingMethod: transportMode,
                 status: "ready",
@@ -1698,24 +1722,25 @@ export default function IntegratedCalculatorPage({
             };
         };
 
-        try {
-            const discoveryResponse: CheapestRouteDiscoveryResponse =
-                await authorizedApi.discoverCheapestRoute(payload);
-
+        const finalizeDiscoveryResponse = (
+            discoveryResponse: CheapestRouteDiscoveryResponse,
+        ) => {
             const mappedScenarios = discoveryResponse.scenarios.map(
-                (scenario, index) => buildScenarioState(scenario, index)
+                (scenario, index) => buildScenarioState(scenario, index),
             );
 
             if (mappedScenarios.length === 0) {
                 setError("Discovery did not return any viable scenarios.");
                 setScenarios([]);
+                setScenarioExpandedMap({});
             } else {
+                setError(null);
                 setScenarios(mappedScenarios);
                 setScenarioExpandedMap(
                     mappedScenarios.reduce<Record<string, string[]>>((acc, scenario) => {
                         acc[scenario.scenarioId] = [];
                         return acc;
-                    }, {})
+                    }, {}),
                 );
             }
 

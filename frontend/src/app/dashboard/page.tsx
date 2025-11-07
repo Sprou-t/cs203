@@ -147,8 +147,8 @@ export default function Dashboard() {
                             <div
                                 key={stat.label}
                                 className={`p-6 rounded-lg border ${isDark
-                                        ? "bg-gray-800 border-gray-600"
-                                        : "bg-white border-gray-200"
+                                    ? "bg-gray-800 border-gray-600"
+                                    : "bg-white border-gray-200"
                                     }`}
                             >
                                 <div className="flex items-center justify-between mb-4">
@@ -157,8 +157,8 @@ export default function Dashboard() {
                                     </div>
                                     <div
                                         className={`text-sm font-medium ${stat.trend === "up"
-                                                ? "text-emerald-500"
-                                                : "text-amber-500"
+                                            ? "text-emerald-500"
+                                            : "text-amber-500"
                                             }`}
                                     >
                                         {stat.change}
@@ -189,8 +189,8 @@ export default function Dashboard() {
                     <div className="lg:col-span-1">
                         <div
                             className={`rounded-lg border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                ? "bg-gray-800 border-gray-600"
+                                : "bg-white border-gray-200"
                                 }`}
                         >
                             <div
@@ -245,8 +245,8 @@ export default function Dashboard() {
                     <div>
                         <div
                             className={`rounded-lg border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                ? "bg-gray-800 border-gray-600"
+                                : "bg-white border-gray-200"
                                 }`}
                         >
                             <div

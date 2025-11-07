@@ -5,6 +5,7 @@ import { AppProviders } from '@/components/app-providers'
 import { Header } from '@/components/combined/header'
 import { Footer } from '@/components/combined/footer'
 import { ChatBot } from '@/components/ui/chatbot'
+import { ClerkProvider } from '@clerk/nextjs'
 
 const inter = Inter({ subsets: ['latin'] })
 
