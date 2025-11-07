@@ -52,7 +52,6 @@ import {
     Shield,
     Truck,
 } from "lucide-react";
-import { useUser } from "@clerk/nextjs";
 
 // Money formatter
 const formatMoney = (n: number | string | null | undefined) => {
