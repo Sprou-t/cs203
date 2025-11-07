@@ -175,6 +175,282 @@ public class RiskAsessServiceTest {
         assertThat(response.getRiskIndex()).isBetween(0, 100);
     }
 
+    @Test
+    @DisplayName("Risk assessment with multiple risk factors")
+    void testAssessRisk_MultipleRiskFactors() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+        request.setIsHazardous(true);
+        request.setIsFragile(true);
+        request.setIsRefrigerated(true);
+        request.setCustomsValue(new BigDecimal("50000.00"));
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertThat(response.getRiskIndex()).isBetween(0, 100);
+        assertNotNull(response.getRiskFactors());
+    }
+
+    @Test
+    @DisplayName("Risk assessment with hazardous material only")
+    void testAssessRisk_HazardousMaterialOnly() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+        request.setIsHazardous(true);
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertThat(response.getRiskIndex()).isBetween(0, 100);
+    }
+
+    @Test
+    @DisplayName("Risk assessment with refrigerated cargo only")
+    void testAssessRisk_RefrigeratedCargoOnly() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+        request.setIsRefrigerated(true);
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertThat(response.getRiskIndex()).isBetween(0, 100);
+    }
+
+    @Test
+    @DisplayName("Risk assessment with air transport")
+    void testAssessRisk_AirTransport() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+        request.setTransportMode("air");
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertThat(response.getRiskIndex()).isBetween(0, 100);
+    }
+
+    @Test
+    @DisplayName("Risk assessment with land transport")
+    void testAssessRisk_LandTransport() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+        request.setTransportMode("land");
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertThat(response.getRiskIndex()).isBetween(0, 100);
+    }
+
+    @Test
+    @DisplayName("Risk assessment with multimodal transport")
+    void testAssessRisk_MultimodalTransport() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+        request.setTransportMode("multimodal");
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertThat(response.getRiskIndex()).isBetween(0, 100);
+    }
+
+    @Test
+    @DisplayName("Risk assessment with high value cargo")
+    void testAssessRisk_HighValueCargo() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+        request.setCustomsValue(new BigDecimal("100000.00"));
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertThat(response.getRiskIndex()).isBetween(0, 100);
+    }
+
+    @Test
+    @DisplayName("Risk assessment with low value cargo")
+    void testAssessRisk_LowValueCargo() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+        request.setCustomsValue(new BigDecimal("100.00"));
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertThat(response.getRiskIndex()).isBetween(0, 100);
+    }
+
+    @Test
+    @DisplayName("Risk assessment with different currencies")
+    void testAssessRisk_DifferentCurrencies() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+        request.setCurrency("EUR");
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertThat(response.getRiskIndex()).isBetween(0, 100);
+    }
+
+    @Test
+    @DisplayName("Risk assessment verifies risk class based on index")
+    void testAssessRisk_RiskClassFromIndex() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertNotNull(response.getRiskClass());
+        int index = response.getRiskIndex();
+
+        if (index <= 20) {
+            assertEquals("Very Low Risk", response.getRiskClass());
+        } else if (index <= 40) {
+            assertEquals("Low Risk", response.getRiskClass());
+        } else if (index <= 60) {
+            assertEquals("Medium Risk", response.getRiskClass());
+        } else if (index <= 80) {
+            assertEquals("High Risk", response.getRiskClass());
+        } else {
+            assertEquals("Very High Risk", response.getRiskClass());
+        }
+    }
+
+    @Test
+    @DisplayName("Risk assessment includes recommendation based on risk level")
+    void testAssessRisk_RecommendationBasedOnRiskLevel() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response);
+        assertNotNull(response.getRecommendation());
+        assertThat(response.getRecommendation().length()).isGreaterThan(0);
+    }
+
+    @Test
+    @DisplayName("Risk assessment with whitespace HTS code")
+    void testAssessRisk_WhitespaceHtsCode() {
+        RiskAssessRequest request = createBaseRequest();
+        request.setHtsCode("   ");
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.empty());
+        when(htsCodeRepository.findByHtsCode(anyString()))
+                .thenReturn(java.util.Collections.emptyList());
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> riskAsessService.assessRisk(request));
+
+        assertEquals("Invalid HTS code provided", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Risk assessment response contains all required fields")
+    void testAssessRisk_ResponseContainsAllFields() {
+        HtsCode mockHtsCode = new HtsCode();
+        mockHtsCode.setHtsCode("8471300100");
+        mockHtsCode.setBriefDescription("Laptop computers");
+        mockHtsCode.setCountryCode("USA");
+
+        RiskAssessRequest request = createBaseRequest();
+
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(anyString(), anyString()))
+                .thenReturn(Optional.of(mockHtsCode));
+
+        RiskAssessResponse response = riskAsessService.assessRisk(request);
+
+        assertNotNull(response, "Response should not be null");
+        assertNotNull(response.getRiskIndex(), "Risk index should not be null");
+        assertNotNull(response.getRiskClass(), "Risk class should not be null");
+        assertNotNull(response.getRiskFactors(), "Risk factors should not be null");
+        assertNotNull(response.getRecommendation(), "Recommendation should not be null");
+    }
+
     private RiskAssessRequest createBaseRequest() {
         RiskAssessRequest request = new RiskAssessRequest();
         request.setImportIso3("USA");
