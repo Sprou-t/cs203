@@ -55,7 +55,7 @@ export default function NewsroomPage() {
                 {/* Header */}
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Trade Newsroom</h1>
+                    <h1 className="text-4xl font-bold mb-2 text-cyan-500">Trade Newsroom</h1>
                         <p className="text-gray-600 dark:text-gray-400 mt-2">
                             Stay updated with the latest tariff changes and trade policy news
                         </p>
