@@ -113,23 +113,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Load production environment variables
-        run: |
-          # Load .env.prod and export as GitHub env vars
-          if [ -f .env.prod ]; then
-            echo "Loading .env.prod..."
-            # Export NEXT_PUBLIC_* variables only (frontend build-time vars)
-            grep '^NEXT_PUBLIC_' .env.prod | while IFS='=' read -r key value; do
-              # Remove any quotes and whitespace
-              value=$(echo "$value" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | sed 's/^"//;s/"$//')
-              echo "${key}=${value}" >> $GITHUB_ENV
-              echo "Loaded: ${key}"
-            done
-          else
-            echo "Warning: .env.prod not found"
-            exit 1
-          fi
-
       - name: Build and push Frontend Docker image
         uses: docker/build-push-action@v5
         with:
