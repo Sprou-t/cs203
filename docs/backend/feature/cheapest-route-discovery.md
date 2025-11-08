@@ -939,6 +939,54 @@ WHERE hc.hts_code = 'YOUR_HTS_CODE'
 
 ---
 
+### Streaming Progress (Server-Sent Events)
+
+The discovery engine now supports live progress updates via **Server-Sent Events (SSE)**. This endpoint returns the same results as the synchronous API but streams progress as each route is evaluated—ideal for interactive UIs and live demos.
+
+**Endpoint:** `POST /api/intelligence/cheapest-route/stream`
+
+- **Request Body:** identical to the synchronous endpoint
+- **Required Header:** `Accept: text/event-stream`
+- **Response:** continuous SSE stream followed by a final `completed` event containing the full discovery payload
+
+**Event Types**
+
+| Event | Payload Highlights | Description |
+|-------|--------------------|-------------|
+| `preparing` | `message` | Initial notification while caching/loading prerequisites kicks off. |
+| `stage` | `completed`, `total`, `message` | Emits discrete progress steps (e.g., “Shortlisted top 12 candidates”). `completed/total` map to the current stage index. |
+| `started` | `total`, `totalCandidates`, `importIso3`, `htsCode`, `message` | Signals that evaluation has begun and how many combinations will be processed. |
+| `scenario` | `scenario`, `completed`, `total` | Emitted after each successful scenario evaluation with the raw `ScenarioResult`. |
+| `scenario-error` | `exportIso3`, `transportMode`, `message`, `completed`, `total` | Indicates a candidate failed (e.g., upstream API error) but processing continues. |
+| `completed` | `finalResponse` | Fired once all shortlisted candidates are processed; `finalResponse` matches the synchronous API response. |
+| `error` | `message` | Terminal failure preventing completion (rare—usually only validation/IO issues). |
+
+**Sample Stream**
+
+```
+event: started
+data: {"type":"STARTED","total":8,"totalCandidates":52,"importIso3":"USA","htsCode":"9011100","message":"Evaluating top 8 of 52 candidate routes..."}
+
+event: stage
+data: {"type":"STAGE","completed":1,"total":5,"message":"Tariff measures ready (36 entries)"}
+
+event: stage
+data: {"type":"STAGE","completed":4,"total":5,"message":"Generated 120 candidate combinations"}
+
+event: scenario
+data: {"type":"SCENARIO_EVALUATED","completed":1,"total":8,"success":true,"exportIso3":"MEX","transportMode":"sea","scenario":{...}}
+
+event: scenario-error
+data: {"type":"SCENARIO_FAILED","completed":2,"total":8,"success":false,"exportIso3":"AFG","transportMode":"air","message":"Coordinates not available for export country"}
+
+event: completed
+data: {"type":"COMPLETED","completed":8,"total":8,"truncated":true,"finalResponse":{...}}
+```
+
+Clients should treat the stream as authoritative—the final `completed` payload is identical to `POST /cheapest-route`, so existing parsing logic can be reused.
+
+---
+
 ### Error Responses
 
 **400 Bad Request:**

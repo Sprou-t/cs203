@@ -62,6 +62,8 @@ const dynamicTariffSchema = z.object({
 		.string()
 		.max(200, "Product description too long (max 200 characters)")
 		.optional(),
+	volumeCubicMeters: z.string().optional(),
+	weightKg: z.string().optional(),
 });
 
 type DynamicTariffForm = z.infer<typeof dynamicTariffSchema>;
@@ -146,6 +148,10 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 	const importCountry = watchedValues.importCountry || "";
 	const exportCountry = watchedValues.exportCountry || "";
 	const selectedYear = watchedValues.tariffYear || "";
+	const defaultTariffYearValue = initialData?.tariffYear ?? "";
+	const resetTariffYearToDefault = useCallback(() => {
+		setValue("tariffYear", defaultTariffYearValue, { shouldDirty: false });
+	}, [defaultTariffYearValue, setValue]);
 
 	const previousImportCountry = useRef<string | null>(null);
 	const previousProductName = useRef<string | null>(null);
@@ -161,8 +167,6 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 			previousImportCountry.current &&
 			previousImportCountry.current !== watchedValues.importCountry
 		) {
-			// Clear product name and HTS code when country actually changes
-			// This prevents stale suggestions from the wrong country
 			setValue("productName", "");
 			setValue("htsCode", "");
 			setSelectedHts(null);
@@ -170,7 +174,12 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 		}
 
 		previousImportCountry.current = watchedValues.importCountry;
-	}, [watchedValues.importCountry, setValue]);
+	}, [
+		watchedValues.importCountry,
+		setValue,
+		setSelectedHts,
+		setSelectedProduct,
+	]);
 
 	// Clear HTS code when product name changes after auto-fill
 	// This allows fresh HTS suggestions when user edits the product name
@@ -290,16 +299,38 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 	// Handle saved product selection
 	const handleProductSelect = useCallback((product: Product | null) => {
 		setSelectedProduct(product);
-		
+
 		if (product) {
 			// Map product data to form and reset the form with it
 			const formData = mapProductToFormData(product);
-			reset(formData);
-			
+			const preservedImportCountry =
+				watchedValues.importCountry && watchedValues.importCountry.trim().length > 0
+					? watchedValues.importCountry
+					: formData.importCountry || "";
+			const preservedTariffYear =
+				watchedValues.tariffYear && watchedValues.tariffYear.trim().length > 0
+					? watchedValues.tariffYear
+					: defaultTariffYearValue;
+			const nextProductName =
+				formData.productName && formData.productName.trim().length > 0
+					? formData.productName
+					: watchedValues.productName || "";
+			const mergedFormData = {
+				...formData,
+				importCountry: preservedImportCountry,
+				tariffYear: preservedTariffYear,
+				productName: nextProductName,
+			};
+			reset(mergedFormData);
+			setValue("productName", nextProductName, { shouldDirty: false });
+			setValue("volumeCubicMeters", formData.volumeCubicMeters ?? "", { shouldDirty: false });
+			setValue("weightKg", formData.weightKg ?? "", { shouldDirty: false });
+			setValue("tariffYear", preservedTariffYear, { shouldDirty: false });
+
 			// Mark as auto-filled and store the initial name
 			isProductAutoFilled.current = true;
-			previousProductName.current = formData.productName || "";
-			
+			previousProductName.current = nextProductName;
+
 			// Clear selected HTS to allow fresh lookup if user edits
 			setSelectedHts(null);
 		} else {
@@ -309,7 +340,7 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 			isProductAutoFilled.current = false;
 			previousProductName.current = null;
 		}
-	}, [reset]);
+	}, [reset, setSelectedHts, setValue, watchedValues.importCountry]);
 
 	// Handle tariff measure selection change
 	const handleTariffMeasureChange = useCallback(
@@ -420,10 +451,10 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 			setSelectedTariffMeasure(null);
 			setQuantityReqs({ ...DEFAULT_QUANTITY_REQUIREMENTS });
 			setAvailableYears([]);
-			setValue("tariffYear", "");
+			resetTariffYearToDefault();
 			setIsYearMenuOpen(false);
 		}
-	}, [htsDetailsEnabled, setValue]);
+	}, [htsDetailsEnabled, resetTariffYearToDefault]);
 
 	useEffect(() => {
 		const details = htsDetailsQuery.data;
@@ -640,6 +671,8 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 			</div>
 
 			<form onSubmit={handleSubmit(handleFormSubmit)}>
+				<input type="hidden" {...register("volumeCubicMeters")} />
+				<input type="hidden" {...register("weightKg")} />
 				{/* Product Selector - Quick Start */}
 				<ProductSelector
 					selectedProduct={selectedProduct}
@@ -668,49 +701,50 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 					<h3 className={`text-lg font-semibold mb-3 ${isDark ? "text-gray-200" : "text-gray-800"}`}>
 						Select Country Visually
 					</h3>
-					<InteractiveGlobe
-						onCountrySelect={(countryCode) => {
-						setValue("importCountry", countryCode);
-						// Clear dependent fields when country changes
-						setValue("htsCode", "");
-						setSelectedHts(null);
-						}}
+						<InteractiveGlobe
+							onCountrySelect={(countryCode) => {
+							setValue("importCountry", countryCode);
+							}}
 						selectedCountry={importCountry}
 						availableCountries={COUNTRY_COORDINATES}
 						mode="import"
 					/>
 					</div>
 
-					{/* Countries Row */}
-					<div className="grid grid-cols-1 gap-4 mb-6">
-						<CountrySelect
-							value={watchedValues.importCountry || ""}
-							onChange={(value) => {
-								setValue("importCountry", value);
+					{/* Import Country */}
+					<div className="mb-6">
+							<CountrySelect
+								value={watchedValues.importCountry || ""}
+								onChange={(value) => {
+									setValue("importCountry", value);
 								if (watchedValues.exportCountry === value) {
 									setValue("exportCountry", "");
 								}
-							}}
+								}}
 							label="Import Country (To) *"
 							placeholder="Select destination..."
 							error={errors.importCountry?.message}
 							countries="import-only"
 						/>
-						<CountrySelect
-							value={watchedValues.exportCountry || ""}
-							onChange={(value) => setValue("exportCountry", value)}
-							label="Export Country (From)"
-							placeholder="Select origin (optional)..."
-							error={errors.exportCountry?.message}
-							countries="preseed"
-							className={!importCountry ? "opacity-50" : ""}
-							disabled={!importCountry}
-							excludeValues={importCountry ? [importCountry] : undefined}
-						/>
 					</div>
 
+				{/* Export Country */}
+				<div className="mb-6">
+					<CountrySelect
+						value={watchedValues.exportCountry || ""}
+						onChange={(value) => setValue("exportCountry", value)}
+						label="Export Country (From)"
+						placeholder="Select origin (optional)..."
+						error={errors.exportCountry?.message}
+						countries="all"
+						className={!importCountry ? "opacity-50" : ""}
+						disabled={!importCountry}
+						excludeValues={importCountry ? [importCountry] : undefined}
+					/>
+				</div>
+
 					{/* Tariff Year */}
-					<div className="mt-6 mb-3" data-year-dropdown>
+				<div className="mt-6 mb-3" data-year-dropdown>
 						<label className={labelClasses}>
 							Tariff Year
 							{!importCountry && (

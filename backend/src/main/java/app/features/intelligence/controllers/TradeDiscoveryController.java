@@ -1,11 +1,15 @@
 package app.features.intelligence.controllers;
 
+import java.util.concurrent.CompletableFuture;
+
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import app.features.intelligence.dto.CheapestRouteDiscoveryRequest;
 import app.features.intelligence.dto.CheapestRouteDiscoveryResponse;
@@ -33,5 +37,14 @@ public class TradeDiscoveryController {
             @Valid @RequestBody CheapestRouteDiscoveryRequest request) {
         CheapestRouteDiscoveryResponse response = discoveryService.discover(request);
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping(value = "/cheapest-route/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "Stream cheapest trade route discovery progress")
+    public SseEmitter streamCheapestRoute(
+            @Valid @RequestBody CheapestRouteDiscoveryRequest request) {
+        SseEmitter emitter = new SseEmitter(0L);
+        CompletableFuture.runAsync(() -> discoveryService.discoverStream(request, emitter));
+        return emitter;
     }
 }

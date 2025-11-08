@@ -1,0 +1,27 @@
+agreement_type_id,agreement_type,description,source,data_count
+1,MFN,Most Favored Nation,universal,
+2,COL2,Column 2 (Non-MFN),universal,
+3,GSP,Generalized System of Preferences,csv_data,5139.0
+4,APTA,Asia-Pacific Trade Agreement,csv_data,560.0
+5,Civil Aircraft,Civil Aircraft Agreement,csv_data,190.0
+6,CBI,Caribbean Basin Initiative,csv_data,5686.0
+7,AGOA,African Growth and Opportunity Act,csv_data,5398.0
+8,CBTPA,Caribbean Basin Trade Partnership Act,csv_data,268.0
+9,Israel FTA,Israel Free Trade Agreement,csv_data,6978.0
+10,Jordan FTA,Jordan Free Trade Agreement,csv_data,7071.0
+11,Singapore FTA,Singapore Free Trade Agreement,csv_data,7111.0
+12,Chile FTA,Chile Free Trade Agreement,csv_data,7111.0
+13,Morocco FTA,Morocco Free Trade Agreement,csv_data,7148.0
+14,Australia FTA,Australia Free Trade Agreement,csv_data,6980.0
+15,Bahrain FTA,Bahrain Free Trade Agreement,csv_data,7107.0
+16,CAFTA-DR,Central America-Dominican Republic Free Trade Agreement,csv_data,7071.0
+17,CAFTA-DR Plus,CAFTA-DR Plus Agreement,csv_data,64.0
+18,Oman FTA,Oman Free Trade Agreement,csv_data,7133.0
+19,Peru FTA,Peru Free Trade Agreement,csv_data,7139.0
+20,Dyes,Dyes Agreement,csv_data,111.0
+21,Korea FTA,Korea Free Trade Agreement,csv_data,7131.0
+22,Colombia FTA,Colombia Free Trade Agreement,csv_data,7144.0
+23,Panama FTA,Panama Free Trade Agreement,csv_data,7162.0
+24,Nepal,Nepal Agreement,csv_data,77.0
+25,Japan FTA,Japan Free Trade Agreement,csv_data,259.0
+26,USMCA,USMCA Agreement,csv_data,7290.0

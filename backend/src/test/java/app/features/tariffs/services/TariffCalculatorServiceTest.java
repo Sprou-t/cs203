@@ -295,4 +295,329 @@ public class TariffCalculatorServiceTest {
         assertEquals(new BigDecimal("0.01"), resp.getAdValPortion());
         assertEquals(new BigDecimal("0.01"), resp.getTotalDuty()); // adVal only
     }
+
+    @Test
+    @DisplayName("Zero customs value results in zero ad valorem duty")
+    void zeroCustomsValue_zeroAdVal() {
+        stubMeasures(List.of(measure("7", "0.068", null, null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setCustomsValue(BigDecimal.ZERO);
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("0.00"), resp.getAdValPortion());
+        assertEquals(new BigDecimal("0.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Zero quantity results in zero specific duty")
+    void zeroQuantity_zeroSpecific() {
+        stubMeasures(List.of(measure("1", null, "2.50", null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setQuantity(BigDecimal.ZERO);
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("0.00"), resp.getSpecificPortion());
+        assertEquals(new BigDecimal("0.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Very high customs value handles large calculations")
+    void veryHighCustomsValue() {
+        stubMeasures(List.of(measure("7", "0.068", null, null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setCustomsValue(new BigDecimal("10000000"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("680000.00"), resp.getAdValPortion());
+        assertEquals(new BigDecimal("680000.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Very high quantity handles large calculations")
+    void veryHighQuantity() {
+        stubMeasures(List.of(measure("1", null, "2.50", null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setQuantity(new BigDecimal("100000"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("250000.00"), resp.getSpecificPortion());
+        assertEquals(new BigDecimal("250000.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Fractional quantity calculates correctly")
+    void fractionalQuantity() {
+        stubMeasures(List.of(measure("1", null, "2.50", null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setQuantity(new BigDecimal("10.5"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("26.25"), resp.getSpecificPortion());
+        assertEquals(new BigDecimal("26.25"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Fractional customs value calculates correctly")
+    void fractionalCustomsValue() {
+        stubMeasures(List.of(measure("7", "0.10", null, null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setCustomsValue(new BigDecimal("1234.56"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("123.46"), resp.getAdValPortion());
+        assertEquals(new BigDecimal("123.46"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Very small ad valorem rate")
+    void verySmallAdValRate() {
+        stubMeasures(List.of(measure("7", "0.0001", null, null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setCustomsValue(new BigDecimal("10000"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("1.00"), resp.getAdValPortion());
+        assertEquals(new BigDecimal("1.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Very small specific rate")
+    void verySmallSpecificRate() {
+        stubMeasures(List.of(measure("1", null, "0.01", null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setQuantity(new BigDecimal("50"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("0.50"), resp.getSpecificPortion());
+        assertEquals(new BigDecimal("0.50"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Multiple measures for same HTS - picks first matching rate type")
+    void multipleMeasures_picksFirstMatchingRateType() {
+        TariffMeasure m1 = measure("1", null, "1.00", null);
+        TariffMeasure m2 = measure("7", "0.05", null, null);
+        TariffMeasure m3 = measure("7", "0.10", null, null);
+        stubMeasures(List.of(m1, m2, m3));
+
+        CalculateTariffRequest req = baseRequest();
+        req.setRateTypeCode("7");
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("2500.00"), resp.getAdValPortion());
+        assertEquals(new BigDecimal("2500.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("No measures found returns zero duty")
+    void noMeasuresFound_returnsZeroDuty() {
+        stubMeasures(List.of());
+
+        CalculateTariffResponse resp = service.calculate(baseRequest());
+
+        assertEquals(new BigDecimal("0.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("HTS code not found throws exception")
+    void htsCodeNotFound_throwsException() {
+        when(htsCodeRepository.findByHtsCodeAndCountryCode("1013000", "USA")).thenReturn(Optional.empty());
+        when(htsCodeRepository.findByHtsCode("1013000")).thenReturn(List.of());
+
+        assertThrows(IllegalArgumentException.class, () -> service.calculate(baseRequest()));
+    }
+
+    @Test
+    @DisplayName("Export country not found throws exception")
+    void exportCountryNotFound_throwsException() {
+        when(countryRepository.findByIso3("AFG")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> service.calculate(baseRequest()));
+    }
+
+    @Test
+    @DisplayName("Null HTS code throws exception")
+    void nullHtsCode_throwsException() {
+        CalculateTariffRequest req = baseRequest();
+        req.setHtsCode(null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.calculate(req));
+    }
+
+    @Test
+    @DisplayName("Empty HTS code throws exception")
+    void emptyHtsCode_throwsException() {
+        CalculateTariffRequest req = baseRequest();
+        req.setHtsCode("");
+
+        assertThrows(IllegalArgumentException.class, () -> service.calculate(req));
+    }
+
+    @Test
+    @DisplayName("Null import ISO3 throws exception")
+    void nullImportIso3_throwsException() {
+        CalculateTariffRequest req = baseRequest();
+        req.setImportIso3(null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.calculate(req));
+    }
+
+    @Test
+    @DisplayName("Null export ISO3 throws exception")
+    void nullExportIso3_throwsException() {
+        CalculateTariffRequest req = baseRequest();
+        req.setExportIso3(null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.calculate(req));
+    }
+
+    @Test
+    @DisplayName("Negative customs value calculates as negative duty")
+    void negativeCustomsValue() {
+        stubMeasures(List.of(measure("7", "0.10", null, null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setCustomsValue(new BigDecimal("-100"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("-10.00"), resp.getAdValPortion());
+        assertEquals(new BigDecimal("-10.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Negative quantity calculates as negative duty")
+    void negativeQuantity() {
+        stubMeasures(List.of(measure("1", null, "2.50", null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setQuantity(new BigDecimal("-10"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("-25.00"), resp.getSpecificPortion());
+        assertEquals(new BigDecimal("-25.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("RateType 2 with null Q2 defaults to zero")
+    void rateType2_nullQ2_defaultsToZero() {
+        stubMeasures(List.of(measure("2", null, "5.00", null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setQuantity2(null);
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(0, resp.getSpecificPortion().compareTo(BigDecimal.ZERO));
+        assertEquals(0, resp.getTotalDuty().compareTo(BigDecimal.ZERO));
+    }
+
+    @Test
+    @DisplayName("RateType 3 with zero Q2")
+    void rateType3_zeroQ2() {
+        stubMeasures(List.of(measure("3", null, "2.00", "3.00")));
+        CalculateTariffRequest req = baseRequest();
+        req.setQuantity2(BigDecimal.ZERO);
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("200.00"), resp.getSpecificPortion());
+        assertEquals(new BigDecimal("0.00"), resp.getOtherPortion());
+        assertEquals(new BigDecimal("200.00"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Response includes all request details")
+    void responseIncludesAllRequestDetails() {
+        stubMeasures(List.of(measure("7", "0.068", null, null)));
+
+        CalculateTariffResponse resp = service.calculate(baseRequest());
+
+        assertEquals("1013000", resp.getHtsCode());
+        assertEquals(new BigDecimal("50000"), resp.getCustomsValue());
+        assertEquals(new BigDecimal("100"), resp.getQuantity());
+        assertThat(resp.getAgreement()).isNotNull();
+        assertThat(resp.getRateTypeCode()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Different country pair uses different agreement")
+    void differentCountryPair_differentAgreement() {
+        Country canadaImport = Country.builder().id(3L).iso3("CAN").country("Canada").build();
+        Country chinaExport = Country.builder().id(4L).iso3("CHN").country("China").build();
+        when(countryRepository.findByIso3("CAN")).thenReturn(Optional.of(canadaImport));
+        when(countryRepository.findByIso3("CHN")).thenReturn(Optional.of(chinaExport));
+
+        HtsCode canHts = HtsCode.builder()
+                .id(20L)
+                .htsCode("1013000")
+                .countryCode("CAN")
+                .briefDescription("Canadian HTS")
+                .build();
+        when(htsCodeRepository.findByHtsCodeAndCountryCode("1013000", "CAN")).thenReturn(Optional.of(canHts));
+
+        Agreement canChnAgreement = Agreement.builder()
+                .id(101L)
+                .agreement("CPTPP")
+                .importCountry(canadaImport)
+                .exportCountry(chinaExport)
+                .status(Agreement.Status.active)
+                .build();
+        when(agreementRepository.findByImportCountry_Iso3AndExportCountry_Iso3("CAN", "CHN"))
+                .thenReturn(List.of(canChnAgreement));
+
+        TariffMeasure canMeasure = TariffMeasure.builder()
+                .id(201L)
+                .htsCode(canHts)
+                .agreement(canChnAgreement)
+                .rateTypeCode("7")
+                .adValRate(new BigDecimal("0.05"))
+                .build();
+        when(tariffMeasureRepository.findByHtsCode_HtsCode("1013000")).thenReturn(List.of(canMeasure));
+
+        CalculateTariffRequest req = new CalculateTariffRequest();
+        req.setImportIso3("CAN");
+        req.setExportIso3("CHN");
+        req.setHtsCode("1013000");
+        req.setCustomsValue(new BigDecimal("10000"));
+        req.setQuantity(new BigDecimal("50"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("500.00"), resp.getAdValPortion());
+        assertThat(resp.getAgreement()).isEqualTo("CPTPP");
+    }
+
+    @Test
+    @DisplayName("Rounding with specific rate")
+    void roundingWithSpecificRate() {
+        stubMeasures(List.of(measure("1", null, "3.333", null)));
+        CalculateTariffRequest req = baseRequest();
+        req.setQuantity(new BigDecimal("7"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertEquals(new BigDecimal("23.33"), resp.getSpecificPortion());
+        assertEquals(new BigDecimal("23.33"), resp.getTotalDuty());
+    }
+
+    @Test
+    @DisplayName("Complex rateType 6 with all components and rounding")
+    void complexRateType6_withRounding() {
+        stubMeasures(List.of(measure("6", "0.0333", "1.111", "2.222")));
+        CalculateTariffRequest req = baseRequest();
+        req.setQuantity2(new BigDecimal("13"));
+
+        CalculateTariffResponse resp = service.calculate(req);
+
+        assertThat(resp.getTotalDuty()).isNotNull();
+        assertThat(resp.getTotalDuty().scale()).isEqualTo(2);
+    }
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useAuth, useUser } from "@clerk/nextjs";
 import { useCallback } from "react";
+import { useAuth, useUser } from "@clerk/nextjs";
 import {
     api,
     CalculateTariffRequest,
@@ -24,12 +24,14 @@ import {
     CreateTariffMeasureRequest,
     CheapestRouteDiscoveryRequest,
     CheapestRouteDiscoveryResponse,
+    CheapestRouteStreamOptions,
     // UpdateTariffMeasureRequest removed as it's now identical to CreateTariffMeasureRequest,
     Agreement,
     HtsCode,
     RiskAssessRequest,
     RiskAssessResponse,
     NewsArticle,
+    NewsImpactDTO,
     NewsProcessingResponse,
     PaginatedNewsResponse,
     Product,
@@ -131,6 +133,27 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
             callWithToken((token) => api.discoverCheapestRoute(data, withToken(token, options))),
         [callWithToken]
     )
+
+    const discoverCheapestRouteStream = useCallback(
+        async (
+            data: CheapestRouteDiscoveryRequest,
+            options?: CheapestRouteStreamOptions
+        ): Promise<CheapestRouteDiscoveryResponse> =>
+            callWithToken((token) => {
+                if (options) {
+                    const merged: CheapestRouteStreamOptions = { ...options };
+                    if (token) {
+                        merged.token = token;
+                    }
+                    return api.discoverCheapestRouteStream(data, merged);
+                }
+                if (token) {
+                    return api.discoverCheapestRouteStream(data, { token });
+                }
+                return api.discoverCheapestRouteStream(data, undefined);
+            }),
+        [callWithToken]
+    );
 
     const fetchCountries = useCallback(
         async (options?: RequestOptions): Promise<Country[]> =>
@@ -358,6 +381,20 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         [callWithToken]
     );
 
+    const fetchNewsImpact = useCallback(
+        async (
+            htsCode: string,
+            importIso3: string,
+            exportIso3: string,
+            currentTotalDuty: number,
+            options?: RequestOptions
+        ): Promise<NewsImpactDTO[]> =>
+            callWithToken((token) =>
+                api.getNewsImpact(htsCode, importIso3, exportIso3, currentTotalDuty, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
     const processNews = useCallback(
         async (options?: RequestOptions): Promise<NewsProcessingResponse> =>
             callWithToken((token) => api.processNews(withToken(token, options))),
@@ -436,6 +473,7 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         getCustoms,
         getInsuranceInfo,
         discoverCheapestRoute,
+        discoverCheapestRouteStream,
         fetchAgreementNames,
         fetchRateTypeCodes,
         // Tariff Measures CRUD
@@ -452,6 +490,7 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         // Newsroom methods
         fetchNewsArticles,
         fetchNewsArticleById,
+        fetchNewsImpact,
         processNews,
         testPerplexity,
         // Product methods

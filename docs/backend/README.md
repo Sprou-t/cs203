@@ -94,6 +94,7 @@ Spring Boot Application (Port 8080)
 | **Authentication**  | `/api/auth/*`    | User registration, login, logout    | Public (register/login) |
 | **Todo Management** | `/api/todos/*`   | CRUD operations for user todos      | JWT Required            |
 | **Trade Data**      | `/api/tariffs/*` | WITS API integration for trade data | JWT Required            |
+| **Intelligence**    | `/api/intelligence/*` | Route discovery APIs (sync + SSE streaming progress) | JWT Required |
 | **Health Checks**   | `/api/test/*`    | Application health and status       | Public                  |
 
 ### **Key Security Features**

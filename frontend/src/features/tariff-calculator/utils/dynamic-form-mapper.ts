@@ -14,7 +14,7 @@ export interface DynamicTariffForm {
 
     shippingMethod?: 'air' | 'sea' | 'land'
     volumeCubicMeters?: string
-    weight?: number
+    weightKg?: string
     weightUnit?: 'kg' | 'lbs'
     currency?: string
     // Additional shipping info
@@ -36,13 +36,17 @@ export function mapDynamicFormToSchemas(data: DynamicTariffForm): {
         ? data.quantity2
         : undefined; // Q2 is truly optional
 
+    const normalizedWeight = data.weightKg && data.weightKg.trim().length > 0
+        ? data.weightKg
+        : primaryQuantity
+
     const productInfo: ProductInfoForm = {
         productName: data.productName || '',
         productDescription: data.productDescription || '',
         htsCode: data.htsCode,
         value: data.customsValue || '0', // Default to '0' if not provided (will be validated later)
         currency: 'USD', // Default currency
-        weight: data.weight ? data.weight.toString() : primaryQuantity,
+        weight: normalizedWeight,
         weightUnit: 'kg', // This would come from HTS metadata in real implementation
         quantity: primaryQuantity,
         quantity2: secondaryQuantity, // Preserve Q2 separately
@@ -58,8 +62,10 @@ export function mapDynamicFormToSchemas(data: DynamicTariffForm): {
     // Map to ShippingInfoForm (with defaults)
     const shippingInfo: ShippingInfoForm = {
         shippingMethod: data.shippingMethod || 'sea', // Default method
-        volumeCubicMeters: data.volumeCubicMeters || '1', // Default volume
-        weightKg: data.weight ? data.weight.toString() : '1', // Default weight
+        volumeCubicMeters: data.volumeCubicMeters && data.volumeCubicMeters.trim().length > 0
+            ? data.volumeCubicMeters
+            : '1', // Default volume
+        weightKg: normalizedWeight || '1', // Default weight
         // Additional shipping info with defaults
         isHazardous: data.isHazardous || 'no',
         isRefrigerated: data.isRefrigerated || 'no',

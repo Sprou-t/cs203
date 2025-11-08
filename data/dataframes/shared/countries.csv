@@ -1,0 +1,250 @@
+country_id,iso3,country
+1,AFG,Afghanistan
+2,ALA,Aland Islands
+3,ALB,Albania
+4,DZA,Algeria
+5,ASM,American Samoa
+6,AND,Andorra
+7,AGO,Angola
+8,AIA,Anguilla
+9,ATA,Antarctica
+10,ATG,Antigua and Barbuda
+11,ARG,Argentina
+12,ARM,Armenia
+13,ABW,Aruba
+14,AUS,Australia
+15,AUT,Austria
+16,AZE,Azerbaijan
+17,BHS,Bahamas (the)
+18,BHR,Bahrain
+19,BGD,Bangladesh
+20,BRB,Barbados
+21,BLR,Belarus
+22,BEL,Belgium
+23,BLZ,Belize
+24,BEN,Benin
+25,BMU,Bermuda
+26,BTN,Bhutan
+27,BOL,Bolivia (Plurinational State of)
+28,BES,"Bonaire, Sint Eustatius and Saba"
+29,BIH,Bosnia and Herzegovina
+30,BWA,Botswana
+31,BVT,Bouvet Island
+32,BRA,Brazil
+33,IOT,British Indian Ocean Territory (the)
+34,BRN,Brunei Darussalam
+35,BGR,Bulgaria
+36,BFA,Burkina Faso
+37,BDI,Burundi
+38,CPV,Cabo Verde
+39,KHM,Cambodia
+40,CMR,Cameroon
+41,CAN,Canada
+42,CYM,Cayman Islands (the)
+43,CAF,Central African Republic (the)
+44,TCD,Chad
+45,CHL,Chile
+46,CHN,China
+47,CXR,Christmas Island
+48,CCK,Cocos (Keeling) Islands (the)
+49,COL,Colombia
+50,COM,Comoros (the)
+51,COD,Congo (the Democratic Republic of the)
+52,COG,Congo (the)
+53,COK,Cook Islands (the)
+54,CRI,Costa Rica
+55,HRV,Croatia
+56,CUB,Cuba
+57,CUW,Cura‡ao
+58,CYP,Cyprus
+59,CZE,Czechia
+60,CIV,C“te d'Ivoire
+61,DNK,Denmark
+62,DJI,Djibouti
+63,DMA,Dominica
+64,DOM,Dominican Republic (the)
+65,ECU,Ecuador
+66,EGY,Egypt
+67,SLV,El Salvador
+68,GNQ,Equatorial Guinea
+69,ERI,Eritrea
+70,EST,Estonia
+71,SWZ,Eswatini
+72,ETH,Ethiopia
+73,FLK,Falkland Islands (the) [Malvinas]
+74,FRO,Faroe Islands (the)
+75,FJI,Fiji
+76,FIN,Finland
+77,FRA,France
+78,GUF,French Guiana
+79,PYF,French Polynesia
+80,ATF,French Southern Territories (the)
+81,GAB,Gabon
+82,GMB,Gambia (the)
+83,GEO,Georgia
+84,DEU,Germany
+85,GHA,Ghana
+86,GIB,Gibraltar
+87,GRC,Greece
+88,GRL,Greenland
+89,GRD,Grenada
+90,GLP,Guadeloupe
+91,GUM,Guam
+92,GTM,Guatemala
+93,GGY,Guernsey
+94,GIN,Guinea
+95,GNB,Guinea-Bissau
+96,GUY,Guyana
+97,HTI,Haiti
+98,HMD,Heard Island and McDonald Islands
+99,VAT,Holy See (the)
+100,HND,Honduras
+101,HKG,Hong Kong
+102,HUN,Hungary
+103,ISL,Iceland
+104,IND,India
+105,IDN,Indonesia
+106,IRN,Iran (Islamic Republic of)
+107,IRQ,Iraq
+108,IRL,Ireland
+109,IMN,Isle of Man
+110,ISR,Israel
+111,ITA,Italy
+112,JAM,Jamaica
+113,JPN,Japan
+114,JEY,Jersey
+115,JOR,Jordan
+116,KAZ,Kazakhstan
+117,KEN,Kenya
+118,KIR,Kiribati
+119,PRK,Korea (the Democratic People's Republic of)
+120,KOR,Korea (the Republic of)
+121,KWT,Kuwait
+122,KGZ,Kyrgyzstan
+123,LAO,Lao People's Democratic Republic (the)
+124,LVA,Latvia
+125,LBN,Lebanon
+126,LSO,Lesotho
+127,LBR,Liberia
+128,LBY,Libya
+129,LIE,Liechtenstein
+130,LTU,Lithuania
+131,LUX,Luxembourg
+132,MAC,Macao
+133,MDG,Madagascar
+134,MWI,Malawi
+135,MYS,Malaysia
+136,MDV,Maldives
+137,MLI,Mali
+138,MLT,Malta
+139,MHL,Marshall Islands (the)
+140,MTQ,Martinique
+141,MRT,Mauritania
+142,MUS,Mauritius
+143,MYT,Mayotte
+144,MEX,Mexico
+145,FSM,Micronesia (Federated States of)
+146,MDA,Moldova (the Republic of)
+147,MCO,Monaco
+148,MNG,Mongolia
+149,MNE,Montenegro
+150,MSR,Montserrat
+151,MAR,Morocco
+152,MOZ,Mozambique
+153,MMR,Myanmar
+154,NAM,Namibia
+155,NRU,Nauru
+156,NPL,Nepal
+157,NLD,Netherlands (the)
+158,NCL,New Caledonia
+159,NZL,New Zealand
+160,NIC,Nicaragua
+161,NER,Niger (the)
+162,NGA,Nigeria
+163,NIU,Niue
+164,NFK,Norfolk Island
+165,MNP,Northern Mariana Islands (the)
+166,NOR,Norway
+167,OMN,Oman
+168,PAK,Pakistan
+169,PLW,Palau
+170,PSE,"Palestine, State of"
+171,PAN,Panama
+172,PNG,Papua New Guinea
+173,PRY,Paraguay
+174,PER,Peru
+175,PHL,Philippines (the)
+176,PCN,Pitcairn
+177,POL,Poland
+178,PRT,Portugal
+179,PRI,Puerto Rico
+180,QAT,Qatar
+181,MKD,Republic of North Macedonia
+182,ROU,Romania
+183,RUS,Russian Federation (the)
+184,RWA,Rwanda
+185,REU,Reunion
+186,BLM,Saint Barthelemy
+187,SHN,"Saint Helena, Ascension and Tristan da Cunha"
+188,KNA,Saint Kitts and Nevis
+189,LCA,Saint Lucia
+190,MAF,Saint Martin (French part)
+191,SPM,Saint Pierre and Miquelon
+192,VCT,Saint Vincent and the Grenadines
+193,WSM,Samoa
+194,SMR,San Marino
+195,STP,Sao Tome and Principe
+196,SAU,Saudi Arabia
+197,SEN,Senegal
+198,SRB,Serbia
+199,SYC,Seychelles
+200,SLE,Sierra Leone
+201,SGP,Singapore
+202,SXM,Sint Maarten (Dutch part)
+203,SVK,Slovakia
+204,SVN,Slovenia
+205,SLB,Solomon Islands
+206,SOM,Somalia
+207,ZAF,South Africa
+208,SGS,South Georgia and the South Sandwich Islands
+209,SSD,South Sudan
+210,ESP,Spain
+211,LKA,Sri Lanka
+212,SDN,Sudan (the)
+213,SUR,Suriname
+214,SJM,Svalbard and Jan Mayen
+215,SWE,Sweden
+216,CHE,Switzerland
+217,SYR,Syrian Arab Republic
+218,TWN,Taiwan (Province of China)
+219,TJK,Tajikistan
+220,TZA,"Tanzania, United Republic of"
+221,THA,Thailand
+222,TLS,Timor-Leste
+223,TGO,Togo
+224,TKL,Tokelau
+225,TON,Tonga
+226,TTO,Trinidad and Tobago
+227,TUN,Tunisia
+228,TUR,Turkey
+229,TKM,Turkmenistan
+230,TCA,Turks and Caicos Islands (the)
+231,TUV,Tuvalu
+232,UGA,Uganda
+233,UKR,Ukraine
+234,ARE,United Arab Emirates (the)
+235,GBR,United Kingdom of Great Britain and Northern Ireland (the)
+236,UMI,United States Minor Outlying Islands (the)
+237,USA,United States of America (the)
+238,URY,Uruguay
+239,UZB,Uzbekistan
+240,VUT,Vanuatu
+241,VEN,Venezuela (Bolivarian Republic of)
+242,VNM,Viet Nam
+243,VGB,Virgin Islands (British)
+244,VIR,Virgin Islands (U.S.)
+245,WLF,Wallis and Futuna
+246,ESH,Western Sahara
+247,YEM,Yemen
+248,ZMB,Zambia
+249,ZWE,Zimbabwe
