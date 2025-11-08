@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
 import { Database, Globe, FileText, Key } from "lucide-react";
+import { useAuth } from "@clerk/nextjs";
 
 export default function AdminDashboard() {
     const { resolvedTheme } = useTheme();
-    const getToken = async () => null;
+    const { getToken } = useAuth();
     const [copied, setCopied] = useState(false);
     const isDark = resolvedTheme === "dark";
 
