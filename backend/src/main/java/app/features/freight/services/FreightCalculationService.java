@@ -7,57 +7,23 @@ import app.features.coordinate.services.CoordinateService;
 import app.features.freight.config.FreightConstants;
 import app.features.freight.dto.FreightCalculationRequest;
 import app.features.freight.dto.FreightCalculationResponse;
-import app.features.freight.models.CargoSpecifications;
-import app.features.freight.models.FreightCost;
-import app.features.freight.models.FreightDistance;
-import app.features.freight.models.TransitMetrics;
-import app.features.freight.models.TransportMode;
-import app.features.freight.services.strategies.SurchargeStrategy;
-import app.features.freight.services.strategies.TransportRateStrategy;
-import app.features.risk.entities.RiskClass;
 import app.features.tariffs.repositories.CountryRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.List;
 import java.util.Optional;
 
-/**
- * Service for calculating freight costs and transit time.
- * 
- * REFACTORED: Now uses Strategy Pattern for transport modes and surcharges.
- * - Follows Open/Closed Principle: Can add new transport modes/surcharges
- * without modifying this class
- * - Follows Single Responsibility: Only orchestrates calculation, delegates to
- * strategies
- * - Spring auto-injects all strategy implementations
- * 
- * Previous implementation had switch statements and static method calls (God
- * class anti-pattern).
- * New implementation delegates to strategies for each transport mode and
- * surcharge type.
- */
 @Service
 public class FreightCalculationService {
 
         private final CountryRepository countryRepository;
         private final CoordinateService coordinateService;
-        private final List<TransportRateStrategy> transportRateStrategies;
-        private final List<SurchargeStrategy> surchargeStrategies;
 
-        /**
-         * Constructor injection - Spring auto-discovers all @Component implementations
-         * of strategies and injects them here.
-         */
         public FreightCalculationService(
                         CountryRepository countryRepository,
-                        CoordinateService coordinateService,
-                        List<TransportRateStrategy> transportRateStrategies,
-                        List<SurchargeStrategy> surchargeStrategies) {
+                        CoordinateService coordinateService) {
                 this.countryRepository = countryRepository;
                 this.coordinateService = coordinateService;
-                this.transportRateStrategies = transportRateStrategies;
-                this.surchargeStrategies = surchargeStrategies;
         }
 
         /**
@@ -102,48 +68,23 @@ public class FreightCalculationService {
                 return buildResponse(request, distanceKm);
         }
 
-        /**
-         * Build freight calculation response using strategy pattern.
-         * Delegates all calculations to appropriate strategies based on transport mode.
-         */
         private FreightCalculationResponse buildResponse(
                         FreightCalculationRequest request,
                         double distanceKm) {
+                // Calculate base rate (distance + volume components only)
+                BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(request.getTransportMode(), distanceKm,
+                                request.getVolumeCubicMeters(), request.getWeightKg());
 
-                // Convert DTO to domain models
-                TransportMode transportMode = TransportMode.fromString(request.getTransportMode());
-                FreightDistance distance = FreightDistance.ofKilometers(distanceKm);
-                RiskClass riskClass = RiskClass.fromRiskString(request.getRiskClass());
-                CargoSpecifications cargo = CargoSpecifications.of(
+                // Calculate weight surcharge separately (shown as separate line item for transparency)
+                BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(
+                                request.getTransportMode(),
                                 request.getWeightKg(),
-                                request.getVolumeCubicMeters(),
-                                Boolean.TRUE.equals(request.getIsHazardous()),
-                                Boolean.TRUE.equals(request.getIsRefrigerated()),
-                                Boolean.TRUE.equals(request.getIsFragile()),
-                                riskClass);
-
-                // Find the appropriate transport strategy
-                TransportRateStrategy transportStrategy = transportRateStrategies.stream()
-                                .filter(strategy -> strategy.appliesTo(transportMode))
-                                .findFirst()
-                                .orElseThrow(() -> new IllegalArgumentException(
-                                                "No strategy found for transport mode: " + transportMode));
-
-                // Calculate base rate components using strategy
-                BigDecimal distanceComponent = transportStrategy.calculateDistanceComponent(distance);
-                BigDecimal volumeComponent = transportStrategy.calculateVolumeComponent(cargo);
-                BigDecimal baseRate = distanceComponent.add(volumeComponent);
-
-                // Apply minimum
-                baseRate = baseRate.max(BigDecimal.valueOf(FreightConstants.MINIMUM_TOTAL_FREIGHT_COST));
-
-                // Calculate weight surcharge (shown separately for transparency)
-                BigDecimal weightSurcharge = transportStrategy.calculateWeightComponent(cargo);
-
+                                request.getVolumeCubicMeters());
+                
                 // Apply cap to total base freight (base + weight) before surcharges
                 BigDecimal totalBaseFreight = baseRate.add(weightSurcharge);
-                BigDecimal maxCap = transportStrategy.getMaxBaseFreightCap();
-
+                BigDecimal maxCap = getMaxBaseFreightCap(request.getTransportMode());
+                
                 if (totalBaseFreight.compareTo(maxCap) > 0) {
                         // If total exceeds cap, scale both base and weight proportionally
                         BigDecimal scaleFactor = maxCap.divide(totalBaseFreight, 4, RoundingMode.HALF_UP);
@@ -151,37 +92,63 @@ public class FreightCalculationService {
                         weightSurcharge = weightSurcharge.multiply(scaleFactor).setScale(2, RoundingMode.HALF_UP);
                 }
 
-                // Calculate all applicable surcharges using strategies
-                BigDecimal totalSurcharges = BigDecimal.ZERO;
-                BigDecimal specialHandlingSurcharge = BigDecimal.ZERO;
-                BigDecimal fuelSurcharge = BigDecimal.ZERO;
-
-                for (SurchargeStrategy surchargeStrategy : surchargeStrategies) {
-                        if (surchargeStrategy.appliesTo(cargo)) {
-                                BigDecimal surcharge = surchargeStrategy.calculateSurcharge(baseRate, cargo);
-
-                                // Track specific surcharges for response
-                                if ("SPECIAL_HANDLING".equals(surchargeStrategy.getSurchargeType())) {
-                                        specialHandlingSurcharge = surcharge;
-                                } else if ("FUEL".equals(surchargeStrategy.getSurchargeType())) {
-                                        fuelSurcharge = surcharge;
-                                }
-
-                                totalSurcharges = totalSurcharges.add(surcharge);
+                // Calculate special handling surcharge - consider risk level if provided
+                BigDecimal specialHandlingSurcharge;
+                if (request.getRiskClass() != null) {
+                        // Factor in risk level for special handling surcharge
+                        double riskFactor = 1.0;
+                        switch (request.getRiskClass()) {
+                                case "Very Low Risk":
+                                        riskFactor = 0.8;
+                                        break;
+                                case "Low Risk":
+                                        riskFactor = 0.9;
+                                        break;
+                                case "Medium Risk":
+                                        riskFactor = 1.0;
+                                        break;
+                                case "High Risk":
+                                        riskFactor = 1.2;
+                                        break;
+                                case "Very High Risk":
+                                        riskFactor = 1.5;
+                                        break;
+                                default:
+                                        riskFactor = 1.0;
                         }
+
+                        specialHandlingSurcharge = FreightRateCalculator.calculateSpecialHandlingSurcharge(baseRate,
+                                        request.getIsHazardous(),
+                                        request.getIsRefrigerated(),
+                                        request.getIsFragile())
+                                        .multiply(BigDecimal.valueOf(riskFactor))
+                                        .setScale(2, RoundingMode.HALF_UP);
+                } else {
+                        // Use standard calculation
+                        specialHandlingSurcharge = FreightRateCalculator.calculateSpecialHandlingSurcharge(baseRate,
+                                        request.getIsHazardous(),
+                                        request.getIsRefrigerated(),
+                                        request.getIsFragile());
                 }
 
-                // Calculate total freight cost
-                BigDecimal totalFreightCost = baseRate
-                                .add(weightSurcharge)
-                                .add(totalSurcharges)
+                // Calculate fuel surcharge
+                BigDecimal fuelSurcharge = baseRate.multiply(BigDecimal.valueOf(FreightConstants.FUEL_SURCHARGE))
                                 .setScale(2, RoundingMode.HALF_UP);
 
-                // Calculate transit metrics using strategy
-                int transitDays = transportStrategy.calculateTransitDays(distance);
-                BigDecimal co2Emissions = transportStrategy.calculateCO2Emissions(distance, cargo);
+                // Calculate total freight cost
+                BigDecimal totalFreightCost = baseRate.add(weightSurcharge)
+                                .add(specialHandlingSurcharge)
+                                .add(fuelSurcharge)
+                                .setScale(2, RoundingMode.HALF_UP);
 
-                // Build response
+                // Calculate estimated transit time
+                int transitDays = FreightMetricsCalculator.calculateTransitDays(request.getTransportMode(), distanceKm);
+
+                // Calculate CO2 emissions
+                BigDecimal co2Emissions = FreightMetricsCalculator.calculateCO2Emissions(request.getTransportMode(),
+                                distanceKm,
+                                request.getWeightKg());
+
                 FreightCalculationResponse response = new FreightCalculationResponse();
                 response.setTransportMode(request.getTransportMode());
                 response.setFreightCost(totalFreightCost);
@@ -207,5 +174,29 @@ public class FreightCalculationService {
                 response.setIsFragile(Boolean.TRUE.equals(request.getIsFragile()));
 
                 return response;
+        }
+        
+        /**
+         * Get maximum base freight cap for transport mode
+         */
+        private BigDecimal getMaxBaseFreightCap(String transportMode) {
+                double maxCap;
+                switch (transportMode.toLowerCase()) {
+                        case "sea":
+                                maxCap = FreightConstants.SEA_MAX_BASE_FREIGHT;
+                                break;
+                        case "air":
+                                maxCap = FreightConstants.AIR_MAX_BASE_FREIGHT;
+                                break;
+                        case "land":
+                                maxCap = FreightConstants.LAND_MAX_BASE_FREIGHT;
+                                break;
+                        case "rail":
+                                maxCap = FreightConstants.RAIL_MAX_BASE_FREIGHT;
+                                break;
+                        default:
+                                throw new IllegalArgumentException("Invalid transport mode: " + transportMode);
+                }
+                return BigDecimal.valueOf(maxCap);
         }
 }

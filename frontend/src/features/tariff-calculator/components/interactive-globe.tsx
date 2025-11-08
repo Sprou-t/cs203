@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import Globe from "react-globe.gl";
-import { MousePointer2, ZoomIn, RotateCw, ArrowRight } from "lucide-react";
 
 interface CountryData {
   value: string;
@@ -17,8 +16,6 @@ interface InteractiveGlobeProps {
   selectedCountry?: string;
   availableCountries: CountryData[];
   mode?: "import" | "export";
-  exportCountry?: string;
-  onExportCountrySelect?: (countryCode: string) => void;
 }
 
 export function InteractiveGlobe({
@@ -26,15 +23,12 @@ export function InteractiveGlobe({
   selectedCountry,
   availableCountries,
   mode = "import",
-  exportCountry,
-  onExportCountrySelect,
 }: InteractiveGlobeProps) {
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const globeEl = useRef<any>();
   const [countries, setCountries] = useState<any>({ features: [] });
   const [hoverD, setHoverD] = useState<any>(null);
-  const [selectionMode, setSelectionMode] = useState<"import" | "export">("import");
 
   useEffect(() => {
     setMounted(true);
@@ -103,39 +97,10 @@ export function InteractiveGlobe({
     if (!polygon) return;
     const countryCode = getCountryCode(polygon.properties);
     const isAvailable = availableCountries.some((c) => c.value === countryCode);
-    if (!isAvailable) return;
-
-    if (!selectedCountry) {
+    if (isAvailable) {
       onCountrySelect(countryCode);
-      setSelectionMode("export");
-    } else if (!exportCountry && onExportCountrySelect) {
-      if (countryCode !== selectedCountry) {
-        onExportCountrySelect(countryCode);
-        setSelectionMode("import");
-      }
-    } else {
-      if (selectionMode === "import") {
-        if (countryCode !== exportCountry) {
-          onCountrySelect(countryCode);
-          setSelectionMode("export");
-        }
-      } else {
-        if (countryCode !== selectedCountry && onExportCountrySelect) {
-          onExportCountrySelect(countryCode);
-          setSelectionMode("import");
-        }
-      }
     }
   };
-
-  const arcsData = selectedCountry && exportCountry
-    ? [{
-        startLat: availableCountries.find((c) => c.value === exportCountry)?.lat || 0,
-        startLng: availableCountries.find((c) => c.value === exportCountry)?.lng || 0,
-        endLat: availableCountries.find((c) => c.value === selectedCountry)?.lat || 0,
-        endLng: availableCountries.find((c) => c.value === selectedCountry)?.lng || 0,
-      }]
-    : [];
 
   if (!mounted) {
     return (
@@ -152,24 +117,8 @@ export function InteractiveGlobe({
     <div className="w-full">
       <div className="flex flex-col lg:flex-row items-center gap-4">
         
+        {/* Left - Larger Landscape Globe */}
         <div className="flex-1">
-          <div className="flex flex-col items-start space-y-2 text-left mb-4">
-            <div className="flex flex-wrap justify-start gap-3 text-sm text-gray-600 dark:text-gray-400">
-              <div className="flex items-center gap-1.5">
-                <MousePointer2 className="w-4 h-4 text-cyan-500" />
-                <span>Click to select</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <RotateCw className="w-4 h-4 text-cyan-500" />
-                <span>Drag to rotate</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <ZoomIn className="w-4 h-4 text-cyan-500" />
-                <span>Scroll to zoom</span>
-              </div>
-            </div>
-          </div>
-
           <Globe
             ref={globeEl}
             width={650}
@@ -182,20 +131,13 @@ export function InteractiveGlobe({
             backgroundImageUrl={null}
             backgroundColor="rgba(0,0,0,0)"
             polygonsData={filteredCountries.features}
-            polygonAltitude={(d: any) => {
-              const countryCode = getCountryCode(d.properties);
-              if (countryCode === selectedCountry || countryCode === exportCountry) {
-                return 0.04;
-              }
-              return 0.012;
-            }}
+            polygonAltitude={(d: any) =>
+              getCountryCode(d.properties) === selectedCountry ? 0.04 : 0.012
+            }
             polygonCapColor={(d: any) => {
               const countryCode = getCountryCode(d.properties);
               if (countryCode === selectedCountry) {
                 return isDark ? "rgba(6, 182, 212, 1)" : "rgba(14, 165, 233, 1)";
-              }
-              if (countryCode === exportCountry) {
-                return isDark ? "rgba(16, 185, 129, 1)" : "rgba(34, 197, 94, 1)";
               }
               if (d === hoverD) {
                 return isDark ? "rgba(34, 211, 238, 0.8)" : "rgba(56, 189, 248, 0.8)";
@@ -207,31 +149,26 @@ export function InteractiveGlobe({
             polygonLabel={({ properties }: any) => {
               const countryCode = getCountryCode(properties);
               const country = availableCountries.find((c) => c.value === countryCode);
-              if (!country) return "";
-              
-              const isImport = countryCode === selectedCountry;
-              const isExport = countryCode === exportCountry;
-              const role = isImport ? "Import (To)" : isExport ? "Export (From)" : "";
-              
-              return `
+              return country
+                ? `
                 <div style="
                   padding: 8px 12px;
                   border-radius: 8px;
                   backdrop-filter: blur(10px);
                   background: ${isDark ? 'rgba(17, 24, 39, 0.95)' : 'rgba(255, 255, 255, 0.95)'};
                   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
-                  border: 2px solid ${isImport ? (isDark ? '#06b6d4' : '#0ea5e9') : isExport ? (isDark ? '#10b981' : '#22c55e') : (isDark ? '#06b6d4' : '#0ea5e9')};
+                  border: 2px solid ${isDark ? '#06b6d4' : '#0ea5e9'};
                 ">
                   <div style="
                     font-weight: 700;
                     font-size: 13px;
-                    color: ${isImport ? (isDark ? '#22d3ee' : '#0284c7') : isExport ? (isDark ? '#34d399' : '#16a34a') : (isDark ? '#22d3ee' : '#0284c7')};
+                    color: ${isDark ? '#22d3ee' : '#0284c7'};
                   ">
                     ${country.label}
                   </div>
-                  ${role ? `<div style="font-size: 11px; color: ${isDark ? '#9ca3af' : '#6b7280'}; margin-top: 4px;">${role}</div>` : ''}
                 </div>
-              `;
+              `
+                : "";
             }}
             onPolygonHover={setHoverD}
             onPolygonClick={handlePolygonClick}
@@ -240,43 +177,13 @@ export function InteractiveGlobe({
             atmosphereAltitude={0.25}
             enablePointerInteraction={true}
             rendererConfig={{ alpha: true }}
-            
-            arcsData={arcsData}
-            arcLabel={() => ''}
-            arcColor={() => 'rgba(255, 255, 255, 0.8)'}
-            arcStroke={1}
-            arcDashLength={0.05}
-            arcDashGap={0.05}
-            arcDashAnimateTime={3000}
-            arcCircularResolution={64}
-            arcAltitude={0.35}
-            arcAltitudeAutoScale={0.5}
-            
-            ringsData={selectedCountry && exportCountry ? [
-              {
-                lat: availableCountries.find((c) => c.value === exportCountry)?.lat || 0,
-                lng: availableCountries.find((c) => c.value === exportCountry)?.lng || 0,
-                maxR: 4,
-                propagationSpeed: 3,
-                repeatPeriod: 800,
-              },
-              {
-                lat: availableCountries.find((c) => c.value === selectedCountry)?.lat || 0,
-                lng: availableCountries.find((c) => c.value === selectedCountry)?.lng || 0,
-                maxR: 4,
-                propagationSpeed: 3,
-                repeatPeriod: 800,
-              },
-            ] : []}
-            ringColor={() => (t: number) => `rgba(6, 182, 212, ${1 - t})`}
-            ringMaxRadius={4}
-            ringPropagationSpeed={3}
-            ringRepeatPeriod={800}
           />
         </div>
 
+        {/* Right - Compact Aligned Labels */}
         <div className="flex flex-col gap-2.5 w-full lg:w-56">
           
+          {/* Selected Country */}
           {selectedCountry ? (
             <div className={`p-3 rounded-lg border ${
               isDark 
@@ -286,7 +193,7 @@ export function InteractiveGlobe({
               <div className={`text-[10px] font-semibold uppercase tracking-wider mb-1 ${
                 isDark ? "text-cyan-400" : "text-sky-600"
               }`}>
-                Import (To)
+                Selected
               </div>
               <div className={`text-base font-bold ${isDark ? "text-cyan-300" : "text-sky-700"}`}>
                 {availableCountries.find((c) => c.value === selectedCountry)?.label || selectedCountry}
@@ -295,53 +202,16 @@ export function InteractiveGlobe({
           ) : (
             <div className={`p-3 rounded-lg border border-dashed ${
               isDark 
-                ? "bg-gray-800/30 border-cyan-700" 
-                : "bg-gray-50 border-cyan-300"
-            }`}>
-              <div className={`text-xs ${isDark ? "text-cyan-400" : "text-cyan-600"}`}>
-                1️⃣ Click import country
-              </div>
-            </div>
-          )}
-
-          {exportCountry ? (
-            <div className={`p-3 rounded-lg border ${
-              isDark 
-                ? "bg-emerald-950/40 border-emerald-500/60" 
-                : "bg-emerald-50 border-emerald-500/60"
-            }`}>
-              <div className={`text-[10px] font-semibold uppercase tracking-wider mb-1 ${
-                isDark ? "text-emerald-400" : "text-emerald-600"
-              }`}>
-                Export (From)
-              </div>
-              <div className={`text-base font-bold ${isDark ? "text-emerald-300" : "text-emerald-700"}`}>
-                {availableCountries.find((c) => c.value === exportCountry)?.label || exportCountry}
-              </div>
-            </div>
-          ) : selectedCountry ? (
-            <div className={`p-3 rounded-lg border border-dashed ${
-              isDark 
-                ? "bg-gray-800/30 border-emerald-700" 
-                : "bg-gray-50 border-emerald-300"
-            }`}>
-              <div className={`text-xs ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>
-                2️⃣ Click export country
-              </div>
-            </div>
-          ) : (
-            <div className={`p-3 rounded-lg border border-dashed ${
-              isDark 
                 ? "bg-gray-800/30 border-gray-700" 
                 : "bg-gray-50 border-gray-300"
             }`}>
-              <div className={`text-xs ${isDark ? "text-gray-500" : "text-gray-400"}`}>
-                Export country
+              <div className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+                Click a country
               </div>
             </div>
           )}
 
-
+          {/* Legend */}
           <div className={`p-2.5 rounded-lg border ${
             isDark 
               ? "bg-gray-800/50 border-gray-700" 
@@ -351,13 +221,13 @@ export function InteractiveGlobe({
               <div className="flex items-center gap-2">
                 <div className={`w-2.5 h-2.5 rounded-full ${isDark ? "bg-cyan-500" : "bg-sky-500"}`}></div>
                 <span className={`text-[11px] ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                  Import (To)
+                  Selected
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <div className={`w-2.5 h-2.5 rounded-full ${isDark ? "bg-emerald-500" : "bg-emerald-500"}`}></div>
+                <div className={`w-2.5 h-2.5 rounded-full ${isDark ? "bg-blue-500" : "bg-blue-400"}`}></div>
                 <span className={`text-[11px] ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                  Export (From)
+                  Available
                 </span>
               </div>
             </div>
