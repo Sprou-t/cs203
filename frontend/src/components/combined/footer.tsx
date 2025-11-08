@@ -37,25 +37,19 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Navigation Links */}
+          {/* Product Links */}
           <div>
             <h3 className="text-lg font-semibold mb-4 transition-colors duration-300 text-gray-900 dark:text-white">
-              Navigation
+              Product
             </h3>
             <ul className="space-y-2">
-              {[
-                { name: 'Home', href: '/' },
-                { name: 'Calculator', href: '/calculator' },
-                { name: 'Dashboard', href: '/dashboard' },
-                { name: 'News', href: '/newsroom' },
-                { name: 'Admin', href: '/admin' }
-              ].map((item) => (
-                <li key={item.name}>
+              {['Calculator', 'Dashboard', 'Analytics', 'API Access', 'Mobile App'].map((item) => (
+                <li key={item}>
                   <Link
-                    href={item.href}
+                    href="#"
                     className="text-sm transition-colors duration-300 hover:text-cyan-500 text-gray-500 dark:text-gray-400"
                   >
-                    {item.name}
+                    {item}
                   </Link>
                 </li>
               ))}
@@ -68,19 +62,13 @@ export function Footer() {
               Resources
             </h3>
             <ul className="space-y-2">
-              {[
-                { name: 'Documentation', href: '#' },
-                { name: 'Help Center', href: '#' },
-                { name: 'HS Code Database', href: '#' },
-                { name: 'Country Guides', href: '#' },
-                { name: 'Blog', href: '#' }
-              ].map((item) => (
-                <li key={item.name}>
+              {['Documentation', 'Help Center', 'HS Code Database', 'Country Guides', 'Blog'].map((item) => (
+                <li key={item}>
                   <Link
-                    href={item.href}
+                    href="#"
                     className="text-sm transition-colors duration-300 hover:text-cyan-500 text-gray-500 dark:text-gray-400"
                   >
-                    {item.name}
+                    {item}
                   </Link>
                 </li>
               ))}
@@ -93,19 +81,13 @@ export function Footer() {
               Company
             </h3>
             <ul className="space-y-2">
-              {[
-                { name: 'About Us', href: '#' },
-                { name: 'Careers', href: '#' },
-                { name: 'Contact', href: '#' },
-                { name: 'Privacy Policy', href: '#' },
-                { name: 'Terms of Service', href: '#' }
-              ].map((item) => (
-                <li key={item.name}>
+              {['About Us', 'Careers', 'Contact', 'Privacy Policy', 'Terms of Service'].map((item) => (
+                <li key={item}>
                   <Link
-                    href={item.href}
+                    href="#"
                     className="text-sm transition-colors duration-300 hover:text-cyan-500 text-gray-500 dark:text-gray-400"
                   >
-                    {item.name}
+                    {item}
                   </Link>
                 </li>
               ))}

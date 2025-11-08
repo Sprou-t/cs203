@@ -1,33 +1,16 @@
 package app.features.customs.services;
 
 import java.math.BigDecimal;
-import java.util.List;
+import java.math.RoundingMode;
 
 import org.springframework.stereotype.Service;
 
+import app.features.customs.configs.CustomsConfig;
 import app.features.customs.dto.CustomsCalculationRequest;
 import app.features.customs.dto.CustomsCalculationResponse;
-import app.features.customs.models.CustomsValue;
-import app.features.customs.models.TransportMode;
-import app.features.customs.models.FeeAmount;
-import app.features.customs.services.strategies.FeeCalculationStrategy;
 
-/**
- * Service for calculating customs duties and taxes.
- */
 @Service
 public class CustomsCalculationService {
-    
-    private final List<FeeCalculationStrategy> feeStrategies;
-
-    /**
-     * Constructor injection - Spring auto-discovers all @Component implementations
-     * of FeeCalculationStrategy and injects them here.
-     */
-    public CustomsCalculationService(List<FeeCalculationStrategy> feeStrategies) {
-        this.feeStrategies = feeStrategies;
-    }
-
     /**
      * Calculate customs duties and taxes based on the provided request.
      * 
@@ -35,36 +18,40 @@ public class CustomsCalculationService {
      * @return CustomsCalculationResponse with breakdown of all cost components
      */
     public CustomsCalculationResponse calculateCustoms(CustomsCalculationRequest request) {
-        // Convert DTO to domain model
-        CustomsValue customsValue = CustomsValue.of(request.getCustomsValue(), "USD");
-        
-        // Handle null transport mode (default to LAND for backward compatibility)
-        String transportModeStr = request.getTransportMode();
-        if (transportModeStr == null || transportModeStr.trim().isEmpty()) {
-            transportModeStr = "LAND";
-        }
-        TransportMode transportMode = TransportMode.fromString(transportModeStr);
-        
-        // Apply all applicable fee strategies
-        BigDecimal mpfTotal = BigDecimal.ZERO;
-        BigDecimal hmfTotal = BigDecimal.ZERO;
-        
-        for (FeeCalculationStrategy strategy : feeStrategies) {
-            if (strategy.appliesTo(transportMode)) {
-                FeeAmount fee = strategy.calculate(customsValue);
-                
-                // Accumulate fees by type
-                if ("MPF".equals(fee.getFeeType())) {
-                    mpfTotal = mpfTotal.add(fee.getAmount());
-                } else if ("HMF".equals(fee.getFeeType())) {
-                    hmfTotal = hmfTotal.add(fee.getAmount());
-                }
-            }
-        }
-        
-        // Create and return response
-        CustomsCalculationResponse response = new CustomsCalculationResponse(mpfTotal, hmfTotal);
-        response.setTotal(mpfTotal.add(hmfTotal));
+        BigDecimal mpfPortion = calculateMPF(request.getCustomsValue());
+        BigDecimal hmfPortion = calculateHMF(request);
+
+        // Create and return the response
+        CustomsCalculationResponse response = new CustomsCalculationResponse(mpfPortion, hmfPortion);
+        response.setTotal(mpfPortion.add(hmfPortion));
         return response;
+    }
+
+    /**
+     * Calculate Merchandise Processing Fee (MPF) based on customs value.
+     * MPF is 0.3464% of customs value, with minimum of $32.71 and maximum of
+     * $634.62.
+     * 
+     * Note: Manual surcharge ($3.93) for manual processing and special handling for
+     * informal entries to be implemented later.
+     */
+    protected BigDecimal calculateMPF(BigDecimal customsValue) {
+        BigDecimal mpf = customsValue.multiply(CustomsConfig.MPF_RATE).setScale(2, RoundingMode.HALF_UP);
+
+        if (mpf.compareTo(CustomsConfig.MPF_MINIMUM) < 0) {
+            return CustomsConfig.MPF_MINIMUM;
+        } else if (mpf.compareTo(CustomsConfig.MPF_MAXIMUM) > 0) {
+            return CustomsConfig.MPF_MAXIMUM;
+        }
+
+        return mpf;
+    }
+
+    protected BigDecimal calculateHMF(CustomsCalculationRequest request) {
+        // HMF is 0.125% of customs value
+        if (request.getTransportMode() == null || !request.getTransportMode().equalsIgnoreCase("sea")) {
+            return BigDecimal.ZERO;
+        }
+        return request.getCustomsValue().multiply(CustomsConfig.HMF_RATE).setScale(2, RoundingMode.HALF_UP);
     }
 }

@@ -40,6 +40,7 @@ import app.features.customs.services.CustomsCalculationService;
 import app.features.freight.dto.FreightCalculationRequest;
 import app.features.freight.dto.FreightCalculationResponse;
 import app.features.freight.services.FreightCalculationService;
+import app.features.freight.services.FreightRateCalculator;
 import app.features.insurance.dto.InsuranceCalculationRequest;
 import app.features.insurance.dto.InsuranceCalculationResponse;
 import app.features.insurance.services.InsuranceCalculationService;
@@ -265,7 +266,7 @@ public class CheapestRouteDiscoveryService {
                 "Shortlisted top %d candidates (of %d)".formatted(shortlisted.size(), combinations.size()));
 
         LOGGER.info("Evaluating top {} of {} combinations (shortlisted by heuristic scores)",
-                shortlisted.size(), combinations.size());
+                    shortlisted.size(), combinations.size());
 
         return new DiscoveryPreparation(context, combinations, shortlisted);
     }
@@ -450,20 +451,19 @@ public class CheapestRouteDiscoveryService {
     }
 
     private BigDecimal estimateFreightCost(String transportMode, DiscoveryContext context, double distanceKm) {
-        // Create a minimal freight request for estimation
-        FreightCalculationRequest freightRequest = new FreightCalculationRequest();
-        freightRequest.setTransportMode(transportMode);
-        freightRequest.setWeightKg(context.getWeightKg());
-        freightRequest.setVolumeCubicMeters(context.getVolumeCubicMeters());
-        freightRequest.setIsHazardous(context.getIsHazardous());
-        freightRequest.setIsRefrigerated(context.getIsRefrigerated());
-        freightRequest.setIsFragile(context.getIsFragile());
-
-        // Use the freight calculation service to get accurate cost
-        FreightCalculationResponse freightResponse = freightCalculationService.calculateFreightForDistance(
-                freightRequest, distanceKm);
-
-        return freightResponse.getFreightCost();
+        BigDecimal baseRate = FreightRateCalculator.calculateBaseRate(transportMode, distanceKm,
+                context.getVolumeCubicMeters(), context.getWeightKg());
+        BigDecimal weightSurcharge = FreightRateCalculator.calculateWeightSurcharge(
+                transportMode,
+                context.getWeightKg(),
+                context.getVolumeCubicMeters());
+        BigDecimal specialHandling = FreightRateCalculator.calculateSpecialHandlingSurcharge(
+                baseRate,
+                context.getIsHazardous(),
+                context.getIsRefrigerated(),
+                context.getIsFragile());
+        BigDecimal fuel = FreightRateCalculator.calculateFuelSurcharge(baseRate);
+        return baseRate.add(weightSurcharge).add(specialHandling).add(fuel).setScale(2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal estimateCustomsFees(String transportMode, BigDecimal customsValue) {

@@ -676,17 +676,13 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 					<h3 className={`text-lg font-semibold mb-3 ${isDark ? "text-gray-200" : "text-gray-800"}`}>
 						Select Country Visually
 					</h3>
-					<InteractiveGlobe
-						onCountrySelect={(countryCode) => {
+						<InteractiveGlobe
+							onCountrySelect={(countryCode) => {
 							setValue("importCountry", countryCode);
-						}}
+							}}
 						selectedCountry={importCountry}
 						availableCountries={COUNTRY_COORDINATES}
 						mode="import"
-						exportCountry={exportCountry}
-						onExportCountrySelect={(countryCode) => {
-							setValue("exportCountry", countryCode);
-						}}
 					/>
 					</div>
 

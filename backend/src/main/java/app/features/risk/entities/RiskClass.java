@@ -8,26 +8,22 @@ import app.features.insurance.configs.InsuranceConstants;
  * Enhanced with more granular risk levels.
  */
 public enum RiskClass {
-    VERY_LOW("Very Low Risk", "Minimal risk requiring standard insurance", 0, 20, 0.8),
-    LOW("Low Risk", "Low risk requiring basic enhanced insurance", 21, 40, 0.9),
-    MEDIUM("Medium Risk", "Moderate risk requiring enhanced insurance", 41, 60, 1.0),
-    HIGH("High Risk", "High risk requiring comprehensive insurance", 61, 80, 1.2),
-    VERY_HIGH("Very High Risk", "Significant risk requiring comprehensive insurance and special handling", 81, 100,
-            1.5);
+    VERY_LOW("Very Low Risk", "Minimal risk requiring standard insurance", 0, 20),
+    LOW("Low Risk", "Low risk requiring basic enhanced insurance", 21, 40),
+    MEDIUM("Medium Risk", "Moderate risk requiring enhanced insurance", 41, 60),
+    HIGH("High Risk", "High risk requiring comprehensive insurance", 61, 80),
+    VERY_HIGH("Very High Risk", "Significant risk requiring comprehensive insurance and special handling", 81, 100);
 
     private final String displayName;
     private final String description;
     private final int lowerThreshold;
     private final int upperThreshold;
-    private final double freightRiskFactor; // Used for freight special handling surcharge
 
-    RiskClass(String displayName, String description, int lowerThreshold, int upperThreshold,
-            double freightRiskFactor) {
+    RiskClass(String displayName, String description, int lowerThreshold, int upperThreshold) {
         this.displayName = displayName;
         this.description = description;
         this.lowerThreshold = lowerThreshold;
         this.upperThreshold = upperThreshold;
-        this.freightRiskFactor = freightRiskFactor;
     }
 
     public String getDisplayName() {
@@ -44,20 +40,6 @@ public enum RiskClass {
 
     public int getUpperThreshold() {
         return upperThreshold;
-    }
-
-    /**
-     * Get the freight risk factor for special handling surcharge calculations.
-     * - VERY_LOW: 0.8 (20% discount)
-     * - LOW: 0.9 (10% discount)
-     * - MEDIUM: 1.0 (standard rate)
-     * - HIGH: 1.2 (20% premium)
-     * - VERY_HIGH: 1.5 (50% premium)
-     *
-     * @return The risk factor multiplier
-     */
-    public double getFreightRiskFactor() {
-        return freightRiskFactor;
     }
 
     /**
@@ -108,7 +90,6 @@ public enum RiskClass {
 
     /**
      * Convert a system risk string to RiskClass enum
-     * 
      * @param riskString The risk string (e.g., "VERY_LOW_RISK", "LOW_RISK", etc.)
      * @return The corresponding RiskClass enum
      */
@@ -116,7 +97,7 @@ public enum RiskClass {
         if (riskString == null) {
             return MEDIUM;
         }
-
+        
         switch (riskString.toUpperCase().replace(" ", "_")) {
             case "VERY_LOW":
             case "VERY_LOW_RISK":
