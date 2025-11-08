@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import app.features.customs.configs.CustomsConfig;
 import app.features.customs.dto.CustomsCalculationRequest;
 import app.features.customs.dto.CustomsCalculationResponse;
+import app.features.customs.services.strategies.HMFCalculationStrategy;
+import app.features.customs.services.strategies.MPFCalculationStrategy;
 
 public class CustomsCalculationServiceTest {
 
@@ -21,7 +24,10 @@ public class CustomsCalculationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CustomsCalculationService();
+        // Initialize service with strategies
+        service = new CustomsCalculationService(List.of(
+                new MPFCalculationStrategy(),
+                new HMFCalculationStrategy()));
     }
 
     private CustomsCalculationRequest createBaseRequest() {
