@@ -38,6 +38,13 @@ import {
     CreateProductRequest,
     UpdateProductRequest,
     DeleteProductResponse,
+    CalculationStats,
+    SavedCalculation,
+    SaveCalculationRequest,
+    UpdateCalculationRequest,
+    DeleteCalculationResponse,
+    PageResponse,
+    CalculationSummary,
 } from '@/lib/api-client'
 
 function withToken<T>(token: string | null, options?: RequestOptions) {
@@ -464,6 +471,66 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         [callWithToken]
     );
 
+    // Calculation History operations
+    const getCalculationStats = useCallback(
+        async (options?: RequestOptions): Promise<CalculationStats> =>
+            callWithToken((token) =>
+                api.getCalculationStats(withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const getSavedCalculations = useCallback(
+        async (
+            page: number = 0,
+            size: number = 20,
+            options?: RequestOptions
+        ): Promise<PageResponse<CalculationSummary>> =>
+            callWithToken((token) =>
+                api.getSavedCalculations(page, size, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const getSavedCalculationById = useCallback(
+        async (id: number, options?: RequestOptions): Promise<SavedCalculation> =>
+            callWithToken((token) =>
+                api.getSavedCalculationById(id, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const saveCalculation = useCallback(
+        async (
+            data: SaveCalculationRequest,
+            options?: RequestOptions
+        ): Promise<{ message: string; calculation: SavedCalculation }> =>
+            callWithToken((token) =>
+                api.saveCalculation(data, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const updateCalculation = useCallback(
+        async (
+            id: number,
+            data: UpdateCalculationRequest,
+            options?: RequestOptions
+        ): Promise<{ message: string; calculation: SavedCalculation }> =>
+            callWithToken((token) =>
+                api.updateCalculation(id, data, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
+    const deleteCalculation = useCallback(
+        async (id: number, options?: RequestOptions): Promise<DeleteCalculationResponse> =>
+            callWithToken((token) =>
+                api.deleteCalculation(id, withToken(token, options))
+            ),
+        [callWithToken]
+    );
+
     return {
         calculateTariff,
         fetchCountries,
@@ -501,5 +568,12 @@ export function useAuthorizedApi(options: AuthorizedApiOptions = {}) {
         deleteProduct,
         getProductCount,
         getProductsByHtsCode,
+        // Calculation History methods
+        getCalculationStats,
+        getSavedCalculations,
+        getSavedCalculationById,
+        saveCalculation,
+        updateCalculation,
+        deleteCalculation,
     };
 }
