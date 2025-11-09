@@ -109,12 +109,6 @@ export default function Dashboard() {
             description: "Add or edit your product catalog",
             action: "/products",
         },
-        {
-            icon: Globe,
-            title: "Country Settings",
-            description: "Configure trade preferences",
-            action: "#",
-        },
     ];
 
     return (
