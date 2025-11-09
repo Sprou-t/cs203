@@ -31,6 +31,34 @@
                 {
                     "name": "CLERK_SECRET_KEY",
                     "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/CLERK_SECRET_KEY"
+                },
+                {
+                    "name": "NEXT_PUBLIC_API_BASE_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_API_BASE_URL"
+                },
+                {
+                    "name": "NEXT_PUBLIC_APP_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_APP_URL"
+                },
+                {
+                    "name": "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"
+                },
+                {
+                    "name": "NEXT_PUBLIC_CLERK_SIGN_IN_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_SIGN_IN_URL"
+                },
+                {
+                    "name": "NEXT_PUBLIC_CLERK_SIGN_UP_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_SIGN_UP_URL"
+                },
+                {
+                    "name": "NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL"
+                },
+                {
+                    "name": "NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL"
                 }
             ],
             "logConfiguration": {

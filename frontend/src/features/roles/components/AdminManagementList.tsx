@@ -1,20 +1,13 @@
-'use client'
+"use client";
 
-import { useState, useMemo } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useAuth } from '@clerk/nextjs'
-import { useTheme } from 'next-themes'
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Input } from '@/components/ui/input'
+import { useRole } from "../hooks/useRole";
+import { AdminUser } from "../types";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -24,139 +17,74 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
-import {
-    User,
-    Shield,
-    ShieldAlert,
-    Search,
-    AlertCircle,
-    UserMinus
-} from 'lucide-react'
-import { format } from 'date-fns'
-
-interface Admin {
-    clerkUserId: string
-    email: string
-    name: string
-    role: string
-    profileImageUrl?: string
-    grantedAt?: string
-    createdAt: string
-    updatedAt: string
-}
-
-interface AdminsData {
-    admins: Admin[]
-    total: number
-}
+} from "@/components/ui/alert-dialog";
+import { Loader2, ShieldCheck, UserMinus, Shield, ShieldAlert, Search, User } from "lucide-react";
+import { toast } from "sonner";
+import { useState, useMemo } from "react";
+import { useTheme } from "next-themes";
+import { format } from "date-fns";
+import { useRouter } from "next/navigation";
 
 export function AdminManagementList() {
-    const { getToken } = useAuth()
-    const queryClient = useQueryClient()
-    const { resolvedTheme } = useTheme()
-    const isDark = useMemo(() => resolvedTheme === 'dark', [resolvedTheme])
+    const { admins, isAdminsLoading, revokeAdmin, isRevokingAdmin } = useRole();
+    const { resolvedTheme } = useTheme();
+    const isDark = useMemo(() => resolvedTheme === 'dark', [resolvedTheme]);
+    const router = useRouter();
 
-    const [searchQuery, setSearchQuery] = useState('')
-    const [selectedAdmin, setSelectedAdmin] = useState<Admin | null>(null)
-    const [showRevokeDialog, setShowRevokeDialog] = useState(false)
-    const [revokeReason, setRevokeReason] = useState('')
+    const [selectedAdmin, setSelectedAdmin] = useState<AdminUser | null>(null);
+    const [showRevokeDialog, setShowRevokeDialog] = useState(false);
+    const [revokeReason, setRevokeReason] = useState('');
+    const [searchQuery, setSearchQuery] = useState('');
 
-    const { data, isLoading, error } = useQuery<AdminsData>({
-        queryKey: ['admins'],
-        queryFn: async () => {
-            const token = await getToken()
-            const response = await fetch('http://localhost:8080/api/roles/admins', {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json',
-                },
-            })
+    // Filter admins by search query and exclude SUPERADMINs
+    const filteredAdmins = useMemo(() => {
+        if (!admins) return [];
 
-            if (!response.ok) {
-                throw new Error('Failed to fetch admins')
-            }
+        // Only show ADMIN role users, exclude SUPERADMIN
+        const adminOnly = admins.filter(admin => admin.role === 'ADMIN');
 
-            return response.json()
-        },
-    })
+        if (!searchQuery.trim()) return adminOnly;
 
-    const revokeMutation = useMutation({
-        mutationFn: async ({ clerkUserId, reason }: { clerkUserId: string; reason: string }) => {
-            const token = await getToken()
-            const response = await fetch(
-                `http://localhost:8080/api/roles/admins/${clerkUserId}/revoke`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ reason }),
-                }
-            )
+        const query = searchQuery.toLowerCase();
+        return adminOnly.filter(admin =>
+            admin.name.toLowerCase().includes(query) ||
+            admin.email.toLowerCase().includes(query)
+        );
+    }, [admins, searchQuery]);
 
-            if (!response.ok) {
-                const errorData = await response.json()
-                throw new Error(errorData.error || 'Failed to revoke admin status')
-            }
-
-            return response.json()
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['admins'] })
-            setSelectedAdmin(null)
-            setShowRevokeDialog(false)
-            setRevokeReason('')
-        },
-    })
-
-    const handleRevoke = (admin: Admin) => {
-        setSelectedAdmin(admin)
-        setShowRevokeDialog(true)
-    }
+    const handleRevoke = (admin: AdminUser) => {
+        setSelectedAdmin(admin);
+        setShowRevokeDialog(true);
+    };
 
     const confirmRevoke = () => {
         if (selectedAdmin && revokeReason.length >= 10) {
-            revokeMutation.mutate({
-                clerkUserId: selectedAdmin.clerkUserId,
-                reason: revokeReason,
-            })
+            revokeAdmin(
+                { clerkUserId: selectedAdmin.clerkUserId, reason: revokeReason },
+                {
+                    onSuccess: () => {
+                        toast.success(`${selectedAdmin.name}'s admin role has been revoked`);
+                        setSelectedAdmin(null);
+                        setShowRevokeDialog(false);
+                        setRevokeReason('');
+                    },
+                    onError: (error: Error) => {
+                        toast.error(error.message || "Failed to revoke admin role");
+                        setSelectedAdmin(null);
+                        setShowRevokeDialog(false);
+                        setRevokeReason('');
+                    },
+                }
+            );
         }
-    }
+    };
 
-    // Filter admins by search query
-    const filteredAdmins = useMemo(() => {
-        if (!data?.admins) return []
-
-        if (!searchQuery.trim()) return data.admins
-
-        const query = searchQuery.toLowerCase()
-        return data.admins.filter(admin =>
-            admin.name.toLowerCase().includes(query) ||
-            admin.email.toLowerCase().includes(query)
-        )
-    }, [data?.admins, searchQuery])
-
-    if (isLoading) {
+    if (isAdminsLoading) {
         return (
-            <div className="space-y-4">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
+            <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
-        )
-    }
-
-    if (error) {
-        return (
-            <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>Failed to load admins</AlertDescription>
-            </Alert>
-        )
+        );
     }
 
     return (
@@ -188,7 +116,7 @@ export function AdminManagementList() {
                                         Total Admins
                                     </p>
                                     <p className="text-3xl font-bold text-gray-900 dark:text-white mt-2">
-                                        {data?.admins.filter(a => a.role === 'ADMIN').length || 0}
+                                        {admins?.filter(a => a.role === 'ADMIN').length || 0}
                                     </p>
                                 </div>
                                 <div className="w-12 h-12 rounded-full bg-cyan-500/10 flex items-center justify-center">
@@ -198,7 +126,10 @@ export function AdminManagementList() {
                         </CardContent>
                     </Card>
 
-                    <Card className={`${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+                    <Card
+                        onClick={() => router.push('/superadmin/superadmins')}
+                        className={`${isDark ? 'bg-gray-800 border-gray-700 hover:bg-gray-750' : 'bg-white border-gray-200 hover:bg-gray-50'} cursor-pointer transition-colors`}
+                    >
                         <CardContent className="pt-6 pb-6">
                             <div className="flex items-center justify-between">
                                 <div>
@@ -206,7 +137,7 @@ export function AdminManagementList() {
                                         Total SuperAdmins
                                     </p>
                                     <p className="text-3xl font-bold text-gray-900 dark:text-white mt-2">
-                                        {data?.admins.filter(a => a.role === 'SUPERADMIN').length || 0}
+                                        {admins?.filter(a => a.role === 'SUPERADMIN').length || 0}
                                     </p>
                                 </div>
                                 <div className="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center">
@@ -296,7 +227,7 @@ export function AdminManagementList() {
                                                     variant="destructive"
                                                     size="sm"
                                                     className="h-7 px-2 text-xs cursor-pointer hover:scale-105 transition-transform duration-200"
-                                                    disabled={revokeMutation.isPending}
+                                                    disabled={isRevokingAdmin}
                                                 >
                                                     <UserMinus className="h-3 w-3 mr-1" />
                                                     Revoke
@@ -312,7 +243,7 @@ export function AdminManagementList() {
                                                         // Clerk's created_at is in milliseconds
                                                         const timestamp = typeof admin.createdAt === 'number'
                                                             ? admin.createdAt
-                                                            : parseInt(admin.createdAt)
+                                                            : parseInt(admin.createdAt || '0')
                                                         const date = new Date(timestamp)
 
                                                         if (isNaN(date.getTime())) {
@@ -337,8 +268,8 @@ export function AdminManagementList() {
 
             {/* Revoke Confirmation Dialog */}
             <AlertDialog open={showRevokeDialog} onOpenChange={() => {
-                setShowRevokeDialog(false)
-                setRevokeReason('')
+                setShowRevokeDialog(false);
+                setRevokeReason('');
             }}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -367,14 +298,14 @@ export function AdminManagementList() {
                         </AlertDialogCancel>
                         <AlertDialogAction
                             onClick={confirmRevoke}
-                            disabled={revokeReason.length < 10 || revokeMutation.isPending}
+                            disabled={revokeReason.length < 10 || isRevokingAdmin}
                             className="bg-red-600 hover:bg-red-700"
                         >
-                            {revokeMutation.isPending ? 'Revoking...' : 'Revoke Admin Status'}
+                            {isRevokingAdmin ? 'Revoking...' : 'Revoke Admin Status'}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </>
-    )
+    );
 }

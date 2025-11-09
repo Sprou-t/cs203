@@ -57,6 +57,22 @@
                     "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/JWT_SECRET"
                 },
                 {
+                    "name": "CLERK_SECRET_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/CLERK_SECRET_KEY"
+                },
+                {
+                    "name": "CLERK_JWKS_URI",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/CLERK_JWKS_URI"
+                },
+                {
+                    "name": "CLERK_ISSUER_URI",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/CLERK_ISSUER_URI"
+                },
+                {
+                    "name": "CLERK_AUDIENCE",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/CLERK_AUDIENCE"
+                },
+                {
                     "name": "GOOGLE_MAPS_API_KEY",
                     "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/GOOGLE_MAPS_API_KEY"
                 },
@@ -65,20 +81,28 @@
                     "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/PERPLEXITY_API_KEY"
                 },
                 {
+                    "name": "PERPLEXITY_API_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/PERPLEXITY_API_URL"
+                },
+                {
                     "name": "PERPLEXITY_MODEL",
                     "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/PERPLEXITY_MODEL"
+                },
+                {
+                    "name": "AWS_ACCESS_KEY_ID",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/AWS_ACCESS_KEY_ID"
+                },
+                {
+                    "name": "AWS_SECRET_ACCESS_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/AWS_SECRET_ACCESS_KEY"
                 },
                 {
                     "name": "GENERATE_EMBEDDINGS",
                     "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/GENERATE_EMBEDDINGS"
                 },
                 {
-                    "name": "CLERK_SECRET_KEY",
-                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/CLERK_SECRET_KEY-poxuvr"
-                },
-                {
                     "name": "NEXT_PUBLIC_APP_URL",
-                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_APP_URL-4XhhGE"
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_APP_URL"
                 }
             ],
             "logConfiguration": {

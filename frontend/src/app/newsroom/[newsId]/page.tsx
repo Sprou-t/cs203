@@ -11,6 +11,7 @@ import {
 	AlertCircle,
 	TrendingUp,
 	TrendingDown,
+	Minus,
 	ExternalLink,
 	Eye,
 	Calendar,
@@ -102,13 +103,18 @@ export default function NewsArticleDetailPage() {
 								>
 									{article.affectedDirection === "POSITIVE" ? (
 										<>
-											<TrendingDown className="h-3 w-3" />
+											<TrendingDown className="h-3 w-3 text-green-600 dark:text-green-400" />
 											<span>Cost Decrease</span>
+										</>
+									) : article.affectedDirection === "NEGATIVE" ? (
+										<>
+											<TrendingUp className="h-3 w-3 text-red-600 dark:text-red-400" />
+											<span>Cost Increase</span>
 										</>
 									) : (
 										<>
-											<TrendingUp className="h-3 w-3" />
-											<span>Cost Increase</span>
+											<Minus className="h-3 w-3 text-gray-600 dark:text-gray-400" />
+											<span>No Change</span>
 										</>
 									)}
 									{article.affectedPercentage &&

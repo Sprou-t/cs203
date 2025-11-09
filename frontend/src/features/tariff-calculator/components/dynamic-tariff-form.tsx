@@ -26,6 +26,7 @@ import { mapProductToFormData } from "../utils/product-mapper";
 import { z } from "zod";
 import InteractiveGlobe from "./interactive-globe-wrapper";
 import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
+import { normalizeAgreementName } from "@/lib/agreement-normalizer";
 
 const YEAR_OPTIONS = Array.from({ length: 2025 - 1989 + 1 }, (_, idx) => (2025 - idx).toString());
 
@@ -887,17 +888,24 @@ export function DynamicTariffForm({
                                 {htsLabel}
                             </div>
 
-                            {selectedTariffMeasure && selectedTariffMeasure.agreementName && (
-                                <div
-                                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium mb-3 border ${isDark
-                                        ? "bg-cyan-950/60 border-cyan-700 text-cyan-200"
-                                        : "bg-cyan-50 border-cyan-200 text-cyan-700"
-                                        }`}
-                                >
-                                    <BadgeCheck className="w-3.5 h-3.5" />
-                                    <span>{selectedTariffMeasure.agreementName}</span>
-                                </div>
-                            )}
+                            {selectedTariffMeasure && selectedTariffMeasure.agreementName && (() => {
+                                const safeAgreement = normalizeAgreementName({
+                                    agreement: selectedTariffMeasure.agreementName,
+                                    importCountry: watchedValues.importCountry,
+                                });
+
+                                return safeAgreement ? (
+                                    <div
+                                        className={`inline-flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium mb-3 border ${isDark
+                                            ? "bg-cyan-950/60 border-cyan-700 text-cyan-200"
+                                            : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                                            }`}
+                                    >
+                                        <BadgeCheck className="w-3.5 h-3.5" />
+                                        <span>{safeAgreement}</span>
+                                    </div>
+                                ) : null;
+                            })()}
 
                             {quantityReqs.rateTypeInfo && (
                                 <div

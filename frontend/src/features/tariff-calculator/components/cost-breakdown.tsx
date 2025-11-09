@@ -43,8 +43,7 @@ export function CostBreakdown({
 			<div className="border-b border-border/60 px-6 py-4">
 				<h4 className="text-lg font-semibold">Cost Breakdown</h4>
 				<p className="text-sm text-muted-foreground">
-					Expand a component to review the calculation formula, data inputs, and
-					source references.
+					Expand a component to review the calculation formula, and data inputs.
 				</p>
 			</div>
 			<Accordion
@@ -104,14 +103,14 @@ export function CostBreakdown({
 									</div>
 									<div className="mt-1 text-foreground">{item.rateSource}</div>
 								</section>
-								{item.reference ? (
+								{/* {item.reference ? (
 									<section>
 										<div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/80">
 											Reference
 										</div>
 										<div className="mt-1 text-foreground">{item.reference}</div>
 									</section>
-								) : null}
+								) : null} */}
 								{item.dataPoints && item.dataPoints.length > 0 ? (
 									<section>
 										<div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/80">

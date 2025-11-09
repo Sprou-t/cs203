@@ -6,6 +6,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DynamicTariffForm } from "@/features/tariff-calculator/components/dynamic-tariff-form";
 import type { ShippingInfoForm } from "@/features/tariff-calculator/schema/calculator-schema";
 import {
+    mapFormsToCalculateCustomsRequest,
+    mapFormsToCalculateTariffRequest,
+    mapFormsToInsuranceInfoRequest,
+    mapFormsToShippingInfoRequest,
+    mapFormsToRiskAssessRequest,
+} from "@/features/tariff-calculator/utils/mappers";
+import {
     mapDynamicFormToSchemas,
     type DynamicTariffForm as DynamicFormData,
 } from "@/features/tariff-calculator/utils/dynamic-form-mapper";
@@ -37,6 +44,7 @@ import {
     type DiscoveryScenarioResult,
     type RiskAssessResponse,
 } from "@/lib/api-client";
+import { normalizeAgreementName } from "@/lib/agreement-normalizer";
 import {
     Calculator,
     CheckCircle,

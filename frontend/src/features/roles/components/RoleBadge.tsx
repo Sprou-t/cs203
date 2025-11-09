@@ -1,38 +1,37 @@
-'use client'
+"use client";
 
-import { Badge } from '@/components/ui/badge'
-import { Shield, Crown, User } from 'lucide-react'
+import { Badge } from "@/components/ui/badge";
+import { UserRole } from "../types";
 
 interface RoleBadgeProps {
-    role: 'USER' | 'ADMIN' | 'SUPERADMIN'
-    showIcon?: boolean
+    role: UserRole;
+    className?: string;
 }
 
-export function RoleBadge({ role, showIcon = true }: RoleBadgeProps) {
-    const config = {
+export function RoleBadge({ role, className }: RoleBadgeProps) {
+    const config: Record<UserRole, { bgClass: string; textClass: string }> = {
         USER: {
-            label: 'User',
-            className: 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600',
-            icon: User,
+            bgClass: "bg-gray-100 dark:bg-gray-800",
+            textClass: "text-gray-700 dark:text-gray-300"
         },
         ADMIN: {
-            label: 'Admin',
-            className: 'bg-cyan-100 text-cyan-700 border-cyan-300 dark:bg-cyan-900 dark:text-cyan-300 dark:border-cyan-700',
-            icon: Shield,
+            bgClass: "bg-cyan-100 dark:bg-cyan-900/30",
+            textClass: "text-cyan-700 dark:text-cyan-400"
         },
         SUPERADMIN: {
-            label: 'SuperAdmin',
-            className: 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900 dark:text-purple-300 dark:border-purple-700',
-            icon: Crown,
+            bgClass: "bg-cyan-500/20 dark:bg-cyan-500/20 border border-cyan-500/50",
+            textClass: "text-cyan-600 dark:text-cyan-400 font-semibold"
         },
-    }
+    };
 
-    const { label, className, icon: Icon } = config[role]
+    const roleConfig = config[role];
 
     return (
-        <Badge variant="outline" className={className}>
-            {showIcon && <Icon className="h-3 w-3" />}
-            {label}
+        <Badge
+            variant="outline"
+            className={`${roleConfig.bgClass} ${roleConfig.textClass} ${className}`}
+        >
+            {role}
         </Badge>
-    )
+    );
 }

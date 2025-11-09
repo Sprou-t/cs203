@@ -1,36 +1,55 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { useRole } from '../hooks/useRole'
-import { RoleBadge } from './RoleBadge'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { ChevronDown, Loader2 } from 'lucide-react'
-import { RoleApplicationDialog } from './RoleApplicationDialog'
+} from "@/components/ui/dropdown-menu";
+import { RoleApplicationDialog } from "./RoleApplicationDialog";
+import { useRole } from "../hooks/useRole";
+import { RoleBadge } from "./RoleBadge";
+import { Shield, ChevronDown } from "lucide-react";
 
 export function ApplyForRoleButton() {
-    const { role, isLoading, permissions, hasPendingApplication, pendingApplication } = useRole()
-    const [dialogOpen, setDialogOpen] = useState(false)
-    const [selectedRole, setSelectedRole] = useState<'ADMIN' | 'SUPERADMIN' | null>(null)
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [targetRole, setTargetRole] = useState<"ADMIN" | "SUPERADMIN">("ADMIN");
+    const { role, permissions, hasPendingApplication, isLoading } = useRole();
 
-    if (isLoading) {
+    if (isLoading || !role) {
         return (
-            <div className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span className="text-sm text-gray-500 dark:text-gray-400">Loading role...</span>
-            </div>
-        )
+            <Button variant="outline" size="sm" disabled>
+                <Shield className="mr-2 h-4 w-4" />
+                Loading...
+            </Button>
+        );
     }
 
-    const handleApplyClick = (targetRole: 'ADMIN' | 'SUPERADMIN') => {
-        setSelectedRole(targetRole)
-        setDialogOpen(true)
+    const canApplyForAdmin = permissions?.canApplyForAdmin && !hasPendingApplication;
+    const canApplyForSuperAdmin = permissions?.canApplyForSuperAdmin && !hasPendingApplication;
+    const hasApplicationOptions = canApplyForAdmin || canApplyForSuperAdmin;
+
+    const handleApply = (role: "ADMIN" | "SUPERADMIN") => {
+        setTargetRole(role);
+        setDialogOpen(true);
+    };
+
+    if (hasPendingApplication) {
+        return (
+            <div className="flex items-center gap-2">
+                <RoleBadge role={role} />
+                <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+                    Application Pending
+                </Badge>
+            </div>
+        );
+    }
+
+    if (!hasApplicationOptions) {
+        return <RoleBadge role={role} />;
     }
 
     return (
@@ -38,46 +57,36 @@ export function ApplyForRoleButton() {
             <div className="flex items-center gap-2">
                 <RoleBadge role={role} />
 
-                {!hasPendingApplication && (
+                {hasApplicationOptions && (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm" className="gap-1">
+                            <Button variant="outline" size="sm">
+                                <Shield className="mr-2 h-4 w-4" />
                                 Apply for Role
-                                <ChevronDown className="h-4 w-4" />
+                                <ChevronDown className="ml-2 h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            {permissions.canApplyForAdmin && (
-                                <DropdownMenuItem onClick={() => handleApplyClick('ADMIN')}>
-                                    Apply for Admin
+                            {canApplyForAdmin && (
+                                <DropdownMenuItem onClick={() => handleApply("ADMIN")}>
+                                    Apply for admin
                                 </DropdownMenuItem>
                             )}
-                            {permissions.canApplyForSuperAdmin && (
-                                <DropdownMenuItem onClick={() => handleApplyClick('SUPERADMIN')}>
-                                    Apply for SuperAdmin
-                                </DropdownMenuItem>
-                            )}
-                            {!permissions.canApplyForAdmin && !permissions.canApplyForSuperAdmin && (
-                                <DropdownMenuItem disabled>
-                                    No roles available to apply for
+                            {canApplyForSuperAdmin && (
+                                <DropdownMenuItem onClick={() => handleApply("SUPERADMIN")}>
+                                    Apply for superadmin
                                 </DropdownMenuItem>
                             )}
                         </DropdownMenuContent>
                     </DropdownMenu>
-                )}
-
-                {hasPendingApplication && pendingApplication && (
-                    <Badge variant="outline" className="bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900 dark:text-amber-300 dark:border-amber-700">
-                        Pending: {pendingApplication.requestedRole}
-                    </Badge>
                 )}
             </div>
 
             <RoleApplicationDialog
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
-                targetRole={selectedRole}
+                targetRole={targetRole}
             />
         </>
-    )
+    );
 }

@@ -188,6 +188,10 @@ public class RoleController {
                 
                 // Transform to frontend DTO format
                 Map<String, Object> frontendApp = new HashMap<>(app);
+                // Map clerkUserId to both 'id' and 'applicantId' for frontend compatibility
+                String clerkUserId = (String) app.get("clerkUserId");
+                frontendApp.put("id", clerkUserId);
+                frontendApp.put("applicantId", clerkUserId);
                 frontendApp.put("name", app.get("applicantName"));
                 frontendApp.put("email", app.get("applicantEmail"));
                 
@@ -210,10 +214,7 @@ public class RoleController {
             log.info("✅ Retrieved {} pending applications for SuperAdmin: {}", 
                 allApplications.size(), AuthUtils.getClerkUserId(jwt));
             
-            return ResponseEntity.ok(Map.of(
-                "applications", categorized,
-                "total", allApplications.size()
-            ));
+            return ResponseEntity.ok(categorized);
             
         } catch (Exception e) {
             log.error("❌ Failed to get pending applications", e);
@@ -278,7 +279,7 @@ public class RoleController {
     @PreAuthorize("hasRole('SUPERADMIN')")
     public ResponseEntity<?> rejectApplication(
         @PathVariable String clerkUserId,
-        @Valid @RequestBody RejectRequest request,
+        @RequestBody(required = false) RejectRequest request,
         @AuthenticationPrincipal Jwt jwt
     ) {
         try {
@@ -293,12 +294,13 @@ public class RoleController {
             }
             
             String requestedRole = (String) application.get("requestedRole");
+            String reason = (request != null && request.getReason() != null) ? request.getReason() : "Application rejected by admin";
             
             // Reject application - FIXED: correct parameter order (clerkUserId, reviewerClerkId, reviewComments)
-            clerkRoleService.rejectApplication(clerkUserId, rejectedBy, request.getReason());
+            clerkRoleService.rejectApplication(clerkUserId, rejectedBy, reason);
             
             // Notify user
-            notificationService.notifyUserOfRejection(clerkUserId, requestedRole, request.getReason());
+            notificationService.notifyUserOfRejection(clerkUserId, requestedRole, reason);
             
             log.info("✅ Application rejected: {} for {} by {}", 
                 clerkUserId, requestedRole, rejectedBy);
