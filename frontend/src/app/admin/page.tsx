@@ -3,14 +3,65 @@
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
-import { Database, Globe, FileText, Key } from "lucide-react";
+import { Database, Globe, FileText, Key, AlertCircle } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { useRole } from "@/features/roles/hooks/useRole";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminDashboard() {
     const { resolvedTheme } = useTheme();
     const { getToken } = useAuth();
+    const router = useRouter();
+    const { isAdmin, isLoading } = useRole();
     const [copied, setCopied] = useState(false);
     const isDark = resolvedTheme === "dark";
+
+    // Redirect non-admin users to dashboard
+    useEffect(() => {
+        if (!isLoading && !isAdmin) {
+            router.push('/dashboard');
+        }
+    }, [isAdmin, isLoading, router]);
+
+    // Show loading state while checking permissions
+    if (isLoading) {
+        return (
+            <div className={`min-h-screen transition-all duration-300 ${isDark ? "bg-gray-900" : "bg-white"}`}>
+                <div className="container mx-auto px-4 py-8 max-w-6xl space-y-6">
+                    <Skeleton className="h-20 w-full" />
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <Skeleton className="h-48 w-full" />
+                        <Skeleton className="h-48 w-full" />
+                        <Skeleton className="h-48 w-full" />
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // Show access denied if not admin
+    if (!isAdmin) {
+        return (
+            <div className={`min-h-screen transition-all duration-300 ${isDark ? "bg-gray-900" : "bg-white"}`}>
+                <div className="container mx-auto px-4 py-8 max-w-5xl">
+                    <Alert variant="destructive">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>
+                            You don't have permission to access this page. Redirecting...
+                        </AlertDescription>
+                    </Alert>
+                </div>
+            </div>
+        );
+    }
 
     const handleGetToken = async () => {
         try {
@@ -82,8 +133,8 @@ export default function AdminDashboard() {
                             type="button"
                             onClick={handleGetToken}
                             className={`inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border transition-colors ${isDark
-                                    ? "border-gray-600 text-gray-300 hover:border-cyan-500 hover:text-cyan-400 hover:bg-gray-800"
-                                    : "border-gray-300 text-gray-600 hover:border-cyan-500 hover:text-cyan-500 hover:bg-gray-50"
+                                ? "border-gray-600 text-gray-300 hover:border-cyan-500 hover:text-cyan-400 hover:bg-gray-800"
+                                : "border-gray-300 text-gray-600 hover:border-cyan-500 hover:text-cyan-500 hover:bg-gray-50"
                                 }`}
                             title="Get JWT Token and Copy to Clipboard"
                         >
@@ -99,8 +150,8 @@ export default function AdminDashboard() {
                         <div
                             key={stat.label}
                             className={`p-6 rounded-lg border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                ? "bg-gray-800 border-gray-600"
+                                : "bg-white border-gray-200"
                                 }`}
                         >
                             <div>
@@ -127,8 +178,8 @@ export default function AdminDashboard() {
                             <div
                                 key={section.title}
                                 className={`p-6 rounded-lg border ${isDark
-                                        ? "bg-gray-800 border-gray-600"
-                                        : "bg-white border-gray-200"
+                                    ? "bg-gray-800 border-gray-600"
+                                    : "bg-white border-gray-200"
                                     }`}
                             >
                                 <div className="mb-4">
@@ -157,8 +208,8 @@ export default function AdminDashboard() {
                                 ) : (
                                     <div
                                         className={`inline-flex items-center justify-center rounded-lg text-sm font-medium px-4 py-2 cursor-not-allowed ${isDark
-                                                ? "bg-gray-600 text-gray-400"
-                                                : "bg-gray-200 text-gray-500"
+                                            ? "bg-gray-600 text-gray-400"
+                                            : "bg-gray-200 text-gray-500"
                                             }`}
                                     >
                                         Coming Soon
