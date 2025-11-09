@@ -71,6 +71,14 @@
                 {
                     "name": "GENERATE_EMBEDDINGS",
                     "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/GENERATE_EMBEDDINGS"
+                },
+                {
+                    "name": "CLERK_SECRET_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/CLERK_SECRET_KEY-poxuvr"
+                },
+                {
+                    "name": "NEXT_PUBLIC_APP_URL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_APP_URL-4XhhGE"
                 }
             ],
             "logConfiguration": {
