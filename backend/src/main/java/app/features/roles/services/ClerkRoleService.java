@@ -117,7 +117,7 @@ public class ClerkRoleService {
     /**
      * Submit role application (stores in Clerk privateMetadata)
      */
-    public void submitRoleApplication(String clerkUserId, String requestedRole, String reason) {
+    public void submitRoleApplication(String clerkUserId, String requestedRole, String applicantName, String reason) {
         try {
             JsonObject userData = getUserData(clerkUserId);
             JsonObject publicMetadata = userData.has("public_metadata")
@@ -166,13 +166,8 @@ public class ClerkRoleService {
                 : "unknown@clerk.dev";
             application.addProperty("applicantEmail", email);
             
-            // Get name
-            String firstName = userData.has("first_name") && !userData.get("first_name").isJsonNull()
-                ? userData.get("first_name").getAsString() : "";
-            String lastName = userData.has("last_name") && !userData.get("last_name").isJsonNull()
-                ? userData.get("last_name").getAsString() : "";
-            String fullName = (firstName + " " + lastName).trim();
-            application.addProperty("applicantName", fullName.isEmpty() ? email : fullName);
+            // Use the name provided in the application form
+            application.addProperty("applicantName", applicantName);
             
             privateMetadata.add("roleApplication", application);
             
@@ -254,14 +249,16 @@ public class ClerkRoleService {
                                 enrichedApp.put("applicantEmail", email);
                             }
                             
-                            // Get name
-                            String firstName = user.has("first_name") && !user.get("first_name").isJsonNull()
-                                ? user.get("first_name").getAsString() : "";
-                            String lastName = user.has("last_name") && !user.get("last_name").isJsonNull()
-                                ? user.get("last_name").getAsString() : "";
-                            String fullName = (firstName + " " + lastName).trim();
-                            enrichedApp.put("applicantName", 
-                                fullName.isEmpty() ? enrichedApp.get("applicantEmail") : fullName);
+                            // Use name from application if available, otherwise fallback to Clerk profile
+                            if (!enrichedApp.containsKey("applicantName") || enrichedApp.get("applicantName") == null) {
+                                String firstName = user.has("first_name") && !user.get("first_name").isJsonNull()
+                                    ? user.get("first_name").getAsString() : "";
+                                String lastName = user.has("last_name") && !user.get("last_name").isJsonNull()
+                                    ? user.get("last_name").getAsString() : "";
+                                String fullName = (firstName + " " + lastName).trim();
+                                enrichedApp.put("applicantName", 
+                                    fullName.isEmpty() ? enrichedApp.get("applicantEmail") : fullName);
+                            }
                             
                             // Get profile image
                             if (user.has("image_url") && !user.get("image_url").isJsonNull()) {
@@ -569,6 +566,169 @@ public class ClerkRoleService {
             
             String responseBody = response.body().string();
             return gson.fromJson(responseBody, JsonArray.class);
+        }
+    }
+    
+    // ==========================================
+    // ADMIN MANAGEMENT
+    // ==========================================
+    
+    /**
+     * Get all users with ADMIN or SUPERADMIN role
+     */
+    public List<Map<String, Object>> getAllAdmins() {
+        List<Map<String, Object>> admins = new ArrayList<>();
+        
+        try {
+            int offset = 0;
+            int limit = 100;
+            boolean hasMore = true;
+            
+            while (hasMore) {
+                JsonArray users = listUsers(limit, offset);
+                
+                for (JsonElement userElement : users) {
+                    JsonObject user = userElement.getAsJsonObject();
+                    JsonObject publicMetadata = user.has("public_metadata")
+                        ? user.getAsJsonObject("public_metadata")
+                        : new JsonObject();
+                    
+                    String role = publicMetadata.has("role") 
+                        ? publicMetadata.get("role").getAsString() 
+                        : "USER";
+                    
+                    // Only include ADMIN or SUPERADMIN
+                    if ("ADMIN".equals(role) || "SUPERADMIN".equals(role)) {
+                        Map<String, Object> adminInfo = new HashMap<>();
+                        
+                        adminInfo.put("clerkUserId", user.get("id").getAsString());
+                        adminInfo.put("role", role);
+                        
+                        // Get email
+                        if (user.has("email_addresses") && 
+                            user.getAsJsonArray("email_addresses").size() > 0) {
+                            String email = user.getAsJsonArray("email_addresses").get(0)
+                                .getAsJsonObject().get("email_address").getAsString();
+                            adminInfo.put("email", email);
+                        }
+                        
+                        // Get name
+                        String firstName = user.has("first_name") && !user.get("first_name").isJsonNull()
+                            ? user.get("first_name").getAsString() : "";
+                        String lastName = user.has("last_name") && !user.get("last_name").isJsonNull()
+                            ? user.get("last_name").getAsString() : "";
+                        String fullName = (firstName + " " + lastName).trim();
+                        adminInfo.put("name", fullName.isEmpty() ? adminInfo.get("email") : fullName);
+                        
+                        // Get profile image
+                        if (user.has("image_url") && !user.get("image_url").isJsonNull()) {
+                            adminInfo.put("profileImageUrl", user.get("image_url").getAsString());
+                        }
+                        
+                        // Get role granted date from private metadata
+                        if (user.has("private_metadata")) {
+                            JsonObject privateMetadata = user.getAsJsonObject("private_metadata");
+                            if (privateMetadata.has("roleHistory") && 
+                                privateMetadata.getAsJsonArray("roleHistory").size() > 0) {
+                                // Get the most recent role change
+                                JsonArray roleHistory = privateMetadata.getAsJsonArray("roleHistory");
+                                JsonObject latestChange = roleHistory.get(roleHistory.size() - 1).getAsJsonObject();
+                                if (latestChange.has("timestamp")) {
+                                    adminInfo.put("grantedAt", latestChange.get("timestamp").getAsString());
+                                }
+                            }
+                        }
+                        
+                        adminInfo.put("createdAt", user.get("created_at").getAsString());
+                        adminInfo.put("updatedAt", user.get("updated_at").getAsString());
+                        
+                        admins.add(adminInfo);
+                    }
+                }
+                
+                hasMore = users.size() == limit;
+                offset += limit;
+            }
+            
+            // Sort by name
+            admins.sort((a, b) -> {
+                String nameA = (String) a.get("name");
+                String nameB = (String) b.get("name");
+                return nameA.compareToIgnoreCase(nameB);
+            });
+            
+        } catch (Exception e) {
+            log.error("Failed to get all admins: {}", e.getMessage());
+        }
+        
+        return admins;
+    }
+    
+    /**
+     * Revoke admin status (demote to USER)
+     * Only SUPERADMIN can revoke admin status
+     */
+    public void revokeAdminStatus(String targetUserId, String revokedByUserId, String reason) {
+        try {
+            // Get target user data
+            JsonObject userData = getUserData(targetUserId);
+            JsonObject publicMetadata = userData.has("public_metadata")
+                ? userData.getAsJsonObject("public_metadata")
+                : new JsonObject();
+            
+            String currentRole = publicMetadata.has("role") 
+                ? publicMetadata.get("role").getAsString() 
+                : "USER";
+            
+            // Don't allow revoking SUPERADMIN
+            if ("SUPERADMIN".equals(currentRole)) {
+                throw new IllegalStateException("Cannot revoke SUPERADMIN status");
+            }
+            
+            // Don't allow revoking USER (already a user)
+            if ("USER".equals(currentRole)) {
+                throw new IllegalStateException("User is already a regular user");
+            }
+            
+            // Update public metadata - set role back to USER
+            publicMetadata.addProperty("role", "USER");
+            
+            // Update private metadata - add revocation to history
+            JsonObject privateMetadata = userData.has("private_metadata")
+                ? userData.getAsJsonObject("private_metadata")
+                : new JsonObject();
+            
+            JsonArray roleHistory = privateMetadata.has("roleHistory")
+                ? privateMetadata.getAsJsonArray("roleHistory")
+                : new JsonArray();
+            
+            JsonObject revocationRecord = new JsonObject();
+            revocationRecord.addProperty("fromRole", currentRole);
+            revocationRecord.addProperty("toRole", "USER");
+            revocationRecord.addProperty("revokedBy", revokedByUserId);
+            revocationRecord.addProperty("reason", reason);
+            revocationRecord.addProperty("timestamp", Instant.now().toString());
+            roleHistory.add(revocationRecord);
+            
+            privateMetadata.add("roleHistory", roleHistory);
+            
+            // Clear pending application if exists
+            if (privateMetadata.has("roleApplication")) {
+                privateMetadata.remove("roleApplication");
+            }
+            
+            // Update user
+            JsonObject updatePayload = new JsonObject();
+            updatePayload.add("public_metadata", publicMetadata);
+            updatePayload.add("private_metadata", privateMetadata);
+            
+            updateUser(targetUserId, updatePayload);
+            
+            log.info("Admin status revoked for user {} by {}", targetUserId, revokedByUserId);
+            
+        } catch (Exception e) {
+            log.error("Failed to revoke admin status for user {}: {}", targetUserId, e.getMessage());
+            throw new RuntimeException("Failed to revoke admin status: " + e.getMessage());
         }
     }
 }

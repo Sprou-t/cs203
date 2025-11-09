@@ -8,12 +8,15 @@ import { useTheme } from 'next-themes'
 import { usePathname } from 'next/navigation'
 import { LineShadowText } from "@/components/ui/line-shadow-text"
 import { useEffect, useState } from 'react'
+import { useRole } from '@/features/roles/hooks/useRole'
+import { RoleBadge } from '@/features/roles/components/RoleBadge'
 
 export function Header() {
     const { isSignedIn, isLoaded } = useUser()
     const { resolvedTheme } = useTheme()
     const pathname = usePathname()
     const [mounted, setMounted] = useState(false)
+    const { role, isLoading: isLoadingRole, isSuperAdmin, isAdmin } = useRole()
 
     useEffect(() => {
         setMounted(true)
@@ -97,24 +100,54 @@ export function Header() {
                     >
                         News
                     </Link>
-                    <Link
-                        href="/admin"
-                        className={`transition-all duration-300 px-3 py-2 rounded-md ${isActiveLink('/admin')
-                            ? 'text-cyan-500 bg-cyan-500/10 font-semibold'
-                            : isDark
-                                ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800'
-                                : 'text-gray-500 hover:text-cyan-500 hover:bg-gray-100'
-                            }`}
-                    >
-                        Admin
-                    </Link>
+                    {isAdmin && (
+                        <Link
+                            href="/admin"
+                            className={`transition-all duration-300 px-3 py-2 rounded-md ${isActiveLink('/admin')
+                                ? 'text-cyan-500 bg-cyan-500/10 font-semibold'
+                                : isDark
+                                    ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800'
+                                    : 'text-gray-500 hover:text-cyan-500 hover:bg-gray-100'
+                                }`}
+                        >
+                            Admin
+                        </Link>
+                    )}
+                    {isSuperAdmin && (
+                        <>
+                            <Link
+                                href="/superadmin/applications"
+                                className={`transition-all duration-300 px-3 py-2 rounded-md ${isActiveLink('/superadmin/applications')
+                                    ? 'text-cyan-500 bg-cyan-500/10 font-semibold'
+                                    : isDark
+                                        ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800'
+                                        : 'text-gray-500 hover:text-cyan-500 hover:bg-gray-100'
+                                    }`}
+                            >
+                                Applications
+                            </Link>
+                            <Link
+                                href="/superadmin/admins"
+                                className={`transition-all duration-300 px-3 py-2 rounded-md ${isActiveLink('/superadmin/admins')
+                                    ? 'text-cyan-500 bg-cyan-500/10 font-semibold'
+                                    : isDark
+                                        ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800'
+                                        : 'text-gray-500 hover:text-cyan-500 hover:bg-gray-100'
+                                    }`}
+                            >
+                                Admins
+                            </Link>
+                        </>
+                    )}
                 </nav>
 
                 <div className="flex items-center space-x-4">
                     <ThemeToggle />
                     {isLoaded ? (
                         isSignedIn ? (
-                            <ThemeAwareUserButton />
+                            <div className="flex items-center space-x-3">
+                                <ThemeAwareUserButton />
+                            </div>
                         ) : (
                             <Link
                                 href="/sign-in"

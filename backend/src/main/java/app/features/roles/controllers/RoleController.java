@@ -63,13 +63,12 @@ public class RoleController {
             }
             
             // Submit application
-            clerkRoleService.submitRoleApplication(clerkUserId, "ADMIN", request.getReason());
+            clerkRoleService.submitRoleApplication(clerkUserId, "ADMIN", request.getName(), request.getReason());
             
             // Notify SuperAdmins
             String email = jwt.getClaimAsString("email");
-            String name = jwt.getClaimAsString("name");
             notificationService.notifySuperAdminsOfApplication(
-                email, name, "ADMIN", currentRole, request.getReason()
+                email, request.getName(), "ADMIN", currentRole, request.getReason()
             );
             
             log.info("✅ ADMIN application submitted by user: {}", clerkUserId);
@@ -103,6 +102,10 @@ public class RoleController {
             String clerkUserId = AuthUtils.getClerkUserId(jwt);
             String currentRole = AuthUtils.getCurrentUserRole(jwt);
             
+            // Debug log
+            log.info("📥 Backend received SUPERADMIN application - Name: '{}', Reason length: {}", 
+                request.getName(), request.getReason().length());
+            
             // Only USER or ADMIN can apply for SUPERADMIN
             if ("SUPERADMIN".equals(currentRole)) {
                 return ResponseEntity.badRequest().body(Map.of(
@@ -111,13 +114,12 @@ public class RoleController {
             }
             
             // Submit application
-            clerkRoleService.submitRoleApplication(clerkUserId, "SUPERADMIN", request.getReason());
+            clerkRoleService.submitRoleApplication(clerkUserId, "SUPERADMIN", request.getName(), request.getReason());
             
             // Notify SuperAdmins
             String email = jwt.getClaimAsString("email");
-            String name = jwt.getClaimAsString("name");
             notificationService.notifySuperAdminsOfApplication(
-                email, name, "SUPERADMIN", currentRole, request.getReason()
+                email, request.getName(), "SUPERADMIN", currentRole, request.getReason()
             );
             
             log.info("✅ SUPERADMIN application submitted by user: {}", clerkUserId);
@@ -184,10 +186,15 @@ public class RoleController {
             for (Map<String, Object> app : allApplications) {
                 String requestedRole = (String) app.get("requestedRole");
                 
+                // Transform to frontend DTO format
+                Map<String, Object> frontendApp = new HashMap<>(app);
+                frontendApp.put("name", app.get("applicantName"));
+                frontendApp.put("email", app.get("applicantEmail"));
+                
                 if ("ADMIN".equals(requestedRole)) {
-                    categorized.get("adminApplications").add(app);
+                    categorized.get("adminApplications").add(frontendApp);
                 } else if ("SUPERADMIN".equals(requestedRole)) {
-                    categorized.get("superadminApplications").add(app);
+                    categorized.get("superadminApplications").add(frontendApp);
                 }
             }
             
@@ -287,8 +294,8 @@ public class RoleController {
             
             String requestedRole = (String) application.get("requestedRole");
             
-            // Reject application
-            clerkRoleService.rejectApplication(clerkUserId, request.getReason(), rejectedBy);
+            // Reject application - FIXED: correct parameter order (clerkUserId, reviewerClerkId, reviewComments)
+            clerkRoleService.rejectApplication(clerkUserId, rejectedBy, request.getReason());
             
             // Notify user
             notificationService.notifyUserOfRejection(clerkUserId, requestedRole, request.getReason());
@@ -349,6 +356,74 @@ public class RoleController {
             log.error("❌ Failed to get user role", e);
             return ResponseEntity.internalServerError().body(Map.of(
                 "error", "Failed to retrieve role information"
+            ));
+        }
+    }
+    
+    // ==================== Admin Management ====================
+    
+    /**
+     * Get all admins (SuperAdmin only)
+     * GET /api/roles/admins
+     */
+    @GetMapping("/admins")
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    public ResponseEntity<?> getAllAdmins(@AuthenticationPrincipal Jwt jwt) {
+        try {
+            List<Map<String, Object>> admins = clerkRoleService.getAllAdmins();
+            
+            log.info("✅ Retrieved {} admins for SuperAdmin: {}", 
+                admins.size(), AuthUtils.getClerkUserId(jwt));
+            
+            return ResponseEntity.ok(Map.of(
+                "admins", admins,
+                "total", admins.size()
+            ));
+            
+        } catch (Exception e) {
+            log.error("❌ Failed to get admins", e);
+            return ResponseEntity.internalServerError().body(Map.of(
+                "error", "Failed to retrieve admins"
+            ));
+        }
+    }
+    
+    /**
+     * Revoke admin status (SuperAdmin only)
+     * POST /api/roles/admins/{clerkUserId}/revoke
+     */
+    @PostMapping("/admins/{clerkUserId}/revoke")
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    public ResponseEntity<?> revokeAdminStatus(
+        @PathVariable String clerkUserId,
+        @Valid @RequestBody RejectRequest request, // Reuse RejectRequest for reason
+        @AuthenticationPrincipal Jwt jwt
+    ) {
+        try {
+            String revokedBy = AuthUtils.getClerkUserId(jwt);
+            
+            // Can't revoke your own admin status
+            if (clerkUserId.equals(revokedBy)) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Cannot revoke your own admin status"
+                ));
+            }
+            
+            // Revoke admin status
+            clerkRoleService.revokeAdminStatus(clerkUserId, revokedBy, request.getReason());
+            
+            log.info("✅ Admin status revoked for {} by {}", clerkUserId, revokedBy);
+            
+            return ResponseEntity.ok(Map.of(
+                "message", "Admin status revoked successfully"
+            ));
+            
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            log.error("❌ Failed to revoke admin status", e);
+            return ResponseEntity.internalServerError().body(Map.of(
+                "error", "Failed to revoke admin status"
             ));
         }
     }

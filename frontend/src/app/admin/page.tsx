@@ -3,14 +3,65 @@
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
-import { Database, Globe, FileText, Key } from "lucide-react";
+import { Database, Globe, FileText, Key, AlertCircle } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { useRole } from "@/features/roles/hooks/useRole";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminDashboard() {
     const { resolvedTheme } = useTheme();
     const { getToken } = useAuth();
+    const router = useRouter();
+    const { isAdmin, isLoading } = useRole();
     const [copied, setCopied] = useState(false);
     const isDark = resolvedTheme === "dark";
+
+    // Redirect non-admin users to dashboard
+    useEffect(() => {
+        if (!isLoading && !isAdmin) {
+            router.push('/dashboard');
+        }
+    }, [isAdmin, isLoading, router]);
+
+    // Show loading state while checking permissions
+    if (isLoading) {
+        return (
+            <div className={`min-h-screen transition-all duration-300 ${isDark ? "bg-gray-900" : "bg-white"}`}>
+                <div className="container mx-auto px-4 py-8 max-w-6xl space-y-6">
+                    <Skeleton className="h-20 w-full" />
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <Skeleton className="h-48 w-full" />
+                        <Skeleton className="h-48 w-full" />
+                        <Skeleton className="h-48 w-full" />
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // Show access denied if not admin
+    if (!isAdmin) {
+        return (
+            <div className={`min-h-screen transition-all duration-300 ${isDark ? "bg-gray-900" : "bg-white"}`}>
+                <div className="container mx-auto px-4 py-8 max-w-5xl">
+                    <Alert variant="destructive">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>
+                            You don't have permission to access this page. Redirecting...
+                        </AlertDescription>
+                    </Alert>
+                </div>
+            </div>
+        );
+    }
 
     const handleGetToken = async () => {
         try {
