@@ -15,6 +15,7 @@ import {
     Loader2,
 } from "lucide-react";
 import { useProductCountQuery, useCalculationStatsQuery } from "@/lib/api-hooks";
+import { ApplyForRoleButton } from "@/features/roles/components/ApplyForRoleButton";
 
 export default function Dashboard() {
     const { user, isLoaded } = useUser();
@@ -118,13 +119,16 @@ export default function Dashboard() {
         >
             <div className="container mx-auto px-4 py-8 max-w-6xl">
                 {/* Header */}
-                <div className="mb-8">
-                    <h1 className="text-4xl font-bold mb-2 text-cyan-500">
-                        Welcome back, {user?.firstName || "User"}!
-                    </h1>
-                    <p className={isDark ? "text-gray-400" : "text-gray-500"}>
-                        Here's your tariff calculation overview and recent activity
-                    </p>
+                <div className="mb-8 flex items-start justify-between">
+                    <div>
+                        <h1 className="text-4xl font-bold mb-2 text-cyan-500">
+                            Welcome back, {user?.firstName || "User"}!
+                        </h1>
+                        <p className={isDark ? "text-gray-400" : "text-gray-500"}>
+                            Here's your tariff calculation overview and recent activity
+                        </p>
+                    </div>
+                    <ApplyForRoleButton />
                 </div>
 
                 {/* Stats Grid */}
@@ -135,8 +139,8 @@ export default function Dashboard() {
                             <div
                                 key={stat.label}
                                 className={`p-6 rounded-lg border ${isDark
-                                        ? "bg-gray-800 border-gray-600"
-                                        : "bg-white border-gray-200"
+                                    ? "bg-gray-800 border-gray-600"
+                                    : "bg-white border-gray-200"
                                     }`}
                             >
                                 <div className="flex items-center justify-between mb-4">
@@ -146,8 +150,8 @@ export default function Dashboard() {
                                     {stat.value !== "..." && (
                                         <div
                                             className={`text-sm font-medium ${stat.trend === "up"
-                                                    ? "text-emerald-500"
-                                                    : "text-amber-500"
+                                                ? "text-emerald-500"
+                                                : "text-amber-500"
                                                 }`}
                                         >
                                             {stat.change}
@@ -179,8 +183,8 @@ export default function Dashboard() {
                     <div className="lg:col-span-1">
                         <div
                             className={`rounded-lg border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                ? "bg-gray-800 border-gray-600"
+                                : "bg-white border-gray-200"
                                 }`}
                         >
                             <div
@@ -216,8 +220,8 @@ export default function Dashboard() {
                                                 <div className="flex items-center gap-3">
                                                     <div
                                                         className={`w-2 h-2 rounded-full ${activity.status === "completed"
-                                                                ? "bg-emerald-500"
-                                                                : "bg-amber-500"
+                                                            ? "bg-emerald-500"
+                                                            : "bg-amber-500"
                                                             }`}
                                                     />
                                                     <div>
@@ -255,8 +259,8 @@ export default function Dashboard() {
                     <div>
                         <div
                             className={`rounded-lg border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                ? "bg-gray-800 border-gray-600"
+                                : "bg-white border-gray-200"
                                 }`}
                         >
                             <div

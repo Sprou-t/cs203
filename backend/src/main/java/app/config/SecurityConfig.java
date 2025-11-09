@@ -69,6 +69,8 @@ public class SecurityConfig {
                         // Protected endpoints - require authentication
                         .requestMatchers("/api/v1/products/**").authenticated()
                         .requestMatchers("/api/admin/**").authenticated()
+                        // Role management endpoints - require authentication
+                        .requestMatchers("/api/roles/**").authenticated()
                         .anyRequest().authenticated());
 
         return http.build();

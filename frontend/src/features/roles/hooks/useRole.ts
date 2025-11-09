@@ -32,6 +32,7 @@ export function useRole() {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "application/json",
                 },
+                cache: "no-store", // Disable browser caching
             });
 
             if (!response.ok) {
@@ -41,7 +42,10 @@ export function useRole() {
             return response.json();
         },
         enabled: isSignedIn,
-        staleTime: 5 * 60 * 1000, // 5 minutes
+        staleTime: 0, // Always consider data stale
+        refetchOnWindowFocus: true, // Refetch when user returns to tab
+        refetchOnMount: true, // Refetch when component mounts
+        refetchInterval: 10 * 1000, // Refetch every 10 seconds automatically
         retry: 2,
     });
 
@@ -150,8 +154,9 @@ export function useRole() {
             return response.json();
         },
         onSuccess: () => {
-            // Refetch pending applications after approval
+            // Refetch pending applications and admins list after approval
             queryClient.invalidateQueries({ queryKey: ["pending-applications"] });
+            queryClient.invalidateQueries({ queryKey: ["admins"] });
         },
     });
 
@@ -211,13 +216,15 @@ export function useRole() {
 
     // Revoke admin role mutation (SUPERADMIN only)
     const revokeAdminMutation = useMutation({
-        mutationFn: async (clerkUserId: string) => {
+        mutationFn: async ({ clerkUserId, reason }: { clerkUserId: string; reason: string }) => {
             const token = await getToken();
             const response = await fetch(`${API_BASE_URL}/api/roles/admins/${clerkUserId}/revoke`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
                 },
+                body: JSON.stringify({ reason }),
             });
 
             if (!response.ok) {

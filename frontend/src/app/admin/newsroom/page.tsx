@@ -5,13 +5,50 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Loader2, CheckCircle2, AlertCircle, Newspaper, Zap } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useRole } from '@/features/roles/hooks/useRole';
 
 export default function AdminNewsroomPage() {
     const processNews = useProcessNews();
     const testPerplexity = useTestPerplexity();
     const [testResult, setTestResult] = useState<string | null>(null);
+    const router = useRouter();
+    const { isAdmin, isLoading } = useRole();
+
+    // Redirect non-admin users to dashboard
+    useEffect(() => {
+        if (!isLoading && !isAdmin) {
+            router.push('/dashboard');
+        }
+    }, [isAdmin, isLoading, router]);
+
+    // Show loading state while checking permissions
+    if (isLoading) {
+        return (
+            <div className="container mx-auto py-8 max-w-4xl space-y-6">
+                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-64 w-full" />
+                <Skeleton className="h-64 w-full" />
+            </div>
+        );
+    }
+
+    // Show access denied if not admin
+    if (!isAdmin) {
+        return (
+            <div className="container mx-auto py-8 max-w-4xl">
+                <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>
+                        You don't have permission to access this page. Redirecting...
+                    </AlertDescription>
+                </Alert>
+            </div>
+        );
+    }
 
     const handleProcessNews = () => {
         processNews.mutate();

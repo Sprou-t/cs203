@@ -584,8 +584,8 @@ export function DynamicTariffForm({
 
     // Common styles
     const inputClasses = `w-full p-3 rounded-lg border text-sm transition-all duration-300 outline-none box-border focus:border-cyan-500 ${isDark
-            ? "bg-gray-800 border-gray-600 text-white"
-            : "bg-white border-gray-300 text-gray-900"
+        ? "bg-gray-800 border-gray-600 text-white"
+        : "bg-white border-gray-300 text-gray-900"
         }`;
 
     const labelClasses = `block text-sm font-medium mb-2 ${isDark ? "text-gray-200" : "text-gray-700"
@@ -632,8 +632,8 @@ export function DynamicTariffForm({
                     type="button"
                     onClick={fillTestData}
                     className={`px-4 py-3 text-sm font-medium rounded-lg border cursor-pointer transition-all duration-300 flex-shrink-0 hover:opacity-80 ${isDark
-                            ? "bg-gray-600 text-gray-200 border-gray-500"
-                            : "bg-gray-100 text-gray-700 border-gray-300"
+                        ? "bg-gray-600 text-gray-200 border-gray-500"
+                        : "bg-gray-100 text-gray-700 border-gray-300"
                         }`}
                 >
                     Fill Test Data
@@ -652,8 +652,8 @@ export function DynamicTariffForm({
                 {/* Core Fields Section */}
                 <div
                     className={`rounded-lg p-6 mb-6 border ${isDark
-                            ? "bg-gray-900 border-gray-600"
-                            : "bg-gray-50 border-gray-200"
+                        ? "bg-gray-900 border-gray-600"
+                        : "bg-gray-50 border-gray-200"
                         }`}
                 >
                     <h3
@@ -734,8 +734,8 @@ export function DynamicTariffForm({
                                     setIsYearMenuOpen((prev) => !prev);
                                 }}
                                 className={`w-full p-3 rounded-lg border text-sm transition-all duration-300 outline-none box-border flex items-center justify-between gap-2 focus:border-cyan-500 ${isDark
-                                        ? "bg-gray-800 border-gray-600 text-white"
-                                        : "bg-white border-gray-300 text-gray-900"
+                                    ? "bg-gray-800 border-gray-600 text-white"
+                                    : "bg-white border-gray-300 text-gray-900"
                                     } ${!importCountry ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
                             >
                                 <span className={`${selectedYear ? "text-inherit" : isDark ? "text-gray-400" : "text-gray-500"}`}>
@@ -746,8 +746,8 @@ export function DynamicTariffForm({
                             {isYearMenuOpen && (
                                 <ul
                                     className={`absolute z-30 mt-2 w-full max-h-48 overflow-y-auto rounded-lg border shadow-lg py-1 ${isDark
-                                            ? "bg-gray-900 border-gray-700"
-                                            : "bg-white border-gray-200"
+                                        ? "bg-gray-900 border-gray-700"
+                                        : "bg-white border-gray-200"
                                         }`}
                                 >
                                     {(availableYears.length > 0 ? availableYears : YEAR_OPTIONS).map((year) => {
@@ -758,12 +758,12 @@ export function DynamicTariffForm({
                                                     type="button"
                                                     onClick={() => handleYearSelect(year)}
                                                     className={`w-full text-left px-3 py-2 text-sm transition-colors ${isActive
-                                                            ? isDark
-                                                                ? "bg-cyan-700 text-white"
-                                                                : "bg-cyan-100 text-cyan-800"
-                                                            : isDark
-                                                                ? "text-gray-200 hover:bg-gray-800"
-                                                                : "text-gray-700 hover:bg-gray-100"
+                                                        ? isDark
+                                                            ? "bg-cyan-700 text-white"
+                                                            : "bg-cyan-100 text-cyan-800"
+                                                        : isDark
+                                                            ? "text-gray-200 hover:bg-gray-800"
+                                                            : "text-gray-700 hover:bg-gray-100"
                                                         }`}
                                                 >
                                                     {year}
@@ -862,8 +862,8 @@ export function DynamicTariffForm({
                     <div
                         key={selectedHts.htsCode} // Force re-render for animation
                         className={`rounded-lg p-6 mb-6 border animate-[slideDown_0.5s_ease-out] origin-top ${isDark
-                                ? "bg-gray-900 border-gray-600"
-                                : "bg-gray-50 border-gray-200"
+                            ? "bg-gray-900 border-gray-600"
+                            : "bg-gray-50 border-gray-200"
                             }`}
                     >
                         <h3
@@ -877,8 +877,8 @@ export function DynamicTariffForm({
                         {/* HTS Info */}
                         <div
                             className={`rounded-md p-3 mb-4 border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
+                                ? "bg-gray-800 border-gray-600"
+                                : "bg-white border-gray-200"
                                 }`}
                         >
                             <div className="text-sm font-semibold mb-2">
@@ -897,8 +897,8 @@ export function DynamicTariffForm({
                                 return safeAgreement ? (
                                     <div
                                         className={`inline-flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium mb-3 border ${isDark
-                                                ? "bg-cyan-950/60 border-cyan-700 text-cyan-200"
-                                                : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                                            ? "bg-cyan-950/60 border-cyan-700 text-cyan-200"
+                                            : "bg-cyan-50 border-cyan-200 text-cyan-700"
                                             }`}
                                     >
                                         <BadgeCheck className="w-3.5 h-3.5" />
@@ -910,8 +910,8 @@ export function DynamicTariffForm({
                             {quantityReqs.rateTypeInfo && (
                                 <div
                                     className={`flex items-center gap-1.5 mt-2 p-2 rounded border ${isDark
-                                            ? "bg-emerald-900 border-emerald-700"
-                                            : "bg-emerald-50 border-emerald-400"
+                                        ? "bg-emerald-900 border-emerald-700"
+                                        : "bg-emerald-50 border-emerald-400"
                                         }`}
                                 >
                                     <Info className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
@@ -929,8 +929,8 @@ export function DynamicTariffForm({
                         {quantityReqs.needsQuantity1 || quantityReqs.needsQuantity2 ? (
                             <div
                                 className={`grid gap-4 mb-6 ${quantityReqs.needsQuantity1 && quantityReqs.needsQuantity2
-                                        ? "grid-cols-1 md:grid-cols-2"
-                                        : "grid-cols-1"
+                                    ? "grid-cols-1 md:grid-cols-2"
+                                    : "grid-cols-1"
                                     }`}
                             >
                                 {quantityReqs.needsQuantity1 && (
@@ -955,8 +955,8 @@ export function DynamicTariffForm({
                                             />
                                             <div
                                                 className={`absolute right-3 top-1/2 transform -translate-y-1/2 text-xs font-semibold px-2 py-1 rounded ${isDark
-                                                        ? "text-gray-400 bg-gray-600"
-                                                        : "text-gray-500 bg-gray-100"
+                                                    ? "text-gray-400 bg-gray-600"
+                                                    : "text-gray-500 bg-gray-100"
                                                     }`}
                                             >
                                                 {quantityReqs.quantity1Unit}
@@ -989,8 +989,8 @@ export function DynamicTariffForm({
                                             />
                                             <div
                                                 className={`absolute right-3 top-1/2 transform -translate-y-1/2 text-xs font-semibold px-2 py-1 rounded ${isDark
-                                                        ? "text-gray-400 bg-gray-600"
-                                                        : "text-gray-500 bg-gray-100"
+                                                    ? "text-gray-400 bg-gray-600"
+                                                    : "text-gray-500 bg-gray-100"
                                                     }`}
                                             >
                                                 {quantityReqs.quantity2Unit}
@@ -1009,8 +1009,8 @@ export function DynamicTariffForm({
                         ) : (
                             <div
                                 className={`flex items-center gap-2 p-4 rounded-md border mb-6 ${isDark
-                                        ? "bg-gray-800 border-gray-600"
-                                        : "bg-white border-gray-200"
+                                    ? "bg-gray-800 border-gray-600"
+                                    : "bg-white border-gray-200"
                                     }`}
                             >
                                 <CheckCircle className="w-5 h-5 text-emerald-500" />
@@ -1074,8 +1074,8 @@ export function DynamicTariffForm({
                     type="submit"
                     disabled={isSubmitting || !selectedHts}
                     className={`w-full py-3.5 px-6 rounded-lg border-none text-sm font-semibold text-white transition-all duration-300 box-border flex items-center justify-center gap-2 ${isSubmitting || !selectedHts
-                            ? "bg-gray-500 cursor-not-allowed"
-                            : "bg-cyan-500 cursor-pointer hover:bg-cyan-600"
+                        ? "bg-gray-500 cursor-not-allowed"
+                        : "bg-cyan-500 cursor-pointer hover:bg-cyan-600"
                         }`}
                 >
                     {isSubmitting ? (

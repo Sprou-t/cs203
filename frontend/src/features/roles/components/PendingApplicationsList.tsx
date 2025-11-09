@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRole } from "../hooks/useRole";
+import { useTheme } from "next-themes";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, CheckCircle2, XCircle, Calendar, User, FileText } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle, User, FileText } from "lucide-react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -17,6 +18,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { format } from "date-fns";
 
 export function PendingApplicationsList() {
     const {
@@ -28,6 +30,9 @@ export function PendingApplicationsList() {
         isApprovingApplication,
         isRejectingApplication,
     } = useRole();
+
+    const { resolvedTheme } = useTheme();
+    const isDark = useMemo(() => resolvedTheme === 'dark', [resolvedTheme]);
 
     const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
     const [actionType, setActionType] = useState<"approve" | "reject" | null>(null);
@@ -64,11 +69,9 @@ export function PendingApplicationsList() {
 
     if (isPendingApplicationsLoading) {
         return (
-            <Card>
-                <CardContent className="flex items-center justify-center py-12">
-                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </CardContent>
-            </Card>
+            <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
         );
     }
 
@@ -93,11 +96,13 @@ export function PendingApplicationsList() {
 
     if (allApplications.length === 0) {
         return (
-            <Card>
+            <Card className={`${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
                 <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-                    <CheckCircle2 className="h-12 w-12 text-muted-foreground mb-4" />
-                    <p className="text-lg font-medium">No Pending Applications</p>
-                    <p className="text-sm text-muted-foreground mt-2">
+                    <CheckCircle2 className={`h-12 w-12 mb-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                    <p className={`text-lg font-medium ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                        No Pending Applications
+                    </p>
+                    <p className={`text-sm mt-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                         All role applications have been processed
                     </p>
                 </CardContent>
@@ -107,58 +112,62 @@ export function PendingApplicationsList() {
 
     return (
         <>
-            <div className="grid gap-4">
+            <div className="space-y-3">
                 {allApplications.map((application) => (
-                    <Card key={application.id}>
-                        <CardHeader>
-                            <div className="flex items-start justify-between">
-                                <div className="space-y-1">
-                                    <CardTitle className="text-xl flex items-center gap-2">
-                                        <User className="h-5 w-5" />
-                                        {application.applicantName}
-                                    </CardTitle>
-                                    <CardDescription className="flex items-center gap-2">
-                                        <Calendar className="h-4 w-4" />
-                                        Applied on {new Date(application.submittedAt).toLocaleDateString("en-US", {
-                                            year: "numeric",
-                                            month: "long",
-                                            day: "numeric",
-                                            hour: "2-digit",
-                                            minute: "2-digit",
-                                        })}
-                                    </CardDescription>
+                    <Card
+                        key={application.id}
+                        className={`${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}
+                    >
+                        <CardContent className="py-4 px-4">
+                            <div className="flex items-start justify-between gap-4 mb-3">
+                                <div className="flex items-center gap-3 flex-1 min-w-0">
+                                    <div className="w-10 h-10 rounded-full bg-cyan-500/10 flex items-center justify-center flex-shrink-0">
+                                        <User className="h-5 w-5 text-cyan-500" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h3 className={`text-base font-semibold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                            {application.applicantName}
+                                        </h3>
+                                        <p className={`text-xs truncate ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                                            {format(new Date(application.submittedAt), 'MMM dd, yyyy · hh:mm a')}
+                                        </p>
+                                    </div>
                                 </div>
-                                <Badge variant="outline" className="text-base px-3 py-1">
-                                    Requesting: <span className="font-bold ml-1">{application.requestedRole}</span>
+                                <Badge
+                                    variant="outline"
+                                    className="text-xs px-2 py-0.5 h-5 bg-cyan-100 text-cyan-700 border-cyan-300 dark:bg-cyan-900/30 dark:text-cyan-300 dark:border-cyan-700 flex-shrink-0"
+                                >
+                                    {application.requestedRole}
                                 </Badge>
                             </div>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div>
-                                <div className="flex items-center gap-2 mb-2">
-                                    <FileText className="h-4 w-4 text-muted-foreground" />
-                                    <span className="text-sm font-medium">Reason for Application:</span>
+
+                            <div className={`mb-3 p-3 rounded-md ${isDark ? 'bg-gray-900/50' : 'bg-gray-50'}`}>
+                                <div className="flex items-center gap-2 mb-1.5">
+                                    <FileText className={`h-3.5 w-3.5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                                    <span className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                                        Reason:
+                                    </span>
                                 </div>
-                                <div className="bg-muted/50 p-4 rounded-md">
-                                    <p className="text-sm whitespace-pre-wrap">{application.reason}</p>
-                                </div>
+                                <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'} line-clamp-2`}>
+                                    {application.reason}
+                                </p>
                             </div>
 
-                            <div className="flex gap-3 pt-2">
+                            <div className="flex gap-2">
                                 <Button
                                     onClick={() => handleApprove(application.id)}
                                     disabled={isApprovingApplication || isRejectingApplication}
-                                    className="flex-1"
-                                    variant="default"
+                                    className="flex-1 h-8 text-xs bg-green-600 hover:bg-green-700 text-white"
+                                    size="sm"
                                 >
                                     {isApprovingApplication && selectedAppId === application.id ? (
                                         <>
-                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
                                             Approving...
                                         </>
                                     ) : (
                                         <>
-                                            <CheckCircle2 className="mr-2 h-4 w-4" />
+                                            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
                                             Approve
                                         </>
                                     )}
@@ -166,17 +175,18 @@ export function PendingApplicationsList() {
                                 <Button
                                     onClick={() => handleReject(application.id)}
                                     disabled={isApprovingApplication || isRejectingApplication}
-                                    className="flex-1"
+                                    className="flex-1 h-8 text-xs"
                                     variant="destructive"
+                                    size="sm"
                                 >
                                     {isRejectingApplication && selectedAppId === application.id ? (
                                         <>
-                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
                                             Rejecting...
                                         </>
                                     ) : (
                                         <>
-                                            <XCircle className="mr-2 h-4 w-4" />
+                                            <XCircle className="mr-1.5 h-3.5 w-3.5" />
                                             Reject
                                         </>
                                     )}
@@ -203,7 +213,7 @@ export function PendingApplicationsList() {
                         <AlertDialogCancel onClick={cancelAction}>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={confirmAction}
-                            className={actionType === "reject" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : ""}
+                            className={actionType === "reject" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : "bg-green-600 hover:bg-green-700"}
                         >
                             {actionType === "approve" ? "Approve" : "Reject"}
                         </AlertDialogAction>

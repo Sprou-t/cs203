@@ -149,8 +149,7 @@ type ScenarioComputationResult = {
 
 const buildScenarioMetrics = (
     result: ScenarioComputationResult,
-    shared: SharedShippingData | null | undefined,
-    importCountry?: string
+    shared: SharedShippingData | null | undefined
 ): ScenarioMetrics => {
     const { tariff, customs, shipping, insuranceDetails, insuranceCost } = result;
 
@@ -229,10 +228,7 @@ const buildScenarioMetrics = (
                 <div className="space-y-1">
                     <div>Based on HTS {tariff.htsCode}</div>
                     <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                        Agreement: {normalizeAgreementName({
-                            agreement: tariff.agreement,
-                            importCountry: importCountry
-                        }) || "Standard"}
+                        Agreement: {tariff.agreement || "Standard"}
                     </div>
                 </div>
             ),
@@ -642,7 +638,7 @@ export default function IntegratedCalculatorPage() {
     const scenarioPresentations: ScenarioPresentation[] = useMemo(() => {
         return scenarios.map((scenario) => {
             const metrics = scenario.result
-                ? buildScenarioMetrics(scenario.result, sharedShippingData, dynamicFormData?.importCountry)
+                ? buildScenarioMetrics(scenario.result, sharedShippingData)
                 : undefined;
             return {
                 scenario,
@@ -1499,8 +1495,8 @@ export default function IntegratedCalculatorPage() {
                                         type="button"
                                         onClick={handleBackToDynamicForm}
                                         className={`px-6 py-3 text-sm font-medium rounded-lg border transition-all duration-300 min-w-[140px] hover:border-cyan-500 hover:text-cyan-500 ${isDark
-                                                ? "bg-transparent text-gray-300 border-gray-600"
-                                                : "bg-transparent text-gray-600 border-gray-300"
+                                            ? "bg-transparent text-gray-300 border-gray-600"
+                                            : "bg-transparent text-gray-600 border-gray-300"
                                             }`}
                                     >
                                         Back to Product Info
@@ -1510,8 +1506,8 @@ export default function IntegratedCalculatorPage() {
                                         form={SCENARIO_PLANNER_FORM_ID}
                                         disabled={aggregatedLoading}
                                         className={`px-6 py-3 text-sm font-medium rounded-lg border-none transition-all min-w-[160px] text-white ${aggregatedLoading
-                                                ? "bg-gray-500 cursor-not-allowed"
-                                                : "bg-cyan-500 hover:bg-cyan-600 cursor-pointer"
+                                            ? "bg-gray-500 cursor-not-allowed"
+                                            : "bg-cyan-500 hover:bg-cyan-600 cursor-pointer"
                                             }`}
                                     >
                                         {isDiscovering

@@ -60,7 +60,9 @@ export interface AdminUser {
     clerkUserId: string;
     name: string;
     email: string;
+    role: UserRole;
     profileImageUrl?: string;
+    createdAt?: string | number;
     promotedAt?: string;
     promotedBy?: string;
 }
