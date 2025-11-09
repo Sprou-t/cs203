@@ -54,6 +54,8 @@ public class NewsProcessingService {
      * - Day of week: * (every day of week)
      */
     @Scheduled(cron = "0 0 9,21 * * *")
+
+    
     // 2 minutes
     // @Scheduled(cron = "0 0/2 * * * *")
     
