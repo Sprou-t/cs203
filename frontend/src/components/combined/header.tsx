@@ -19,6 +19,12 @@ export function Header() {
         setMounted(true)
     }, [])
 
+    // Debug logging
+    useEffect(() => {
+        console.log('Header - isSignedIn:', isSignedIn)
+        console.log('Header - isLoaded:', isLoaded)
+    }, [isSignedIn, isLoaded])
+
     // Prevent hydration mismatch
     if (!mounted) {
         return (
