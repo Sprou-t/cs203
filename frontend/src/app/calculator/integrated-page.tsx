@@ -1543,7 +1543,6 @@ export default function IntegratedCalculatorPage() {
             discovering={isDiscovering}
             discoverySummary={discoveryMeta}
             stageSteps={discoveryStages}
-            importIso3={dynamicFormData?.importCountry}
           />
         )}
 
