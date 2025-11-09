@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Arrays;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,7 @@ import org.mockito.Mockito;
 import app.features.coordinate.services.CoordinateService;
 import app.features.freight.dto.FreightCalculationRequest;
 import app.features.freight.dto.FreightCalculationResponse;
+import app.features.freight.services.strategies.*;
 
 import app.features.tariffs.entities.Country;
 import app.features.tariffs.repositories.CountryRepository;
@@ -39,8 +41,21 @@ public class FreightCalculationServiceTest {
         countryRepository = Mockito.mock(CountryRepository.class);
         coordinateService = Mockito.mock(CoordinateService.class);
 
-        // Create service with mocks
-        service = new FreightCalculationService(countryRepository, coordinateService);
+        // Create strategies
+        TransportRateStrategy seaStrategy = new SeaRateStrategy();
+        TransportRateStrategy airStrategy = new AirRateStrategy();
+        TransportRateStrategy landStrategy = new LandRateStrategy();
+        TransportRateStrategy railStrategy = new RailRateStrategy();
+
+        SurchargeStrategy fuelSurcharge = new FuelSurchargeStrategy();
+        SurchargeStrategy specialHandlingSurcharge = new SpecialHandlingSurchargeStrategy();
+
+        // Create service with mocks and strategies
+        service = new FreightCalculationService(
+                countryRepository,
+                coordinateService,
+                Arrays.asList(seaStrategy, airStrategy, landStrategy, railStrategy),
+                Arrays.asList(fuelSurcharge, specialHandlingSurcharge));
 
         // Set up test data
         importCountry = Country.builder()

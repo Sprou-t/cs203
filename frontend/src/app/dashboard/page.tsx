@@ -12,8 +12,9 @@ import {
     Globe,
     Package,
     Users,
+    Loader2,
 } from "lucide-react";
-import { useProductCountQuery } from "@/lib/api-hooks";
+import { useProductCountQuery, useCalculationStatsQuery } from "@/lib/api-hooks";
 
 export default function Dashboard() {
     const { user, isLoaded } = useUser();
@@ -21,8 +22,9 @@ export default function Dashboard() {
     const isDark = useMemo(() => resolvedTheme === "dark", [resolvedTheme]);
     const [isMounted, setIsMounted] = useState(false);
 
-    // Fetch product count from database (only on client)
+    // Fetch data from backend
     const { data: productCount, isLoading: isLoadingProductCount } = useProductCountQuery();
+    const { data: statsData, isLoading: isLoadingStats } = useCalculationStatsQuery();
 
     useEffect(() => {
         setIsMounted(true);
@@ -33,59 +35,43 @@ export default function Dashboard() {
         {
             icon: Calculator,
             label: "Total Calculations",
-            value: "24",
+            value: isLoadingStats ? "..." : String(statsData?.totalCalculations ?? 0),
             change: "+12%",
             trend: "up",
         },
         {
             icon: DollarSign,
             label: "Duties Calculated",
-            value: "$45,230",
+            value: isLoadingStats
+                ? "..."
+                : `$${(statsData?.totalDutiesCalculated ?? 0).toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                })}`,
             change: "+8%",
             trend: "up",
         },
         {
             icon: Globe,
             label: "Countries",
-            value: "12",
-            change: "+2",
+            value: isLoadingStats ? "..." : String(statsData?.uniqueCountriesCount ?? 0),
+            change: statsData?.uniqueCountriesCount ? `+${statsData.uniqueCountriesCount}` : "0",
             trend: "up",
         },
         {
             icon: Package,
             label: "Product Types",
-            value: !isMounted || isLoadingProductCount ? "0" : String(productCount ?? 0),
+            value: !isMounted || isLoadingProductCount ? "..." : String(productCount ?? 0),
             change: !isMounted || !productCount || productCount === 0 ? "0" : `+${productCount}`,
             trend: "up",
         },
-    ], [isMounted, isLoadingProductCount, productCount]);
+    ], [isMounted, isLoadingProductCount, productCount, isLoadingStats, statsData]);
 
-    const recentActivity = [
-        {
-            action: "Calculated tariff for Electronic Components",
-            time: "2 hours ago",
-            amount: "$2,450",
-            status: "completed",
-        },
-        {
-            action: "Added new product - Textile Materials",
-            time: "1 day ago",
-            amount: "$1,230",
-            status: "completed",
-        },
-        {
-            action: "Updated shipping details for Steel Products",
-            time: "2 days ago",
-            amount: "$5,670",
-            status: "completed",
-        },
-        {
-            action: "Created calculation template",
-            time: "3 days ago",
-            amount: null,
-            status: "completed",
-        },
-    ];
+    // Use real data from backend or fallback to empty array
+    const recentActivity = useMemo(() => {
+        if (!statsData?.recentActivity) return [];
+        return statsData.recentActivity;
+    }, [statsData]);
 
     const quickActions = [
         {
@@ -96,9 +82,9 @@ export default function Dashboard() {
         },
         {
             icon: FileText,
-            title: "View Reports",
-            description: "Access your calculation reports",
-            action: "#",
+            title: "View History",
+            description: "Access your saved calculations",
+            action: "/history",
         },
         {
             icon: Package,
@@ -146,14 +132,16 @@ export default function Dashboard() {
                                     <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-cyan-500/10">
                                         <IconComponent className="w-6 h-6 text-cyan-500" />
                                     </div>
-                                    <div
-                                        className={`text-sm font-medium ${stat.trend === "up"
-                                                ? "text-emerald-500"
-                                                : "text-amber-500"
-                                            }`}
-                                    >
-                                        {stat.change}
-                                    </div>
+                                    {stat.value !== "..." && (
+                                        <div
+                                            className={`text-sm font-medium ${stat.trend === "up"
+                                                    ? "text-emerald-500"
+                                                    : "text-amber-500"
+                                                }`}
+                                        >
+                                            {stat.change}
+                                        </div>
+                                    )}
                                 </div>
                                 <div>
                                     <p
@@ -175,7 +163,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Main Content Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:grid-cols-[2fr_1fr]">
+                <div className="grid grid-cols-1 gap-8 lg:grid-cols-[2fr_1fr]">
                     {/* Recent Activity */}
                     <div className="lg:col-span-1">
                         <div
@@ -196,38 +184,58 @@ export default function Dashboard() {
                                 </h2>
                             </div>
                             <div className="p-6">
-                                <div className="flex flex-col gap-4">
-                                    {recentActivity.map((activity) => (
-                                        <div
-                                            key={activity.action}
-                                            className={`flex items-center justify-between p-4 rounded-lg ${isDark ? "bg-gray-600" : "bg-gray-50"
-                                                }`}
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                                                <div>
-                                                    <p
-                                                        className={`font-medium ${isDark ? "text-white" : "text-gray-900"
+                                {isLoadingStats ? (
+                                    <div className="flex items-center justify-center py-8">
+                                        <Loader2 className="w-8 h-8 animate-spin text-cyan-500" />
+                                    </div>
+                                ) : recentActivity.length === 0 ? (
+                                    <div className="text-center py-8">
+                                        <p className={isDark ? "text-gray-400" : "text-gray-500"}>
+                                            No recent activity yet. Start by creating your first calculation!
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col gap-4">
+                                        {recentActivity.map((activity, index) => (
+                                            <div
+                                                key={activity.id || index}
+                                                className={`flex items-center justify-between p-4 rounded-lg ${isDark ? "bg-gray-600" : "bg-gray-50"
+                                                    }`}
+                                            >
+                                                <div className="flex items-center gap-3">
+                                                    <div
+                                                        className={`w-2 h-2 rounded-full ${activity.status === "completed"
+                                                                ? "bg-emerald-500"
+                                                                : "bg-amber-500"
                                                             }`}
-                                                    >
-                                                        {activity.action}
-                                                    </p>
-                                                    <p
-                                                        className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"
-                                                            }`}
-                                                    >
-                                                        {activity.time}
-                                                    </p>
+                                                    />
+                                                    <div>
+                                                        <p
+                                                            className={`font-medium ${isDark ? "text-white" : "text-gray-900"
+                                                                }`}
+                                                        >
+                                                            {activity.action}
+                                                        </p>
+                                                        <p
+                                                            className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"
+                                                                }`}
+                                                        >
+                                                            {activity.timeAgo}
+                                                        </p>
+                                                    </div>
                                                 </div>
+                                                {activity.amount > 0 && (
+                                                    <div className="font-semibold text-emerald-500">
+                                                        ${activity.amount.toLocaleString("en-US", {
+                                                            minimumFractionDigits: 2,
+                                                            maximumFractionDigits: 2,
+                                                        })}
+                                                    </div>
+                                                )}
                                             </div>
-                                            {activity.amount && (
-                                                <div className="font-semibold text-emerald-500">
-                                                    {activity.amount}
-                                                </div>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

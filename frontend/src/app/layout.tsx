@@ -10,8 +10,11 @@ import { ClerkProvider } from '@clerk/nextjs'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-    title: 'TariffEase - Tariff Calculator',
+    title: 'TariffEase',
     description: 'Interactive tariff and duty calculator',
+    icons: {
+      icon: '/icon.png',
+    },
 }
 
 export default function RootLayout({
