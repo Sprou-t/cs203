@@ -1596,8 +1596,11 @@ export interface CalculationSummary {
 
 export interface CalculationStats {
     totalCalculations: number;
+    calculationsChangePercent: number | null;
     totalDutiesCalculated: number;
+    dutiesChangePercent: number | null;
     uniqueCountriesCount: number;
+    countriesChangePercent: number | null;
     recentActivity: RecentActivityItem[];
     shippingMethodStats: Record<string, number>;
     topExportCountries: CountryUsageStat[];

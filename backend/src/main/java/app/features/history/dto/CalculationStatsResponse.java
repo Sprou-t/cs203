@@ -24,11 +24,20 @@ public class CalculationStatsResponse {
     @Schema(description = "Total number of saved calculations", example = "24")
     private Long totalCalculations;
 
+    @Schema(description = "Percentage change in calculations compared to previous period", example = "+12.5")
+    private BigDecimal calculationsChangePercent;
+
     @Schema(description = "Total duties calculated (sum of all best scenarios)", example = "145230.50")
     private BigDecimal totalDutiesCalculated;
 
+    @Schema(description = "Percentage change in duties calculated compared to previous period", example = "+8.3")
+    private BigDecimal dutiesChangePercent;
+
     @Schema(description = "Number of unique export countries used", example = "12")
     private Long uniqueCountriesCount;
+
+    @Schema(description = "Percentage change in unique countries compared to previous period", example = "+25.0")
+    private BigDecimal countriesChangePercent;
 
     @Schema(description = "Recent activity (latest calculations)")
     private List<RecentActivityItem> recentActivity;
