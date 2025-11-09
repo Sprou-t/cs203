@@ -963,6 +963,7 @@ const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
 												type="number"
 												step="0.01"
 												min="0"
+												defaultValue="0"
 												className={`${inputClasses} pl-10 pr-12 ${
 													errors.quantity ? "border-red-500" : ""
 												}`}

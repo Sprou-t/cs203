@@ -781,10 +781,10 @@ export default function IntegratedCalculatorPage() {
     const customsValue = Math.max(toNumber(dynamicFormData.customsValue), 0);
 
     // Extract Q1 and Q2 separately - don't fallback from Q1 to Q2
-    const quantity1 = toNumber((dynamicFormData as any).quantity ?? 0);
+    const quantity1 = toNumber((dynamicFormData as any).quantity ?? 1);
     const quantity2 = toNumber((dynamicFormData as any).quantity2 ?? 0);
 
-    // API requires quantity (Q1) to be at least 1, but Q2 is optional
+    // Use quantity1 with default value of 1
     const quantity = Math.max(quantity1, 1);
     const quantity2Raw = quantity2 > 0 ? quantity2 : 0;
     const weight = Math.max(toNumber(submission.shared.weightKg), 0.01);
@@ -1358,7 +1358,7 @@ export default function IntegratedCalculatorPage() {
       htsCode: dynamicFormData.htsCode,
       importCountryIso3: "USA", // Default to USA for now, can be made configurable
       inputParams: {
-        quantity: toNumber(dynamicFormData.quantity),
+        quantity: Math.max(toNumber(dynamicFormData.quantity), 1),
         goodsValue: toNumber(bestMetrics.goodsValue),
         weightKg: toNumber(sharedShippingData?.weightKg),
         volumeCubicMeters: toNumber(sharedShippingData?.volumeCubicMeters),

@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AlertCircle, TrendingUp, TrendingDown, Eye, MessageSquare, ThumbsUp, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertCircle, TrendingUp, TrendingDown, Minus, Eye, MessageSquare, ThumbsUp, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 
@@ -139,13 +139,18 @@ function NewsCard({ article }: { article: NewsArticle }) {
                             <Badge variant="outline" className="flex items-center gap-1 border-gray-300 dark:border-gray-600">
                                 {article.affectedDirection === 'POSITIVE' ? (
                                     <>
-                                        <TrendingUp className="h-3 w-3" />
+                                        <TrendingDown className="h-3 w-3 text-green-600 dark:text-green-400" />
                                         <span>Cost ↓</span>
+                                    </>
+                                ) : article.affectedDirection === 'NEGATIVE' ? (
+                                    <>
+                                        <TrendingUp className="h-3 w-3 text-red-600 dark:text-red-400" />
+                                        <span>Cost ↑</span>
                                     </>
                                 ) : (
                                     <>
-                                        <TrendingDown className="h-3 w-3" />
-                                        <span>Cost ↑</span>
+                                        <Minus className="h-3 w-3 text-gray-600 dark:text-gray-400" />
+                                        <span>No Change</span>
                                     </>
                                 )}
                                 {article.affectedPercentage && ` ${article.affectedPercentage}%`}
