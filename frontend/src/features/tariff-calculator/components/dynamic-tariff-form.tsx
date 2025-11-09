@@ -185,7 +185,7 @@ export function DynamicTariffForm({
 
     // Note: When exportCountry is empty, we fallback to importCountry for the API call,
     // but the useEffect below will detect the empty exportCountry and use conservative
-    // quantity logic based on HTS codes instead of specific tariff measures
+    // quantity logic based on HTS codes instead of specific tariff measures.
     const htsDetailsRequest: HtsDetailsRequest = {
         htsCode,
         importCountryCode: importCountry,
