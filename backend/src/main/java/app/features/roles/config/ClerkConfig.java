@@ -1,11 +1,12 @@
 package app.features.roles.config;
 
-import okhttp3.OkHttpClient;
+import java.util.concurrent.TimeUnit;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.concurrent.TimeUnit;
+import okhttp3.OkHttpClient;
 
 /**
  * Configuration class for Clerk HTTP client
