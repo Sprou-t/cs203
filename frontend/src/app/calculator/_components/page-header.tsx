@@ -12,7 +12,7 @@ export function PageHeader({
 	isDark,
 	title,
 	subtitle,
-	historyHref = "/calculator/history",
+	historyHref = "/history",
 }: PageHeaderProps) {
 	return (
 		<div className="flex justify-between items-center mb-8">

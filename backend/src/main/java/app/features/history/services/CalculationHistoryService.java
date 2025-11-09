@@ -222,18 +222,54 @@ public class CalculationHistoryService {
      * - Recent calculation activity
      * - Shipping method usage breakdown
      * - Most used export countries
+     * - Percentage changes compared to previous 7-day period (week-over-week)
      *
      * @param clerkUserId The user's Clerk ID
-     * @return User's calculation statistics
+     * @return User's calculation statistics with percentage changes
      */
     public CalculationStatsResponse getUserStats(String clerkUserId) {
-        // Basic counts
+        // Define time periods for comparison (current = last 7 days, previous = 7 days before that)
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentPeriodStart = now.minusDays(7);
+        LocalDateTime previousPeriodStart = now.minusDays(14);
+        LocalDateTime previousPeriodEnd = currentPeriodStart;
+
         long totalCalculations = savedCalculationRepository.countByClerkUserId(clerkUserId);
         BigDecimal totalDutiesPaid = savedCalculationRepository.sumTotalDutiesByClerkUserId(clerkUserId);
         if (totalDutiesPaid == null) {
             totalDutiesPaid = BigDecimal.ZERO;
         }
         long uniqueCountries = savedCalculationRepository.countDistinctExportCountriesByClerkUserId(clerkUserId);
+
+        // ===== CURRENT PERIOD STATS (LAST 7 DAYS) =====
+        long currentPeriodCalculations = savedCalculationRepository
+                .countByClerkUserIdAndCreatedAtAfter(clerkUserId, currentPeriodStart);
+        BigDecimal currentPeriodDuties = savedCalculationRepository
+                .sumTotalDutiesByClerkUserIdAndCreatedAtAfter(clerkUserId, currentPeriodStart);
+        if (currentPeriodDuties == null) {
+            currentPeriodDuties = BigDecimal.ZERO;
+        }
+        long currentPeriodCountries = savedCalculationRepository
+                .countDistinctExportCountriesByClerkUserIdAndCreatedAtAfter(clerkUserId, currentPeriodStart);
+
+        // ===== PREVIOUS PERIOD STATS (7-14 DAYS AGO) =====
+        long previousPeriodCalculations = savedCalculationRepository
+                .countByClerkUserIdAndCreatedAtBetween(clerkUserId, previousPeriodStart, previousPeriodEnd);
+        BigDecimal previousPeriodDuties = savedCalculationRepository
+                .sumTotalDutiesByClerkUserIdAndCreatedAtBetween(clerkUserId, previousPeriodStart, previousPeriodEnd);
+        if (previousPeriodDuties == null) {
+            previousPeriodDuties = BigDecimal.ZERO;
+        }
+        long previousPeriodCountries = savedCalculationRepository
+                .countDistinctExportCountriesByClerkUserIdAndCreatedAtBetween(clerkUserId, previousPeriodStart,
+                        previousPeriodEnd);
+
+        // ===== CALCULATE PERCENTAGE CHANGES =====
+        BigDecimal calculationsChangePercent = calculatePercentageChange(previousPeriodCalculations,
+                currentPeriodCalculations);
+        BigDecimal dutiesChangePercent = calculatePercentageChange(previousPeriodDuties, currentPeriodDuties);
+        BigDecimal countriesChangePercent = calculatePercentageChange(previousPeriodCountries,
+                currentPeriodCountries);
 
         // Recent activity (last 5 calculations)
         Pageable limit5 = PageRequest.of(0, 5);
@@ -289,12 +325,67 @@ public class CalculationHistoryService {
 
         return CalculationStatsResponse.builder()
                 .totalCalculations(totalCalculations)
+                .calculationsChangePercent(calculationsChangePercent)
                 .totalDutiesCalculated(totalDutiesPaid)
+                .dutiesChangePercent(dutiesChangePercent)
                 .uniqueCountriesCount(uniqueCountries)
+                .countriesChangePercent(countriesChangePercent)
                 .recentActivity(recentActivity)
                 .shippingMethodStats(shippingMethodBreakdown)
                 .topExportCountries(topCountries)
                 .build();
+    }
+
+    /**
+     * Calculate percentage change between two periods (for long values).
+     * Returns positive percentage for growth, negative for decline.
+     * Returns null if previous period has no data (avoid division by zero).
+     *
+     * @param previousValue Value from previous period
+     * @param currentValue  Value from current period
+     * @return Percentage change rounded to 1 decimal place, or null if no previous
+     *         data
+     */
+    private BigDecimal calculatePercentageChange(long previousValue, long currentValue) {
+        if (previousValue == 0) {
+            // If no previous data, return null (frontend can show "N/A" or hide the
+            // change)
+            return null;
+        }
+
+        BigDecimal previous = BigDecimal.valueOf(previousValue);
+        BigDecimal current = BigDecimal.valueOf(currentValue);
+        BigDecimal difference = current.subtract(previous);
+
+        // Formula: ((current - previous) / previous) * 100
+        return difference
+                .divide(previous, 4, java.math.RoundingMode.HALF_UP)
+                .multiply(BigDecimal.valueOf(100))
+                .setScale(1, java.math.RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Calculate percentage change between two periods (for BigDecimal values).
+     * Returns positive percentage for growth, negative for decline.
+     * Returns null if previous period has no data (avoid division by zero).
+     *
+     * @param previousValue Value from previous period
+     * @param currentValue  Value from current period
+     * @return Percentage change rounded to 1 decimal place, or null if no previous
+     *         data
+     */
+    private BigDecimal calculatePercentageChange(BigDecimal previousValue, BigDecimal currentValue) {
+        if (previousValue == null || previousValue.compareTo(BigDecimal.ZERO) == 0) {
+            return null;
+        }
+
+        BigDecimal difference = currentValue.subtract(previousValue);
+
+        // Formula: ((current - previous) / previous) * 100
+        return difference
+                .divide(previousValue, 4, java.math.RoundingMode.HALF_UP)
+                .multiply(BigDecimal.valueOf(100))
+                .setScale(1, java.math.RoundingMode.HALF_UP);
     }
 
     /**

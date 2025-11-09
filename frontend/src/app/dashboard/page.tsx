@@ -30,14 +30,31 @@ export default function Dashboard() {
         setIsMounted(true);
     }, []);
 
+    // Helper function to format percentage change
+    const formatPercentageChange = (percent: number | null | undefined): string => {
+        if (percent === null || percent === undefined) {
+            return "New";  // Indicates this is new data with no previous period
+        }
+        const sign = percent >= 0 ? "+" : "";
+        return `${sign}${percent.toFixed(1)}%`;
+    };
+
+    // Helper function to determine trend direction
+    const getTrend = (percent: number | null | undefined): "up" | "down" => {
+        if (percent === null || percent === undefined || percent >= 0) {
+            return "up";
+        }
+        return "down";
+    };
+
     // Memoize stats to prevent hydration mismatch
     const stats = useMemo(() => [
         {
             icon: Calculator,
             label: "Total Calculations",
             value: isLoadingStats ? "..." : String(statsData?.totalCalculations ?? 0),
-            change: "+12%",
-            trend: "up",
+            change: formatPercentageChange(statsData?.calculationsChangePercent),
+            trend: getTrend(statsData?.calculationsChangePercent),
         },
         {
             icon: DollarSign,
@@ -48,21 +65,21 @@ export default function Dashboard() {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                 })}`,
-            change: "+8%",
-            trend: "up",
+            change: formatPercentageChange(statsData?.dutiesChangePercent),
+            trend: getTrend(statsData?.dutiesChangePercent),
         },
         {
             icon: Globe,
             label: "Countries",
             value: isLoadingStats ? "..." : String(statsData?.uniqueCountriesCount ?? 0),
-            change: statsData?.uniqueCountriesCount ? `+${statsData.uniqueCountriesCount}` : "0",
-            trend: "up",
+            change: formatPercentageChange(statsData?.countriesChangePercent),
+            trend: getTrend(statsData?.countriesChangePercent),
         },
         {
             icon: Package,
             label: "Product Types",
             value: !isMounted || isLoadingProductCount ? "..." : String(productCount ?? 0),
-            change: !isMounted || !productCount || productCount === 0 ? "0" : `+${productCount}`,
+            change: !isMounted || !productCount || productCount === 0 ? "New" : `+${productCount}`,
             trend: "up",
         },
     ], [isMounted, isLoadingProductCount, productCount, isLoadingStats, statsData]);

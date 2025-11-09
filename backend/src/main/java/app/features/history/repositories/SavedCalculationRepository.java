@@ -135,4 +135,99 @@ public interface SavedCalculationRepository extends JpaRepository<SavedCalculati
      * @param clerkUserId The Clerk user ID
      */
     void deleteByClerkUserId(String clerkUserId);
+
+    /**
+     * Count calculations created after a specific date for a user.
+     * Used for percentage change calculations.
+     *
+     * @param clerkUserId The Clerk user ID
+     * @param createdAt   The cutoff date
+     * @return Count of calculations
+     */
+    long countByClerkUserIdAndCreatedAtAfter(String clerkUserId, java.time.LocalDateTime createdAt);
+
+    /**
+     * Count calculations created within a date range for a user.
+     * Used for percentage change calculations (previous period).
+     *
+     * @param clerkUserId The Clerk user ID
+     * @param startDate   Start of period
+     * @param endDate     End of period
+     * @return Count of calculations
+     */
+    long countByClerkUserIdAndCreatedAtBetween(String clerkUserId, 
+                                                java.time.LocalDateTime startDate, 
+                                                java.time.LocalDateTime endDate);
+
+    /**
+     * Sum total duties for calculations created after a specific date.
+     * Used for percentage change calculations.
+     *
+     * @param clerkUserId The Clerk user ID
+     * @param createdAt   The cutoff date
+     * @return Sum of grand totals
+     */
+    @Query("SELECT COALESCE(SUM(s.grandTotal), 0) " +
+            "FROM SavedCalculation sc " +
+            "JOIN sc.scenarios s " +
+            "WHERE sc.clerkUserId = :clerkUserId " +
+            "AND sc.createdAt > :createdAt " +
+            "AND s.isBestScenario = true")
+    java.math.BigDecimal sumTotalDutiesByClerkUserIdAndCreatedAtAfter(
+            @Param("clerkUserId") String clerkUserId, 
+            @Param("createdAt") java.time.LocalDateTime createdAt);
+
+    /**
+     * Sum total duties for calculations created within a date range.
+     * Used for percentage change calculations (previous period).
+     *
+     * @param clerkUserId The Clerk user ID
+     * @param startDate   Start of period
+     * @param endDate     End of period
+     * @return Sum of grand totals
+     */
+    @Query("SELECT COALESCE(SUM(s.grandTotal), 0) " +
+            "FROM SavedCalculation sc " +
+            "JOIN sc.scenarios s " +
+            "WHERE sc.clerkUserId = :clerkUserId " +
+            "AND sc.createdAt BETWEEN :startDate AND :endDate " +
+            "AND s.isBestScenario = true")
+    java.math.BigDecimal sumTotalDutiesByClerkUserIdAndCreatedAtBetween(
+            @Param("clerkUserId") String clerkUserId, 
+            @Param("startDate") java.time.LocalDateTime startDate, 
+            @Param("endDate") java.time.LocalDateTime endDate);
+
+    /**
+     * Count unique countries for calculations created after a specific date.
+     *
+     * @param clerkUserId The Clerk user ID
+     * @param createdAt   The cutoff date
+     * @return Count of unique export countries
+     */
+    @Query("SELECT COUNT(DISTINCT s.exportCountry.id) " +
+            "FROM SavedCalculation sc " +
+            "JOIN sc.scenarios s " +
+            "WHERE sc.clerkUserId = :clerkUserId " +
+            "AND sc.createdAt > :createdAt")
+    long countDistinctExportCountriesByClerkUserIdAndCreatedAtAfter(
+            @Param("clerkUserId") String clerkUserId, 
+            @Param("createdAt") java.time.LocalDateTime createdAt);
+
+    /**
+     * Count unique countries for calculations created within a date range.
+     *
+     * @param clerkUserId The Clerk user ID
+     * @param startDate   Start of period
+     * @param endDate     End of period
+     * @return Count of unique export countries
+     */
+    @Query("SELECT COUNT(DISTINCT s.exportCountry.id) " +
+            "FROM SavedCalculation sc " +
+            "JOIN sc.scenarios s " +
+            "WHERE sc.clerkUserId = :clerkUserId " +
+            "AND sc.createdAt BETWEEN :startDate AND :endDate")
+    long countDistinctExportCountriesByClerkUserIdAndCreatedAtBetween(
+            @Param("clerkUserId") String clerkUserId, 
+            @Param("startDate") java.time.LocalDateTime startDate, 
+            @Param("endDate") java.time.LocalDateTime endDate);
 }
