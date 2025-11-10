@@ -7,7 +7,7 @@ export const ChatBot = () => {
         // Create script element
         const script = document.createElement('script')
         script.src = 'https://app.livechatai.com/embed.js'
-        script.setAttribute('data-id', 'cmhgmv0cg0016lf04cjzsomal')
+        script.setAttribute('data-id', 'cmhswsvzw0001kz04nnk3vdpq')
         script.async = true
         script.defer = true
 
