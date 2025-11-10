@@ -103,6 +103,18 @@
                 {
                     "name": "NEXT_PUBLIC_APP_URL",
                     "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/NEXT_PUBLIC_APP_URL"
+                },
+                {
+                    "name": "RESEND_API_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/RESEND_API_KEY"
+                },
+                {
+                    "name": "RESEND_FROM_EMAIL",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/RESEND_FROM_EMAIL"
+                },
+                {
+                    "name": "EMAIL_ENABLED",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:108782083795:secret:cs203/prod/EMAIL_ENABLED"
                 }
             ],
             "logConfiguration": {

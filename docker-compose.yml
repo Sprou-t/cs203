@@ -44,6 +44,11 @@ services:
 
       # Embeddings
       GENERATE_EMBEDDINGS: ${GENERATE_EMBEDDINGS:-false}
+
+      # Resend Email Service
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-onboarding@resend.dev}
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
     ports:
       - "8080:8080"
     networks:

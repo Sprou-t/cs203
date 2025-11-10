@@ -53,6 +53,13 @@ app:
   frontend:
     url: ${NEXT_PUBLIC_APP_URL:http://localhost:3000} # Frontend URL for email links and redirects
 
+# Resend Email Service Configuration
+resend:
+  api:
+    key: ${RESEND_API_KEY:}
+  from:
+    email: ${RESEND_FROM_EMAIL:onboarding@resend.dev}
+
 server:
   port: 8080
   error:
