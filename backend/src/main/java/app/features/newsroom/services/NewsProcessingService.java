@@ -62,8 +62,8 @@ public class NewsProcessingService {
      * DEVELOPMENT (commented out): Runs every 2 minutes for testing
      * Cron expression: "0 0/2 * * * *"
      */
-    // @Scheduled(cron = "0 0 9,21 * * *")  // Production: 9 AM and 9 PM
-    @Scheduled(cron = "0 0/2 * * * *")  // Development: Every 2 minutes
+    @Scheduled(cron = "0 0 9,21 * * *")  // Production: 9 AM and 9 PM
+    // @Scheduled(cron = "0 0/2 * * * *")  // Development: Every 2 minutes
     
     @Transactional
     public void processTradeNews() {
@@ -87,20 +87,28 @@ public class NewsProcessingService {
 
             // Fetch news from Perplexity API - only get news published since last query
             String response = perplexityService.fetchTradeNews(lastQueryTime);
+            log.info("🔍 Raw Perplexity API response length: {} chars", response.length());
+            
             JsonNode root = objectMapper.readTree(response);
+            log.info("🔍 Parsed root JSON node");
 
             // Extract content from API response
             String content = root.path("choices").get(0)
                                  .path("message").path("content").asText();
+            log.info("🔍 Extracted content length: {} chars", content.length());
             
             // Strip markdown code blocks if present (```json ... ```)
             content = stripMarkdownCodeBlocks(content);
+            log.info("🔍 After stripping markdown, content length: {} chars", content.length());
             
             JsonNode newsData = objectMapper.readTree(content);
+            log.info("🔍 Parsed news data JSON");
+            
             JsonNode newsArray = newsData.path("news");
             
             // 🐛 DEBUG: Log how many articles Perplexity returned
             log.info("📊 Perplexity returned {} articles", newsArray.size());
+            log.info("🔍 News array isArray: {}, isMissingNode: {}", newsArray.isArray(), newsArray.isMissingNode());
 
             int newArticles = 0;
             int duplicates = 0;

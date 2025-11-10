@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import {
   useSavedCalculationsQuery,
@@ -46,10 +45,6 @@ export function CalculationHistoryTable() {
   const [editingCalculationId, setEditingCalculationId] = useState<
     number | null
   >(null);
-
-  // Theme support
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
 
   // React Query hooks
   const {
@@ -138,13 +133,11 @@ export function CalculationHistoryTable() {
         <tr>
           <td
             colSpan={6}
-            className={`px-6 py-4 ${isDark ? "bg-gray-900" : "bg-gray-50"}`}
+            className="px-6 py-4 bg-gray-50 dark:bg-gray-900"
           >
             <div className="flex justify-center">
               <div
-                className={`text-sm ${
-                  isDark ? "text-gray-400" : "text-gray-500"
-                }`}
+                className="text-sm text-gray-500 dark:text-gray-400"
               >
                 Loading details...
               </div>
@@ -162,48 +155,38 @@ export function CalculationHistoryTable() {
       <tr>
         <td
           colSpan={6}
-          className={`px-6 py-4 ${isDark ? "bg-gray-900" : "bg-gray-50"}`}
+          className="px-6 py-4 bg-gray-50 dark:bg-gray-900"
         >
           <div className="space-y-4">
             {/* Input Parameters */}
             {calculation.inputParams && (
               <div>
                 <h4
-                  className={`text-sm font-semibold mb-2 ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
+                  className="text-sm font-semibold mb-2 text-gray-900 dark:text-white"
                 >
                   Input Parameters
                 </h4>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <div
-                    className={`text-xs ${
-                      isDark ? "text-gray-400" : "text-gray-600"
-                    }`}
+                    className="text-xs text-gray-600 dark:text-gray-400"
                   >
                     <span className="font-medium">Quantity:</span>{" "}
                     {calculation.inputParams.quantity.toLocaleString()}
                   </div>
                   <div
-                    className={`text-xs ${
-                      isDark ? "text-gray-400" : "text-gray-600"
-                    }`}
+                    className="text-xs text-gray-600 dark:text-gray-400"
                   >
                     <span className="font-medium">Goods Value:</span>{" "}
                     {formatMoney(calculation.inputParams.goodsValue)}
                   </div>
                   <div
-                    className={`text-xs ${
-                      isDark ? "text-gray-400" : "text-gray-600"
-                    }`}
+                    className="text-xs text-gray-600 dark:text-gray-400"
                   >
                     <span className="font-medium">Weight:</span>{" "}
                     {calculation.inputParams.weightKg.toFixed(2)} kg
                   </div>
                   <div
-                    className={`text-xs ${
-                      isDark ? "text-gray-400" : "text-gray-600"
-                    }`}
+                    className="text-xs text-gray-600 dark:text-gray-400"
                   >
                     <span className="font-medium">Volume:</span>{" "}
                     {calculation.inputParams.volumeCubicMeters.toFixed(2)} m³
@@ -215,9 +198,7 @@ export function CalculationHistoryTable() {
             {/* Scenarios Summary */}
             <div>
               <h4
-                className={`text-sm font-semibold mb-2 ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}
+                className="text-sm font-semibold mb-2 text-gray-900 dark:text-white"
               >
                 Scenarios (sorted by cost: lowest to highest)
               </h4>
@@ -232,15 +213,9 @@ export function CalculationHistoryTable() {
                   .map((scenario, idx) => (
                     <div
                       key={scenario.id}
-                      className={`p-3 rounded-lg border ${
-                        isDark
-                          ? "bg-gray-800 border-gray-700"
-                          : "bg-white border-gray-200"
-                      } ${
+                      className={`p-3 rounded-lg border bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 ${
                         scenario.id === calculation.bestScenarioId
-                          ? isDark
-                            ? "ring-2 ring-emerald-500"
-                            : "ring-2 ring-emerald-400"
+                          ? "ring-2 ring-emerald-400 dark:ring-emerald-500"
                           : ""
                       }`}
                     >
@@ -248,19 +223,13 @@ export function CalculationHistoryTable() {
                         <div className="flex items-center gap-2">
                           <Ship className="w-4 h-4 text-cyan-500" />
                           <span
-                            className={`text-sm font-medium ${
-                              isDark ? "text-white" : "text-gray-900"
-                            }`}
+                            className="text-sm font-medium text-gray-900 dark:text-white"
                           >
                             {scenario.exportCountryIso3} →{" "}
                             {calculation.importCountryIso3}
                           </span>
                           <span
-                            className={`text-xs px-2 py-1 rounded ${
-                              isDark
-                                ? "bg-gray-700 text-gray-300"
-                                : "bg-gray-100 text-gray-600"
-                            }`}
+                            className="text-xs px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
                           >
                             {scenario.shippingMethod}
                           </span>
@@ -274,9 +243,7 @@ export function CalculationHistoryTable() {
                           className={`text-sm font-semibold ${
                             scenario.id === calculation.bestScenarioId
                               ? "text-emerald-500"
-                              : isDark
-                              ? "text-white"
-                              : "text-gray-900"
+                              : "text-gray-900 dark:text-white"
                           }`}
                         >
                           {formatMoney(scenario.grandTotal)}
@@ -285,16 +252,12 @@ export function CalculationHistoryTable() {
                       {scenario.breakdown && (
                         <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
                           <div
-                            className={
-                              isDark ? "text-gray-400" : "text-gray-600"
-                            }
+                            className="text-gray-600 dark:text-gray-400"
                           >
                             Goods: {formatMoney(scenario.breakdown.goodsValue)}
                           </div>
                           <div
-                            className={
-                              isDark ? "text-gray-400" : "text-gray-600"
-                            }
+                            className="text-gray-600 dark:text-gray-400"
                           >
                             Duties:{" "}
                             {formatMoney(
@@ -304,9 +267,7 @@ export function CalculationHistoryTable() {
                             )}
                           </div>
                           <div
-                            className={
-                              isDark ? "text-gray-400" : "text-gray-600"
-                            }
+                            className="text-gray-600 dark:text-gray-400"
                           >
                             Fees:{" "}
                             {formatMoney(
@@ -314,9 +275,7 @@ export function CalculationHistoryTable() {
                             )}
                           </div>
                           <div
-                            className={
-                              isDark ? "text-gray-400" : "text-gray-600"
-                            }
+                            className="text-gray-600 dark:text-gray-400"
                           >
                             Shipping:{" "}
                             {formatMoney(scenario.breakdown.freightCost)}
@@ -343,16 +302,12 @@ export function CalculationHistoryTable() {
             {calculation.notes && (
               <div>
                 <h4
-                  className={`text-sm font-semibold mb-2 ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
+                  className="text-sm font-semibold mb-2 text-gray-900 dark:text-white"
                 >
                   Notes
                 </h4>
                 <p
-                  className={`text-sm ${
-                    isDark ? "text-gray-400" : "text-gray-600"
-                  }`}
+                  className="text-sm text-gray-600 dark:text-gray-400"
                 >
                   {calculation.notes}
                 </p>
@@ -378,37 +333,27 @@ export function CalculationHistoryTable() {
 
   return (
     <div
-      className={`shadow rounded-lg ${
-        isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
-      }`}
+      className="shadow rounded-lg bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700"
     >
       <div
-        className={`px-6 py-4 border-b ${
-          isDark ? "border-gray-700" : "border-gray-200"
-        }`}
+        className="px-6 py-4 border-b border-gray-200 dark:border-gray-700"
       >
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3
-              className={`text-lg font-medium ${
-                isDark ? "text-white" : "text-gray-900"
-              }`}
+              className="text-lg font-medium text-gray-900 dark:text-white"
             >
               Calculation History
             </h3>
             <p
-              className={`mt-1 text-sm ${
-                isDark ? "text-gray-400" : "text-gray-500"
-              }`}
+              className="mt-1 text-sm text-gray-500 dark:text-gray-400"
             >
               View and manage your saved tariff calculations
             </p>
           </div>
           {totalElements > 0 && (
             <div
-              className={`text-sm ${
-                isDark ? "text-gray-400" : "text-gray-500"
-              }`}
+              className="text-sm text-gray-500 dark:text-gray-400"
             >
               {totalElements} calculation{totalElements !== 1 ? "s" : ""} saved
             </div>
@@ -428,75 +373,53 @@ export function CalculationHistoryTable() {
         ) : (
           <>
             <div
-              className={`overflow-x-auto shadow ring-opacity-5 rounded-lg ${
-                isDark ? "bg-gray-800" : "bg-white"
-              }`}
+              className="overflow-x-auto shadow ring-opacity-5 rounded-lg bg-white dark:bg-gray-800"
             >
               <table
-                className={`min-w-full divide-y ${
-                  isDark ? "divide-gray-700" : "divide-gray-300"
-                }`}
+                className="min-w-full divide-y divide-gray-300 dark:divide-gray-700"
               >
-                <thead className={`${isDark ? "bg-gray-700" : "bg-gray-50"}`}>
+                <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
                     <th
-                      className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${
-                        isDark ? "text-gray-300" : "text-gray-500"
-                      }`}
+                      className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300"
                     >
                       Calculation
                     </th>
                     <th
-                      className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${
-                        isDark ? "text-gray-300" : "text-gray-500"
-                      }`}
+                      className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300"
                     >
                       Product & Route
                     </th>
                     <th
-                      className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${
-                        isDark ? "text-gray-300" : "text-gray-500"
-                      }`}
+                      className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300"
                     >
                       Scenarios
                     </th>
                     <th
-                      className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${
-                        isDark ? "text-gray-300" : "text-gray-500"
-                      }`}
+                      className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300"
                     >
                       Total Cost
                     </th>
                     <th
-                      className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${
-                        isDark ? "text-gray-300" : "text-gray-500"
-                      }`}
+                      className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300"
                     >
                       Date
                     </th>
                     <th
-                      className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${
-                        isDark ? "text-gray-300" : "text-gray-500"
-                      }`}
+                      className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300"
                     >
                       Actions
                     </th>
                   </tr>
                 </thead>
                 <tbody
-                  className={`divide-y ${
-                    isDark
-                      ? "bg-gray-800 divide-gray-700"
-                      : "bg-white divide-gray-200"
-                  }`}
+                  className="divide-y bg-white dark:bg-gray-800 divide-gray-200 dark:divide-gray-700"
                 >
                   {calculations.length === 0 ? (
                     <tr>
                       <td
                         colSpan={6}
-                        className={`px-6 py-8 text-center ${
-                          isDark ? "text-gray-400" : "text-gray-500"
-                        }`}
+                        className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
                       >
                         <Calculator className="w-12 h-12 mx-auto mb-3 opacity-50" />
                         <div className="text-lg font-medium mb-1">
@@ -511,24 +434,18 @@ export function CalculationHistoryTable() {
                     calculations.map((calc) => (
                       <React.Fragment key={calc.id}>
                         <tr
-                          className={`transition-colors ${
-                            isDark ? "hover:bg-gray-700" : "hover:bg-gray-50"
-                          }`}
+                          className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700"
                         >
                           <td className="px-6 py-4">
                             <div>
                               <div
-                                className={`text-sm font-medium ${
-                                  isDark ? "text-white" : "text-gray-900"
-                                }`}
+                                className="text-sm font-medium text-gray-900 dark:text-white"
                               >
                                 {calc.calculationName || "Unnamed Calculation"}
                               </div>
                               {calc.bestScenarioName && (
                                 <div
-                                  className={`text-xs mt-1 ${
-                                    isDark ? "text-gray-400" : "text-gray-500"
-                                  }`}
+                                  className="text-xs mt-1 text-gray-500 dark:text-gray-400"
                                 >
                                   Best: {calc.bestScenarioName}
                                 </div>
@@ -539,27 +456,21 @@ export function CalculationHistoryTable() {
                             <div className="space-y-1">
                               {calc.productName && (
                                 <div
-                                  className={`text-sm ${
-                                    isDark ? "text-white" : "text-gray-900"
-                                  }`}
+                                  className="text-sm text-gray-900 dark:text-white"
                                 >
                                   {calc.productName}
                                 </div>
                               )}
                               {calc.htsCode && (
                                 <div
-                                  className={`text-xs font-mono ${
-                                    isDark ? "text-gray-400" : "text-gray-500"
-                                  }`}
+                                  className="text-xs font-mono text-gray-500 dark:text-gray-400"
                                 >
                                   HTS: {calc.htsCode}
                                 </div>
                               )}
                               {calc.importCountryIso3 && (
                                 <div
-                                  className={`flex items-center gap-1 text-xs ${
-                                    isDark ? "text-gray-400" : "text-gray-500"
-                                  }`}
+                                  className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"
                                 >
                                   <Globe className="w-3 h-3" />→{" "}
                                   {calc.importCountryIso3}
@@ -569,11 +480,7 @@ export function CalculationHistoryTable() {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div
-                              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs ${
-                                isDark
-                                  ? "bg-cyan-900 text-cyan-200"
-                                  : "bg-cyan-100 text-cyan-800"
-                              }`}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs bg-cyan-100 dark:bg-cyan-900 text-cyan-800 dark:text-cyan-200"
                             >
                               <Ship className="w-3 h-3" />
                               {calc.scenarioCount} scenario
@@ -581,9 +488,7 @@ export function CalculationHistoryTable() {
                             </div>
                           </td>
                           <td
-                            className={`px-6 py-4 whitespace-nowrap text-sm font-semibold ${
-                              isDark ? "text-emerald-400" : "text-emerald-600"
-                            }`}
+                            className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-emerald-600 dark:text-emerald-400"
                           >
                             <div className="flex items-center gap-1">
                               <DollarSign className="w-4 h-4" />
@@ -591,9 +496,7 @@ export function CalculationHistoryTable() {
                             </div>
                           </td>
                           <td
-                            className={`px-6 py-4 whitespace-nowrap text-sm ${
-                              isDark ? "text-gray-300" : "text-gray-600"
-                            }`}
+                            className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300"
                           >
                             <div className="flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
@@ -664,9 +567,7 @@ export function CalculationHistoryTable() {
             {totalPages > 1 && (
               <div className="flex items-center justify-between mt-4">
                 <div
-                  className={`text-sm ${
-                    isDark ? "text-gray-400" : "text-gray-500"
-                  }`}
+                  className="text-sm text-gray-500 dark:text-gray-400"
                 >
                   Page {currentPage + 1} of {totalPages}
                 </div>
@@ -675,11 +576,7 @@ export function CalculationHistoryTable() {
                     type="button"
                     onClick={handlePreviousPage}
                     disabled={currentPage === 0}
-                    className={`px-3 py-2 text-sm font-medium rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                      isDark
-                        ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
-                        : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-                    }`}
+                    className="px-3 py-2 text-sm font-medium rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-white dark:bg-gray-700 text-gray-700 dark:text-white border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -687,11 +584,7 @@ export function CalculationHistoryTable() {
                     type="button"
                     onClick={handleNextPage}
                     disabled={currentPage >= totalPages - 1}
-                    className={`px-3 py-2 text-sm font-medium rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                      isDark
-                        ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
-                        : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-                    }`}
+                    className="px-3 py-2 text-sm font-medium rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-white dark:bg-gray-700 text-gray-700 dark:text-white border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -708,16 +601,14 @@ export function CalculationHistoryTable() {
         onOpenChange={() => setShowDeleteConfirm(null)}
       >
         <DialogContent
-          className={
-            isDark ? "bg-gray-800 border-gray-600" : "bg-white border-gray-200"
-          }
+          className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600"
         >
           <DialogHeader>
-            <DialogTitle className={isDark ? "text-white" : "text-gray-900"}>
+            <DialogTitle className="text-gray-900 dark:text-white">
               Delete Calculation
             </DialogTitle>
             <DialogDescription
-              className={isDark ? "text-gray-400" : "text-gray-500"}
+              className="text-gray-500 dark:text-gray-400"
             >
               Are you sure you want to delete this calculation? This action
               cannot be undone.
@@ -728,11 +619,7 @@ export function CalculationHistoryTable() {
             <button
               type="button"
               onClick={() => setShowDeleteConfirm(null)}
-              className={`px-4 py-2 text-sm font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 transition-colors ${
-                isDark
-                  ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
-                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-              }`}
+              className="px-4 py-2 text-sm font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 transition-colors bg-white dark:bg-gray-700 text-gray-700 dark:text-white border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600"
             >
               Cancel
             </button>

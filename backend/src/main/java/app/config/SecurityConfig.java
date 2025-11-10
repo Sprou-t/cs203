@@ -56,6 +56,8 @@ public class SecurityConfig {
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(jwtDecoder())))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/test/health").permitAll()
+                        // Health check endpoints - MUST BE BEFORE /api/admin/** to avoid being blocked
+                        .requestMatchers("/api/health/**").permitAll()
                         // Swagger UI endpoints - publicly accessible
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()
@@ -65,10 +67,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/v2/tariffs/**").permitAll()
                         .requestMatchers("/api/tariffs/**").permitAll()
                         .requestMatchers("/api/news/**").permitAll()
+                        // Data seeding - specific admin endpoint that's public
                         .requestMatchers("/api/admin/data-seeding/**").permitAll()
                         // Protected endpoints - require authentication
                         .requestMatchers("/api/v1/products/**").authenticated()
-                        .requestMatchers("/api/admin/**").authenticated()
+                        .requestMatchers("/api/admin/**").authenticated()  // This will NOT match /api/health/** because it was matched earlier
                         // Role management endpoints - require authentication
                         .requestMatchers("/api/roles/**").authenticated()
                         .anyRequest().authenticated());

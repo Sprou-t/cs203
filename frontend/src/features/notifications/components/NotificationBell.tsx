@@ -3,14 +3,11 @@
 import { Bell } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import { useNotifications } from '../hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
 
 export function NotificationBell() {
     const router = useRouter();
-    const { theme } = useTheme();
-    const isDark = theme === 'dark';
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -44,13 +41,13 @@ export function NotificationBell() {
     const getUrgencyColor = (urgencyLevel: string) => {
         switch (urgencyLevel?.toLowerCase()) {
             case 'urgent':
-                return isDark ? 'text-red-400 bg-red-950/50' : 'text-red-600 bg-red-50';
+                return 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50';
             case 'high':
-                return isDark ? 'text-orange-400 bg-orange-950/50' : 'text-orange-600 bg-orange-50';
+                return 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50';
             case 'medium':
-                return isDark ? 'text-yellow-400 bg-yellow-950/50' : 'text-yellow-600 bg-yellow-50';
+                return 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/50';
             default:
-                return isDark ? 'text-green-400 bg-green-950/50' : 'text-green-600 bg-green-50';
+                return 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950/50';
         }
     };
 
@@ -59,10 +56,7 @@ export function NotificationBell() {
             {/* Bell Icon Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`relative p-2 rounded-full transition-colors ${isDark
-                    ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800'
-                    : 'text-gray-600 hover:text-cyan-500 hover:bg-gray-100'
-                    }`}
+                className="relative p-2 rounded-full transition-colors text-gray-600 dark:text-gray-300 hover:text-cyan-500 dark:hover:text-cyan-400 hover:bg-gray-100 dark:hover:bg-gray-800"
                 aria-label="Notifications"
             >
                 <Bell className="w-6 h-6" />
@@ -77,24 +71,16 @@ export function NotificationBell() {
 
             {/* Dropdown */}
             {isOpen && (
-                <div className={`absolute right-0 mt-2 w-96 rounded-lg shadow-lg border z-50 ${isDark
-                    ? 'bg-gray-900 border-gray-700'
-                    : 'bg-white border-gray-200'
-                    }`}>
+                <div className="absolute right-0 mt-2 w-96 rounded-lg shadow-lg border z-50 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700">
                     {/* Header */}
-                    <div className={`px-4 py-3 border-b flex items-center justify-between ${isDark ? 'border-gray-700' : 'border-gray-200'
-                        }`}>
-                        <h3 className={`text-lg font-semibold ${isDark ? 'text-gray-100' : 'text-gray-900'
-                            }`}>
+                    <div className="px-4 py-3 border-b flex items-center justify-between border-gray-200 dark:border-gray-700">
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                             Notifications
                         </h3>
                         {unreadCount > 0 && (
                             <button
                                 onClick={markAllAsRead}
-                                className={`text-sm font-medium ${isDark
-                                    ? 'text-cyan-400 hover:text-cyan-300'
-                                    : 'text-blue-600 hover:text-blue-800'
-                                    }`}
+                                className="text-sm font-medium text-blue-600 dark:text-cyan-400 hover:text-blue-800 dark:hover:text-cyan-300"
                             >
                                 Mark all as read
                             </button>
@@ -104,21 +90,17 @@ export function NotificationBell() {
                     {/* Notifications List - removed scrollbar. */}
                     <div className="max-h-96 overflow-y-auto scrollbar-hide">
                         {loading ? (
-                            <div className={`px-4 py-8 text-center ${isDark ? 'text-gray-400' : 'text-gray-500'
-                                }`}>
+                            <div className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                                 Loading notifications...
                             </div>
                         ) : !notifications || notifications.length === 0 ? (
-                            <div className={`px-4 py-8 text-center ${isDark ? 'text-gray-400' : 'text-gray-500'
-                                }`}>
-                                <Bell className={`w-12 h-12 mx-auto mb-2 ${isDark ? 'text-gray-600' : 'text-gray-300'
-                                    }`} />
+                            <div className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                                <Bell className="w-12 h-12 mx-auto mb-2 text-gray-300 dark:text-gray-600" />
                                 <p>No notifications yet</p>
                                 <p className="text-sm mt-1">We'll notify you when there's trade news</p>
                             </div>
                         ) : (
-                            <div className={`divide-y ${isDark ? 'divide-gray-700' : 'divide-gray-100'
-                                }`}>
+                            <div className="divide-y divide-gray-100 dark:divide-gray-700">
                                 {notifications.map((notification) => (
                                     <button
                                         key={notification.notificationId}
@@ -126,19 +108,16 @@ export function NotificationBell() {
                                             notification.notificationId,
                                             notification.newsId
                                         )}
-                                        className={`w-full px-4 py-3 text-left transition-colors ${!notification.isRead
-                                            ? isDark ? 'bg-gray-800/50' : 'bg-blue-50'
-                                            : ''
-                                            } ${isDark
-                                                ? 'hover:bg-gray-800'
-                                                : 'hover:bg-gray-50'
-                                            }`}
+                                        className={`w-full px-4 py-3 text-left transition-colors ${
+                                            !notification.isRead
+                                                ? 'bg-blue-50 dark:bg-gray-800/50'
+                                                : ''
+                                        } hover:bg-gray-50 dark:hover:bg-gray-800`}
                                     >
                                         <div className="flex items-start gap-3">
                                             {/* Unread Indicator */}
                                             {!notification.isRead && (
-                                                <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${isDark ? 'bg-cyan-400' : 'bg-blue-600'
-                                                    }`} />
+                                                <div className="w-2 h-2 rounded-full mt-2 flex-shrink-0 bg-blue-600 dark:bg-cyan-400" />
                                             )}
 
                                             <div className="flex-1 min-w-0">
@@ -148,20 +127,17 @@ export function NotificationBell() {
                                                 </span>
 
                                                 {/* Title */}
-                                                <h4 className={`text-sm font-medium truncate ${isDark ? 'text-gray-100' : 'text-gray-900'
-                                                    }`}>
+                                                <h4 className="text-sm font-medium truncate text-gray-900 dark:text-gray-100">
                                                     {notification.newsHeadline}
                                                 </h4>
 
                                                 {/* Message */}
-                                                <p className={`text-xs mt-1 line-clamp-2 ${isDark ? 'text-gray-400' : 'text-gray-600'
-                                                    }`}>
+                                                <p className="text-xs mt-1 line-clamp-2 text-gray-600 dark:text-gray-400">
                                                     {notification.message}
                                                 </p>
 
                                                 {/* Time */}
-                                                <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-400'
-                                                    }`}>
+                                                <p className="text-xs mt-1 text-gray-400 dark:text-gray-500">
                                                     {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
                                                 </p>
                                             </div>
@@ -174,17 +150,13 @@ export function NotificationBell() {
 
                     {/* Footer */}
                     {notifications && notifications.length > 0 && (
-                        <div className={`px-4 py-3 border-t ${isDark ? 'border-gray-700' : 'border-gray-200'
-                            }`}>
+                        <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700">
                             <button
                                 onClick={() => {
                                     setIsOpen(false);
                                     router.push('/newsroom');
                                 }}
-                                className={`w-full text-center text-sm font-medium ${isDark
-                                    ? 'text-cyan-400 hover:text-cyan-300'
-                                    : 'text-blue-600 hover:text-blue-800'
-                                    }`}
+                                className="w-full text-center text-sm font-medium text-blue-600 dark:text-cyan-400 hover:text-blue-800 dark:hover:text-cyan-300"
                             >
                                 View all news →
                             </button>

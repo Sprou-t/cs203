@@ -67,6 +67,24 @@ public class EmailService {
     }
 
     /**
+     * Send a test email (for health checks and debugging).
+     * Public method that can be called by HealthCheckService.
+     * 
+     * @param toEmail Recipient email address
+     * @param subject Email subject
+     * @param htmlContent Email HTML content
+     * @return true if email sent successfully
+     */
+    public boolean sendTestEmail(String toEmail, String subject, String htmlContent) {
+        try {
+            return sendEmail(toEmail, subject, htmlContent);
+        } catch (Exception e) {
+            log.error("Failed to send test email to {}", toEmail, e);
+            return false;
+        }
+    }
+
+    /**
      * Core method to send email via Resend API using OkHttp.
      */
     private boolean sendEmail(String toEmail, String subject, String htmlContent) {

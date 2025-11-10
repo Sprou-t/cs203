@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { useTheme } from "next-themes";
 import type { Product } from "@/lib/api-client";
 import { useProductsQuery } from "@/lib/api-hooks";
 import { Package, ChevronDown } from "lucide-react";
@@ -19,9 +18,6 @@ export function ProductSelector({
 	placeholder = "Select a product...",
 	className = "",
 }: ProductSelectorProps) {
-	const { resolvedTheme } = useTheme();
-	const isDark = resolvedTheme === "dark";
-
 	const { data: products = [], isLoading } = useProductsQuery();
 
 	const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -41,9 +37,7 @@ export function ProductSelector({
 	return (
 		<div className={className}>
 			<label
-				className={`block text-sm font-medium mb-2 ${
-					isDark ? "text-gray-300" : "text-gray-700"
-				}`}
+				className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
 			>
 				<div className="flex items-center gap-2">
 					<Package className="w-4 h-4 text-cyan-500" />
@@ -55,11 +49,9 @@ export function ProductSelector({
 					onChange={handleChange}
 					defaultValue=""
 					disabled={isLoading}
-					className={`block w-full px-3 py-2 pr-10 border rounded-md shadow-sm appearance-none focus:outline-none focus:ring-cyan-500 focus:border-cyan-500 transition-colors ${
-						isDark
-							? "bg-gray-700 border-gray-600 text-white"
-							: "bg-white border-gray-300 text-gray-900"
-					} ${isLoading ? "cursor-wait opacity-50" : "cursor-pointer"}`}
+					className={`block w-full px-3 py-2 pr-10 border rounded-md shadow-sm appearance-none focus:outline-none focus:ring-cyan-500 focus:border-cyan-500 transition-colors bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white ${
+						isLoading ? "cursor-wait opacity-50" : "cursor-pointer"
+					}`}
 				>
 					<option value="" disabled>
 						{isLoading ? "Loading products..." : placeholder}
@@ -72,12 +64,12 @@ export function ProductSelector({
 				</select>
 				<div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2">
 					<ChevronDown
-						className={`w-4 h-4 ${isDark ? "text-gray-400" : "text-gray-500"}`}
+						className="w-4 h-4 text-gray-500 dark:text-gray-400"
 					/>
 				</div>
 			</div>
 			<div
-				className={`text-xs mt-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}
+				className="text-xs mt-1 text-gray-500 dark:text-gray-400"
 			>
 				Select a saved product to auto-fill the form
 			</div>
