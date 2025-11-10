@@ -122,6 +122,11 @@ function NewsCard({ article }: { article: NewsArticle }) {
         urgent: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',
     };
 
+    const costBadgeColors = {
+        POSITIVE: 'bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20',
+        NEGATIVE: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',
+    };
+
     const parsedTags = article.tags ? JSON.parse(article.tags) : [];
 
     return (
@@ -135,25 +140,22 @@ function NewsCard({ article }: { article: NewsArticle }) {
                         >
                             {article.urgencyLevel?.toUpperCase()}
                         </Badge>
-                        {article.affectedDirection && (
-                            <Badge variant="outline" className="flex items-center gap-1 border-gray-300 dark:border-gray-600">
+                        {article.affectedDirection && article.affectedPercentage !== 0 && (
+                            <Badge 
+                                variant="outline" 
+                                className={`flex items-center gap-1.5 font-medium ${costBadgeColors[article.affectedDirection as keyof typeof costBadgeColors] || 'bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20'}`}
+                            >
                                 {article.affectedDirection === 'POSITIVE' ? (
                                     <>
-                                        <TrendingDown className="h-3 w-3 text-green-600 dark:text-green-400" />
-                                        <span>Cost ↓</span>
+                                        <TrendingDown className="h-3.5 w-3.5" />
+                                        <span>↓ {article.affectedPercentage}%</span>
                                     </>
                                 ) : article.affectedDirection === 'NEGATIVE' ? (
                                     <>
-                                        <TrendingUp className="h-3 w-3 text-red-600 dark:text-red-400" />
-                                        <span>Cost ↑</span>
+                                        <TrendingUp className="h-3.5 w-3.5" />
+                                        <span>↑ {article.affectedPercentage}%</span>
                                     </>
-                                ) : (
-                                    <>
-                                        <Minus className="h-3 w-3 text-gray-600 dark:text-gray-400" />
-                                        <span>No Change</span>
-                                    </>
-                                )}
-                                {article.affectedPercentage && ` ${article.affectedPercentage}%`}
+                                ) : null}
                             </Badge>
                         )}
                     </div>
