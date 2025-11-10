@@ -48,6 +48,12 @@ public class CustomsCalculationService {
         // Apply all applicable fee strategies
         BigDecimal mpfTotal = BigDecimal.ZERO;
         BigDecimal hmfTotal = BigDecimal.ZERO;
+
+        if (!"USA".equals(request.getImportIso3())) {
+            CustomsCalculationResponse response = new CustomsCalculationResponse(mpfTotal, hmfTotal);
+            response.setTotal(BigDecimal.ZERO);
+            return response;
+        }
         
         for (FeeCalculationStrategy strategy : feeStrategies) {
             if (strategy.appliesTo(transportMode)) {
@@ -65,6 +71,7 @@ public class CustomsCalculationService {
         // Create and return response
         CustomsCalculationResponse response = new CustomsCalculationResponse(mpfTotal, hmfTotal);
         response.setTotal(mpfTotal.add(hmfTotal));
+        
         return response;
     }
 }
