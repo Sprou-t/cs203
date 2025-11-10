@@ -121,6 +121,12 @@ public class NewsArticle {
     private String urgencyLevel;
 
     /**
+     * Timestamp when the source article was published (UTC).
+     */
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
+
+    /**
      * Unique identifier from Perplexity API response.
      * Used for deduplication (prevent storing same article twice).
      * Format: headline + effective_date hash

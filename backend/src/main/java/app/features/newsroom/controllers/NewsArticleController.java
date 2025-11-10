@@ -36,7 +36,7 @@ public class NewsArticleController {
 
     /**
      * Get all news articles with pagination.
-     * Returns articles sorted by creation date (newest first).
+     * Returns articles sorted by published date (newest first), falling back to creation date.
      * 
      * @param page Page number (0-indexed)
      * @param size Number of items per page
@@ -44,12 +44,14 @@ public class NewsArticleController {
      */
     @GetMapping
     @Operation(summary = "Get all news articles", 
-               description = "Returns paginated list of trade news articles sorted by date")
+               description = "Returns paginated list of trade news articles sorted by published date")
     public ResponseEntity<Page<NewsArticleResponse>> getAllArticles(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Pageable pageable = PageRequest.of(page, size, 
+            Sort.by(Sort.Order.desc("publishedAt").nullsLast(), 
+                    Sort.Order.desc("createdAt")));
         Page<NewsArticle> articles = newsArticleRepository.findAll(pageable);
         Page<NewsArticleResponse> response = articles.map(NewsArticleResponse::fromEntity);
         

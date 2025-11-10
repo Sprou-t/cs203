@@ -73,7 +73,8 @@ export default function NewsArticleDetailPage() {
 	};
 
 	const costBadgeColors = {
-		POSITIVE: "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20",
+		POSITIVE:
+			"bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20",
 		NEGATIVE: "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20",
 	};
 
@@ -101,22 +102,35 @@ export default function NewsArticleDetailPage() {
 							>
 								{article.urgencyLevel?.toUpperCase()}
 							</Badge>
-							{article.affectedDirection && article.affectedPercentage !== 0 && (
+							{article.affectedDirection &&
+								article.affectedPercentage !== 0 && (
+									<Badge
+										variant="outline"
+										className={`flex items-center gap-1.5 font-medium ${costBadgeColors[article.affectedDirection as keyof typeof costBadgeColors] || "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20"}`}
+									>
+										{article.affectedDirection === "POSITIVE" ? (
+											<>
+												<TrendingDown className="h-3.5 w-3.5" />
+												<span>Cost Decrease {article.affectedPercentage}%</span>
+											</>
+										) : article.affectedDirection === "NEGATIVE" ? (
+											<>
+												<TrendingUp className="h-3.5 w-3.5" />
+												<span>Cost Increase {article.affectedPercentage}%</span>
+											</>
+										) : null}
+									</Badge>
+								)}
+							{(article.importCountryIso3 || article.exportCountryIso3) && (
 								<Badge
 									variant="outline"
-									className={`flex items-center gap-1.5 font-medium ${costBadgeColors[article.affectedDirection as keyof typeof costBadgeColors] || "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20"}`}
+									className="flex items-center gap-1.5 bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20"
 								>
-									{article.affectedDirection === "POSITIVE" ? (
-										<>
-											<TrendingDown className="h-3.5 w-3.5" />
-											<span>Cost Decrease {article.affectedPercentage}%</span>
-										</>
-									) : article.affectedDirection === "NEGATIVE" ? (
-										<>
-											<TrendingUp className="h-3.5 w-3.5" />
-											<span>Cost Increase {article.affectedPercentage}%</span>
-										</>
-									) : null}
+									<MapPin className="h-3.5 w-3.5" />
+									<span>
+										{article.exportCountryIso3 || "N/A"} →{" "}
+										{article.importCountryIso3 || "N/A"}
+									</span>
 								</Badge>
 							)}
 							<Badge
@@ -135,7 +149,10 @@ export default function NewsArticleDetailPage() {
 						<div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mt-4">
 							<span className="flex items-center gap-1">
 								<Calendar className="h-4 w-4" />
-								{format(new Date(article.createdAt), "MMMM d, yyyy • h:mm a")}
+								{format(
+									new Date(article.publishedAt ?? article.createdAt),
+									"MMMM d, yyyy • h:mm a",
+								)}
 							</span>
 							{article.effectiveDate && (
 								<span className="flex items-center gap-1">
@@ -144,11 +161,11 @@ export default function NewsArticleDetailPage() {
 									{format(new Date(article.effectiveDate), "MMM d, yyyy")}
 								</span>
 							)}
-							{(article.importCountry || article.exportCountry) && (
+							{(article.importCountryIso3 || article.exportCountryIso3) && (
 								<span className="flex items-center gap-1">
 									<MapPin className="h-4 w-4" />
-									{article.exportCountry?.iso3 || "N/A"} →{" "}
-									{article.importCountry?.iso3 || "N/A"}
+									{article.exportCountryIso3 || "N/A"} →{" "}
+									{article.importCountryIso3 || "N/A"}
 								</span>
 							)}
 						</div>

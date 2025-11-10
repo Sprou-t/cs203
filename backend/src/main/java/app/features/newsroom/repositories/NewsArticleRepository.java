@@ -40,7 +40,7 @@ public interface NewsArticleRepository extends JpaRepository<NewsArticle, Long> 
     @Query("SELECT n FROM NewsArticle n WHERE " +
            "(:importCountryId IS NULL OR n.importCountry.id = :importCountryId) AND " +
            "(:exportCountryId IS NULL OR n.exportCountry.id = :exportCountryId) " +
-           "ORDER BY n.createdAt DESC")
+           "ORDER BY n.publishedAt DESC NULLS LAST, n.createdAt DESC")
     Page<NewsArticle> findByCountries(
         @Param("importCountryId") Long importCountryId,
         @Param("exportCountryId") Long exportCountryId,
@@ -48,13 +48,13 @@ public interface NewsArticleRepository extends JpaRepository<NewsArticle, Long> 
     );
 
     /**
-     * Find all articles ordered by creation date (newest first).
+     * Find all articles ordered by published date (newest first), falling back to creation date.
      * Used for the main news feed display.
      * 
      * @param pageable Pagination parameters
      * @return Page of articles sorted by date
      */
-    @Query("SELECT n FROM NewsArticle n ORDER BY n.createdAt DESC")
+    @Query("SELECT n FROM NewsArticle n ORDER BY n.publishedAt DESC NULLS LAST, n.createdAt DESC")
     Page<NewsArticle> findAllByCreatedAtDesc(Pageable pageable);
 
     /**
@@ -105,6 +105,7 @@ public interface NewsArticleRepository extends JpaRepository<NewsArticle, Long> 
            "  WHEN 'low' THEN 4 " +
            "  ELSE 5 " +
            "END, " +
+           "n.publishedAt DESC NULLS LAST, " +
            "n.createdAt DESC")
     List<NewsArticle> findAllByCountriesForImpactAnalysis(
         @Param("importCountryId") Long importCountryId,
