@@ -604,7 +604,8 @@ export default function IntegratedCalculatorPage() {
         setIsClient(true);
     }, []);
 
-    const isDark = isClient ? resolvedTheme === "dark" : true;
+    // Compute isDark for props (not for className to avoid hydration issues)
+    const isDark = resolvedTheme === "dark";
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -1412,11 +1413,8 @@ export default function IntegratedCalculatorPage() {
 
     if (!isLoaded) {
         return (
-            <div
-                className={`flex items-center justify-center min-h-screen ${isDark ? "bg-gray-900" : "bg-white"
-                    }`}
-            >
-                <div className={isDark ? "text-white" : "text-gray-900"}>
+            <div className="flex items-center justify-center min-h-screen bg-white dark:bg-gray-900">
+                <div className="text-gray-900 dark:text-white">
                     Loading...
                 </div>
             </div>
@@ -1424,17 +1422,19 @@ export default function IntegratedCalculatorPage() {
     }
 
     return (
-        <div
-            className={`min-h-screen transition-colors duration-300 ${isDark ? "bg-gray-900" : "bg-gray-50"
-                } relative`}
-        >
+        <div className="min-h-screen transition-colors duration-300 bg-gray-50 dark:bg-gray-900 relative">
             {/* Subtle Background Pattern */}
             <div
-                className="absolute inset-0 opacity-[0.02]"
+                className="absolute inset-0 opacity-[0.02] dark:opacity-[0.02]"
                 style={{
-                    backgroundImage: isDark
-                        ? "radial-gradient(circle, #ffffff 0.5px, transparent 0.5px)"
-                        : "radial-gradient(circle, #000000 0.5px, transparent 0.5px)",
+                    backgroundImage: "radial-gradient(circle, #000000 0.5px, transparent 0.5px)",
+                    backgroundSize: "30px 30px",
+                }}
+            />
+            <div
+                className="absolute inset-0 opacity-[0.02] dark:opacity-[0.02] hidden dark:block"
+                style={{
+                    backgroundImage: "radial-gradient(circle, #ffffff 0.5px, transparent 0.5px)",
                     backgroundSize: "30px 30px",
                 }}
             />
@@ -1494,10 +1494,7 @@ export default function IntegratedCalculatorPage() {
                                     <button
                                         type="button"
                                         onClick={handleBackToDynamicForm}
-                                        className={`px-6 py-3 text-sm font-medium rounded-lg border transition-all duration-300 min-w-[140px] hover:border-cyan-500 hover:text-cyan-500 ${isDark
-                                            ? "bg-transparent text-gray-300 border-gray-600"
-                                            : "bg-transparent text-gray-600 border-gray-300"
-                                            }`}
+                                        className="px-6 py-3 text-sm font-medium rounded-lg border transition-all duration-300 min-w-[140px] hover:border-cyan-500 hover:text-cyan-500 bg-transparent text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600"
                                     >
                                         Back to Product Info
                                     </button>
@@ -1552,3 +1549,4 @@ export default function IntegratedCalculatorPage() {
         </div>
     );
 }
+

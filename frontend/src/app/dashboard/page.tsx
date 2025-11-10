@@ -1,7 +1,6 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { useTheme } from "next-themes";
 import { useMemo, useEffect, useState } from "react";
 import {
     TrendingUp,
@@ -19,8 +18,6 @@ import { ApplyForRoleButton } from "@/features/roles/components/ApplyForRoleButt
 
 export default function Dashboard() {
     const { user, isLoaded } = useUser();
-    const { resolvedTheme } = useTheme();
-    const isDark = useMemo(() => resolvedTheme === "dark", [resolvedTheme]);
     const [isMounted, setIsMounted] = useState(false);
 
     // Fetch data from backend
@@ -113,10 +110,7 @@ export default function Dashboard() {
     ];
 
     return (
-        <div
-            className={`min-h-screen transition-all duration-300 ${isDark ? "bg-gray-900" : "bg-white"
-                }`}
-        >
+        <div className="min-h-screen transition-all duration-300 bg-white dark:bg-gray-900">
             <div className="container mx-auto px-4 py-8 max-w-6xl">
                 {/* Header */}
                 <div className="mb-8 flex items-start justify-between">
@@ -124,7 +118,7 @@ export default function Dashboard() {
                         <h1 className="text-4xl font-bold mb-2 text-cyan-500">
                             Welcome back, {user?.firstName || "User"}!
                         </h1>
-                        <p className={isDark ? "text-gray-400" : "text-gray-500"}>
+                        <p className="text-gray-500 dark:text-gray-400">
                             Here's your tariff calculation overview and recent activity
                         </p>
                     </div>
@@ -138,10 +132,7 @@ export default function Dashboard() {
                         return (
                             <div
                                 key={stat.label}
-                                className={`p-6 rounded-lg border ${isDark
-                                    ? "bg-gray-800 border-gray-600"
-                                    : "bg-white border-gray-200"
-                                    }`}
+                                className="p-6 rounded-lg border bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600"
                             >
                                 <div className="flex items-center justify-between mb-4">
                                     <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-cyan-500/10">
@@ -159,16 +150,10 @@ export default function Dashboard() {
                                     )}
                                 </div>
                                 <div>
-                                    <p
-                                        className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-900"
-                                            }`}
-                                    >
+                                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
                                         {stat.value}
                                     </p>
-                                    <p
-                                        className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"
-                                            }`}
-                                    >
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">
                                         {stat.label}
                                     </p>
                                 </div>
@@ -181,20 +166,9 @@ export default function Dashboard() {
                 <div className="grid grid-cols-1 gap-8 lg:grid-cols-[2fr_1fr]">
                     {/* Recent Activity */}
                     <div className="lg:col-span-1">
-                        <div
-                            className={`rounded-lg border ${isDark
-                                ? "bg-gray-800 border-gray-600"
-                                : "bg-white border-gray-200"
-                                }`}
-                        >
-                            <div
-                                className={`p-6 border-b ${isDark ? "border-gray-600" : "border-gray-200"
-                                    }`}
-                            >
-                                <h2
-                                    className={`text-xl font-semibold ${isDark ? "text-white" : "text-gray-900"
-                                        }`}
-                                >
+                        <div className="rounded-lg border bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600">
+                            <div className="p-6 border-b border-gray-200 dark:border-gray-600">
+                                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
                                     Recent Activity
                                 </h2>
                             </div>
@@ -205,7 +179,7 @@ export default function Dashboard() {
                                     </div>
                                 ) : recentActivity.length === 0 ? (
                                     <div className="text-center py-8">
-                                        <p className={isDark ? "text-gray-400" : "text-gray-500"}>
+                                        <p className="text-gray-500 dark:text-gray-400">
                                             No recent activity yet. Start by creating your first calculation!
                                         </p>
                                     </div>
@@ -214,8 +188,7 @@ export default function Dashboard() {
                                         {recentActivity.map((activity, index) => (
                                             <div
                                                 key={activity.id || index}
-                                                className={`flex items-center justify-between p-4 rounded-lg ${isDark ? "bg-gray-600" : "bg-gray-50"
-                                                    }`}
+                                                className="flex items-center justify-between p-4 rounded-lg bg-gray-50 dark:bg-gray-600"
                                             >
                                                 <div className="flex items-center gap-3">
                                                     <div
@@ -225,16 +198,10 @@ export default function Dashboard() {
                                                             }`}
                                                     />
                                                     <div>
-                                                        <p
-                                                            className={`font-medium ${isDark ? "text-white" : "text-gray-900"
-                                                                }`}
-                                                        >
+                                                        <p className="font-medium text-gray-900 dark:text-white">
                                                             {activity.action}
                                                         </p>
-                                                        <p
-                                                            className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"
-                                                                }`}
-                                                        >
+                                                        <p className="text-sm text-gray-500 dark:text-gray-400">
                                                             {activity.timeAgo}
                                                         </p>
                                                     </div>
@@ -257,20 +224,9 @@ export default function Dashboard() {
 
                     {/* Quick Actions */}
                     <div>
-                        <div
-                            className={`rounded-lg border ${isDark
-                                ? "bg-gray-800 border-gray-600"
-                                : "bg-white border-gray-200"
-                                }`}
-                        >
-                            <div
-                                className={`p-6 border-b ${isDark ? "border-gray-600" : "border-gray-200"
-                                    }`}
-                            >
-                                <h2
-                                    className={`text-xl font-semibold ${isDark ? "text-white" : "text-gray-900"
-                                        }`}
-                                >
+                        <div className="rounded-lg border bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600">
+                            <div className="p-6 border-b border-gray-200 dark:border-gray-600">
+                                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
                                     Quick Actions
                                 </h2>
                             </div>
@@ -285,22 +241,16 @@ export default function Dashboard() {
                                                 <a
                                                     key={action.title}
                                                     href={action.action}
-                                                    className={`flex items-center gap-3 p-3 rounded-lg w-full text-left transition-all duration-300 border-none bg-transparent cursor-pointer hover:${isDark ? "bg-gray-600" : "bg-gray-50"}`}
+                                                    className="flex items-center gap-3 p-3 rounded-lg w-full text-left transition-all duration-300 border-none bg-transparent cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600"
                                                 >
                                                     <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-cyan-500/10">
                                                         <IconComponent className="w-5 h-5 text-cyan-500" />
                                                     </div>
                                                     <div>
-                                                        <p
-                                                            className={`font-medium ${isDark ? "text-white" : "text-gray-900"
-                                                                }`}
-                                                        >
+                                                        <p className="font-medium text-gray-900 dark:text-white">
                                                             {action.title}
                                                         </p>
-                                                        <p
-                                                            className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"
-                                                                }`}
-                                                        >
+                                                        <p className="text-sm text-gray-500 dark:text-gray-400">
                                                             {action.description}
                                                         </p>
                                                     </div>
@@ -313,22 +263,16 @@ export default function Dashboard() {
                                                 key={action.title}
                                                 type="button"
                                                 disabled
-                                                className={`flex items-center gap-3 p-3 rounded-lg w-full text-left transition-all duration-300 border-none bg-transparent cursor-not-allowed opacity-50`}
+                                                className="flex items-center gap-3 p-3 rounded-lg w-full text-left transition-all duration-300 border-none bg-transparent cursor-not-allowed opacity-50"
                                             >
                                                 <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-cyan-500/10">
                                                     <IconComponent className="w-5 h-5 text-cyan-500" />
                                                 </div>
                                                 <div>
-                                                    <p
-                                                        className={`font-medium ${isDark ? "text-white" : "text-gray-900"
-                                                            }`}
-                                                    >
+                                                    <p className="font-medium text-gray-900 dark:text-white">
                                                         {action.title}
                                                     </p>
-                                                    <p
-                                                        className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"
-                                                            }`}
-                                                    >
+                                                    <p className="text-sm text-gray-500 dark:text-gray-400">
                                                         {action.description}
                                                     </p>
                                                 </div>
