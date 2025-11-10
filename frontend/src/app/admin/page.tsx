@@ -176,18 +176,12 @@ export default function AdminDashboard() {
                                     </p>
                                 </div>
 
-                                {section.available ? (
-                                    <Link
-                                        href={section.href}
-                                        className="inline-flex items-center justify-center rounded-lg text-sm font-medium bg-cyan-500 hover:bg-cyan-600 text-white px-4 py-2 transition-colors"
-                                    >
-                                        Manage {section.title}
-                                    </Link>
-                                ) : (
-                                    <div className="inline-flex items-center justify-center rounded-lg text-sm font-medium px-4 py-2 cursor-not-allowed bg-gray-200 dark:bg-gray-600 text-gray-500 dark:text-gray-400">
-                                        Coming Soon
-                                    </div>
-                                )}
+                                <Link
+                                    href={section.href}
+                                    className="inline-flex items-center justify-center rounded-lg text-sm font-medium bg-cyan-500 hover:bg-cyan-600 text-white px-4 py-2 transition-colors"
+                                >
+                                    Manage {section.title}
+                                </Link>
                             </div>
                         );
                     })}
