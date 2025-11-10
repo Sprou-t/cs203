@@ -141,7 +141,7 @@ export function DynamicTariffForm({
         resolver: zodResolver(dynamicTariffSchema),
         defaultValues: {
             ...initialData,
-            tariffYear: initialData?.tariffYear ?? "",
+            tariffYear: initialData?.tariffYear ?? new Date().getFullYear().toString(),
         },
     });
     const watchedValues = useWatch({ control });
@@ -149,7 +149,7 @@ export function DynamicTariffForm({
     const importCountry = watchedValues.importCountry || "";
     const exportCountry = watchedValues.exportCountry || "";
     const selectedYear = watchedValues.tariffYear || "";
-    const defaultTariffYearValue = initialData?.tariffYear ?? "";
+    const defaultTariffYearValue = initialData?.tariffYear ?? new Date().getFullYear().toString();
     const resetTariffYearToDefault = useCallback(() => {
         setValue("tariffYear", defaultTariffYearValue, { shouldDirty: false });
     }, [defaultTariffYearValue, setValue]);
