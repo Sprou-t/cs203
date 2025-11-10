@@ -113,7 +113,7 @@ export default function Dashboard() {
         <div className="min-h-screen transition-all duration-300 bg-white dark:bg-gray-900">
             <div className="container mx-auto px-4 py-8 max-w-6xl">
                 {/* Header */}
-                <div className="mb-8 flex items-start justify-between">
+                <div className="mb-8 flex items-center justify-between">
                     <div>
                         <h1 className="text-4xl font-bold mb-2 text-cyan-500">
                             Welcome back, {user?.firstName || "User"}!
