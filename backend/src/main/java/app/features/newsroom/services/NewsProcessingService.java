@@ -98,6 +98,9 @@ public class NewsProcessingService {
             
             JsonNode newsData = objectMapper.readTree(content);
             JsonNode newsArray = newsData.path("news");
+            
+            // 🐛 DEBUG: Log how many articles Perplexity returned
+            log.info("📊 Perplexity returned {} articles", newsArray.size());
 
             int newArticles = 0;
             int duplicates = 0;
