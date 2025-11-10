@@ -141,7 +141,7 @@ export function DynamicTariffForm({
         resolver: zodResolver(dynamicTariffSchema),
         defaultValues: {
             ...initialData,
-            tariffYear: initialData?.tariffYear ?? "",
+            tariffYear: initialData?.tariffYear ?? new Date().getFullYear().toString(),
         },
     });
     const watchedValues = useWatch({ control });
@@ -149,7 +149,7 @@ export function DynamicTariffForm({
     const importCountry = watchedValues.importCountry || "";
     const exportCountry = watchedValues.exportCountry || "";
     const selectedYear = watchedValues.tariffYear || "";
-    const defaultTariffYearValue = initialData?.tariffYear ?? "";
+    const defaultTariffYearValue = initialData?.tariffYear ?? new Date().getFullYear().toString();
     const resetTariffYearToDefault = useCallback(() => {
         setValue("tariffYear", defaultTariffYearValue, { shouldDirty: false });
     }, [defaultTariffYearValue, setValue]);
@@ -627,17 +627,6 @@ export function DynamicTariffForm({
                         </p>
                     </div>
                 </div>
-
-                <button
-                    type="button"
-                    onClick={fillTestData}
-                    className={`px-4 py-3 text-sm font-medium rounded-lg border cursor-pointer transition-all duration-300 flex-shrink-0 hover:opacity-80 ${isDark
-                        ? "bg-gray-600 text-gray-200 border-gray-500"
-                        : "bg-gray-100 text-gray-700 border-gray-300"
-                        }`}
-                >
-                    Fill Test Data
-                </button>
             </div>
 
             <form onSubmit={handleSubmit(handleFormSubmit)}>

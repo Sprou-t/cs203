@@ -72,8 +72,9 @@ export function useRole() {
             return response.json();
         },
         onSuccess: () => {
-            // Refetch role data after successful application
+            // Refetch role data and pending applications after successful application
             queryClient.invalidateQueries({ queryKey: ["user-role"] });
+            queryClient.invalidateQueries({ queryKey: ["pending-applications"] });
         },
     });
 
@@ -100,8 +101,9 @@ export function useRole() {
             return response.json();
         },
         onSuccess: () => {
-            // Refetch role data after successful application
+            // Refetch role data and pending applications after successful application
             queryClient.invalidateQueries({ queryKey: ["user-role"] });
+            queryClient.invalidateQueries({ queryKey: ["pending-applications"] });
         },
     });
 

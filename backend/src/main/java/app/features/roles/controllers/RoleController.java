@@ -246,14 +246,16 @@ public class RoleController {
             }
             
             String requestedRole = (String) application.get("requestedRole");
-            
+            String userEmail = (String) application.get("applicantEmail");
+            String userName = (String) application.get("applicantName");
+
             // Approve application
             clerkRoleService.approveApplication(clerkUserId, approvedBy);
-            
+
             // Notify user
-            notificationService.notifyUserOfApproval(clerkUserId, requestedRole);
-            
-            log.info("✅ Application approved: {} → {} by {}", 
+            notificationService.notifyUserOfApproval(clerkUserId, requestedRole, userEmail, userName);
+
+            log.info("✅ Application approved: {} → {} by {}",
                 clerkUserId, requestedRole, approvedBy);
             
             return ResponseEntity.ok(Map.of(
@@ -294,15 +296,17 @@ public class RoleController {
             }
             
             String requestedRole = (String) application.get("requestedRole");
+            String userEmail = (String) application.get("applicantEmail");
+            String userName = (String) application.get("applicantName");
             String reason = (request != null && request.getReason() != null) ? request.getReason() : "Application rejected by admin";
-            
+
             // Reject application - FIXED: correct parameter order (clerkUserId, reviewerClerkId, reviewComments)
             clerkRoleService.rejectApplication(clerkUserId, rejectedBy, reason);
-            
+
             // Notify user
-            notificationService.notifyUserOfRejection(clerkUserId, requestedRole, reason);
-            
-            log.info("✅ Application rejected: {} for {} by {}", 
+            notificationService.notifyUserOfRejection(clerkUserId, requestedRole, userEmail, userName, reason);
+
+            log.info("✅ Application rejected: {} for {} by {}",
                 clerkUserId, requestedRole, rejectedBy);
             
             return ResponseEntity.ok(Map.of(
@@ -403,23 +407,32 @@ public class RoleController {
     ) {
         try {
             String revokedBy = AuthUtils.getClerkUserId(jwt);
-            
+
             // Can't revoke your own admin status
             if (clerkUserId.equals(revokedBy)) {
                 return ResponseEntity.badRequest().body(Map.of(
                     "error", "Cannot revoke your own admin status"
                 ));
             }
-            
+
+            // Get user info before revoking
+            String currentRole = clerkRoleService.getUserRole(clerkUserId);
+            com.google.gson.JsonObject userData = getUserDataFromClerk(clerkUserId);
+            String userEmail = getUserEmail(userData);
+            String userName = getUserName(userData);
+
             // Revoke admin status
             clerkRoleService.revokeAdminStatus(clerkUserId, revokedBy, request.getReason());
-            
+
+            // Notify user
+            notificationService.notifyUserOfRevocation(clerkUserId, userEmail, userName, currentRole, request.getReason());
+
             log.info("✅ Admin status revoked for {} by {}", clerkUserId, revokedBy);
-            
+
             return ResponseEntity.ok(Map.of(
                 "message", "Admin status revoked successfully"
             ));
-            
+
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
@@ -428,5 +441,29 @@ public class RoleController {
                 "error", "Failed to revoke admin status"
             ));
         }
+    }
+
+    // Helper methods to get user data from Clerk
+    private com.google.gson.JsonObject getUserDataFromClerk(String clerkUserId) throws Exception {
+        // This is a temporary solution - ideally ClerkRoleService should expose this
+        // For now, we'll get it from the admins list
+        List<Map<String, Object>> admins = clerkRoleService.getAllAdmins();
+        for (Map<String, Object> admin : admins) {
+            if (clerkUserId.equals(admin.get("clerkUserId"))) {
+                com.google.gson.JsonObject userData = new com.google.gson.JsonObject();
+                userData.addProperty("email", (String) admin.get("email"));
+                userData.addProperty("name", (String) admin.get("name"));
+                return userData;
+            }
+        }
+        throw new IllegalStateException("User not found");
+    }
+
+    private String getUserEmail(com.google.gson.JsonObject userData) {
+        return userData.has("email") ? userData.get("email").getAsString() : "unknown@example.com";
+    }
+
+    private String getUserName(com.google.gson.JsonObject userData) {
+        return userData.has("name") ? userData.get("name").getAsString() : "User";
     }
 }
