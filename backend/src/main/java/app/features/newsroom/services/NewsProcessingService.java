@@ -62,8 +62,8 @@ public class NewsProcessingService {
      * DEVELOPMENT (commented out): Runs every 2 minutes for testing
      * Cron expression: "0 0/2 * * * *"
      */
-    // @Scheduled(cron = "0 0 9,21 * * *")  // Production: 9 AM and 9 PM
-    @Scheduled(cron = "0 0/2 * * * *")  // Development: Every 2 minutes
+    @Scheduled(cron = "0 0 9,21 * * *")  // Production: 9 AM and 9 PM
+    // @Scheduled(cron = "0 0/2 * * * *")  // Development: Every 2 minutes
     
     @Transactional
     public void processTradeNews() {
