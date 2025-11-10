@@ -60,8 +60,8 @@ export function NotificationBell() {
             <button
                 onClick={() => setIsOpen(!isOpen)}
                 className={`relative p-2 rounded-full transition-colors ${isDark
-                        ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800'
-                        : 'text-gray-600 hover:text-cyan-500 hover:bg-gray-100'
+                    ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800'
+                    : 'text-gray-600 hover:text-cyan-500 hover:bg-gray-100'
                     }`}
                 aria-label="Notifications"
             >
@@ -78,8 +78,8 @@ export function NotificationBell() {
             {/* Dropdown */}
             {isOpen && (
                 <div className={`absolute right-0 mt-2 w-96 rounded-lg shadow-lg border z-50 ${isDark
-                        ? 'bg-gray-900 border-gray-700'
-                        : 'bg-white border-gray-200'
+                    ? 'bg-gray-900 border-gray-700'
+                    : 'bg-white border-gray-200'
                     }`}>
                     {/* Header */}
                     <div className={`px-4 py-3 border-b flex items-center justify-between ${isDark ? 'border-gray-700' : 'border-gray-200'
@@ -92,8 +92,8 @@ export function NotificationBell() {
                             <button
                                 onClick={markAllAsRead}
                                 className={`text-sm font-medium ${isDark
-                                        ? 'text-cyan-400 hover:text-cyan-300'
-                                        : 'text-blue-600 hover:text-blue-800'
+                                    ? 'text-cyan-400 hover:text-cyan-300'
+                                    : 'text-blue-600 hover:text-blue-800'
                                     }`}
                             >
                                 Mark all as read
@@ -101,7 +101,7 @@ export function NotificationBell() {
                         )}
                     </div>
 
-                    {/* Notifications List - removed scrollbar */}
+                    {/* Notifications List - removed scrollbar. */}
                     <div className="max-h-96 overflow-y-auto scrollbar-hide">
                         {loading ? (
                             <div className={`px-4 py-8 text-center ${isDark ? 'text-gray-400' : 'text-gray-500'
@@ -127,8 +127,8 @@ export function NotificationBell() {
                                             notification.newsId
                                         )}
                                         className={`w-full px-4 py-3 text-left transition-colors ${!notification.isRead
-                                                ? isDark ? 'bg-gray-800/50' : 'bg-blue-50'
-                                                : ''
+                                            ? isDark ? 'bg-gray-800/50' : 'bg-blue-50'
+                                            : ''
                                             } ${isDark
                                                 ? 'hover:bg-gray-800'
                                                 : 'hover:bg-gray-50'
@@ -182,8 +182,8 @@ export function NotificationBell() {
                                     router.push('/newsroom');
                                 }}
                                 className={`w-full text-center text-sm font-medium ${isDark
-                                        ? 'text-cyan-400 hover:text-cyan-300'
-                                        : 'text-blue-600 hover:text-blue-800'
+                                    ? 'text-cyan-400 hover:text-cyan-300'
+                                    : 'text-blue-600 hover:text-blue-800'
                                     }`}
                             >
                                 View all news →
