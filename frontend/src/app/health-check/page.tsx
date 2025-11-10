@@ -25,7 +25,7 @@ export default function HealthCheckPage() {
     const [resendLoading, setResendLoading] = useState(false);
     const [testingAll, setTestingAll] = useState(false);
 
-    const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080";
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 
     const testPerplexity = async () => {
         setPerplexityLoading(true);
