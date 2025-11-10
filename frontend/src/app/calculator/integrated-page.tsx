@@ -737,10 +737,13 @@ export default function IntegratedCalculatorPage() {
         };
         setScenarios([initialScenario]);
         setScenarioExpandedMap({ [scenarioId]: [] });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleBackToDynamicForm = () => {
         setCurrentStep(1);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleScenarioExpandedChange = (scenarioId: string, ids: string[]) => {
@@ -776,6 +779,7 @@ export default function IntegratedCalculatorPage() {
         setCurrentStep(3);
         setLoading(true);
         setIsDiscovering(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         setScenarios([]);
         setScenarioExpandedMap({});
 
@@ -1164,6 +1168,7 @@ export default function IntegratedCalculatorPage() {
         setDiscoveryStageMessage(null);
         setCurrentStep(3);
         setLoading(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
 
         const normalizedScenarios: ScenarioState[] = scenarioInputs.map(
             (input, index) => ({
@@ -1409,6 +1414,7 @@ export default function IntegratedCalculatorPage() {
         setDiscoveryMeta(null);
         setDiscoveryStages([]);
         setDiscoveryStageMessage(null);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     if (!isLoaded) {
