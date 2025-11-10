@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AlertCircle, TrendingUp, TrendingDown, Minus, Eye, MessageSquare, ThumbsUp, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertCircle, TrendingUp, TrendingDown, Minus, Eye, MessageSquare, ThumbsUp, ExternalLink, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 
@@ -134,36 +134,49 @@ function NewsCard({ article }: { article: NewsArticle }) {
             <Card className="group h-full hover:shadow-lg hover:border-cyan-500/50 transition-all duration-200 flex flex-col bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
                 <CardHeader className="flex-none">
                     <div className="flex items-start justify-between gap-2 mb-2">
-                        <Badge
-                            variant="outline"
-                            className={urgencyColors[article.urgencyLevel as keyof typeof urgencyColors] || ''}
-                        >
-                            {article.urgencyLevel?.toUpperCase()}
-                        </Badge>
-                        {article.affectedDirection && article.affectedPercentage !== 0 && (
-                            <Badge 
-                                variant="outline" 
-                                className={`flex items-center gap-1.5 font-medium ${costBadgeColors[article.affectedDirection as keyof typeof costBadgeColors] || 'bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20'}`}
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <Badge
+                                variant="outline"
+                                className={urgencyColors[article.urgencyLevel as keyof typeof urgencyColors] || ''}
                             >
-                                {article.affectedDirection === 'POSITIVE' ? (
-                                    <>
-                                        <TrendingDown className="h-3.5 w-3.5" />
-                                        <span>↓ {article.affectedPercentage}%</span>
-                                    </>
-                                ) : article.affectedDirection === 'NEGATIVE' ? (
-                                    <>
-                                        <TrendingUp className="h-3.5 w-3.5" />
-                                        <span>↑ {article.affectedPercentage}%</span>
-                                    </>
-                                ) : null}
+                                {article.urgencyLevel?.toUpperCase()}
                             </Badge>
-                        )}
+                            {article.affectedDirection && article.affectedPercentage !== 0 && (
+                                <Badge 
+                                    variant="outline" 
+                                    className={`flex items-center gap-1.5 font-medium ${costBadgeColors[article.affectedDirection as keyof typeof costBadgeColors] || 'bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20'}`}
+                                >
+                                    {article.affectedDirection === 'POSITIVE' ? (
+                                        <>
+                                            <TrendingDown className="h-3.5 w-3.5" />
+                                            <span>↓ {article.affectedPercentage}%</span>
+                                        </>
+                                    ) : article.affectedDirection === 'NEGATIVE' ? (
+                                        <>
+                                            <TrendingUp className="h-3.5 w-3.5" />
+                                            <span>↑ {article.affectedPercentage}%</span>
+                                        </>
+                                    ) : null}
+                                </Badge>
+                            )}
+                            {(article.importCountryIso3 || article.exportCountryIso3) && (
+                                <Badge
+                                    variant="outline"
+                                    className="flex items-center gap-1.5 bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20"
+                                >
+                                    <MapPin className="h-3.5 w-3.5" />
+                                    <span>
+                                        {article.exportCountryIso3 || "N/A"} → {article.importCountryIso3 || "N/A"}
+                                    </span>
+                                </Badge>
+                            )}
+                        </div>
                     </div>
                     <CardTitle className="text-lg leading-tight line-clamp-2 text-gray-900 dark:text-white group-hover:text-cyan-500 transition-colors">
                         {article.headline}
                     </CardTitle>
                     <CardDescription className="text-xs text-gray-600 dark:text-gray-400">
-                        {format(new Date(article.createdAt), 'MMM d, yyyy • h:mm a')}
+                        {format(new Date(article.publishedAt ?? article.createdAt), 'MMM d, yyyy • h:mm a')}
                     </CardDescription>
                 </CardHeader>
 

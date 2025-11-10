@@ -9,6 +9,7 @@ export interface NewsArticle {
     tags: string; // JSON array as string
     perplexityId: string;
     urgencyLevel: 'low' | 'medium' | 'high' | 'urgent';
+    publishedAt?: string; // ISO timestamp when article was published
     htsCodes: string; // JSON array as string
     citations: string; // JSON array as string
     affectedPercentage?: number;

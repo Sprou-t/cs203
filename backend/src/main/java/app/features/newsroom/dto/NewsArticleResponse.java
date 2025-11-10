@@ -31,6 +31,7 @@ public class NewsArticleResponse {
     private String htsCodes;
     private LocalDate effectiveDate;
     private String urgencyLevel;
+    private LocalDateTime publishedAt;
     private String perplexityId;
     private String citations;
     private Integer viewCount;
@@ -64,6 +65,7 @@ public class NewsArticleResponse {
             .htsCodes(article.getHtsCodes())
             .effectiveDate(article.getEffectiveDate())
             .urgencyLevel(article.getUrgencyLevel())
+            .publishedAt(article.getPublishedAt())
             .perplexityId(article.getPerplexityId())
             .citations(article.getCitations())
             .viewCount(article.getViewCount())

@@ -1247,6 +1247,7 @@ export interface NewsArticle {
     tags: string;
     perplexityId: string;
     urgencyLevel: string;
+    publishedAt?: string;
     htsCodes: string;
     citations: string;
     affectedPercentage?: number;
@@ -1254,6 +1255,13 @@ export interface NewsArticle {
     effectiveDate?: string;
     importCountry?: Country;
     exportCountry?: Country;
+    // Flat country properties (actual API response format)
+    importCountryId?: number;
+    importCountryName?: string;
+    importCountryIso3?: string;
+    exportCountryId?: number;
+    exportCountryName?: string;
+    exportCountryIso3?: string;
     viewCount: number;
     likeCount: number;
     commentCount: number;
