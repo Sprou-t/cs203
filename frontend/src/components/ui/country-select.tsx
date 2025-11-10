@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { useTheme } from "next-themes";
 import { useCountriesQuery } from "@/lib/api-hooks";
 
 interface Country {
@@ -73,9 +72,6 @@ export function CountrySelect({
 	countries = "all",
 	excludeValues,
 }: CountrySelectProps) {
-	const { resolvedTheme } = useTheme();
-	const isDark = resolvedTheme === "dark";
-
 	const countriesQuery = useCountriesQuery();
 
 	useEffect(() => {
@@ -130,17 +126,13 @@ export function CountrySelect({
 		}
 	}, [countriesQuery.isError, countriesQuery.error, countries]);
 
-	const selectClasses = `w-full p-3 pr-10 rounded-lg border text-sm transition-all duration-300 outline-none box-border appearance-none focus:border-cyan-500 ${
-		isDark
-			? "bg-gray-800 border-gray-600 text-white"
-			: "bg-white border-gray-300 text-gray-900"
-	} ${error ? "border-red-500" : ""} ${
+	const selectClasses = `w-full p-3 pr-10 rounded-lg border text-sm transition-all duration-300 outline-none box-border appearance-none focus:border-cyan-500 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white ${
+		error ? "border-red-500" : ""
+	} ${
 		disabled ? "opacity-50 cursor-not-allowed" : ""
 	} ${className}`;
 
-	const labelClasses = `block text-sm font-medium mb-2 ${
-		isDark ? "text-gray-200" : "text-gray-700"
-	}`;
+	const labelClasses = `block text-sm font-medium mb-2 text-gray-700 dark:text-gray-200`;
 
 	const errorClasses = "text-red-500 text-xs mt-1";
 
@@ -186,9 +178,7 @@ export function CountrySelect({
 
 				{/* Custom dropdown arrow */}
 				<div
-					className={`absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none ${
-						isDark ? "text-gray-400" : "text-gray-500"
-					}`}
+					className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none text-gray-500 dark:text-gray-400"
 				>
 					<svg
 						className="w-4 h-4"

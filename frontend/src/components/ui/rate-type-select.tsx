@@ -1,7 +1,5 @@
 "use client";
 
-import React from "react";
-import { useTheme } from "next-themes";
 import { useRateTypeCodesQuery } from "@/lib/api-hooks";
 
 interface RateTypeSelectProps {
@@ -80,9 +78,6 @@ export function RateTypeSelect({
 	disabled = false,
 	error,
 }: RateTypeSelectProps) {
-	const { resolvedTheme } = useTheme();
-	const isDark = resolvedTheme === "dark";
-
 	const { data: rateTypeCodes, isLoading } = useRateTypeCodesQuery();
 
 	// Clean and deduplicate rate type codes
@@ -107,9 +102,7 @@ export function RateTypeSelect({
 	return (
 		<div>
 			{isLoading ? (
-				<div
-					className={`flex items-center gap-2 text-xs ${isDark ? "text-gray-400" : "text-gray-500"}`}
-				>
+				<div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
 					<div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
 					Loading rate types...
 				</div>
@@ -119,13 +112,9 @@ export function RateTypeSelect({
 					onChange={(e) => onChange(e.target.value)}
 					required={required}
 					disabled={disabled}
-					className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-cyan-500 focus:border-cyan-500 transition-colors ${
+					className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-cyan-500 focus:border-cyan-500 transition-colors bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white ${
 						error ? "border-red-500" : ""
-					} ${disabled ? "opacity-50 cursor-not-allowed" : ""} ${
-						isDark
-							? "bg-gray-700 border-gray-600 text-white"
-							: "bg-white border-gray-300 text-gray-900"
-					}`}
+					} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
 				>
 					<option value="">{placeholder}</option>
 					{uniqueRateTypes.map(({ original, clean }) => (

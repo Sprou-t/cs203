@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useTheme } from "next-themes";
 import {
   Dialog,
   DialogContent,
@@ -32,9 +31,6 @@ export function EditCalculationDialog({
   onSave,
   isSaving = false,
 }: EditCalculationDialogProps) {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
-
   const [name, setName] = useState(currentName);
   const [notes, setNotes] = useState(currentNotes || "");
   const [nameError, setNameError] = useState("");
@@ -74,16 +70,14 @@ export function EditCalculationDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={
-          isDark ? "bg-gray-800 border-gray-600" : "bg-white border-gray-200"
-        }
+        className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600"
       >
         <DialogHeader>
-          <DialogTitle className={isDark ? "text-white" : "text-gray-900"}>
+          <DialogTitle className="text-gray-900 dark:text-white">
             Edit Calculation
           </DialogTitle>
           <DialogDescription
-            className={isDark ? "text-gray-400" : "text-gray-500"}
+            className="text-gray-500 dark:text-gray-400"
           >
             Update the name and notes for this calculation.
           </DialogDescription>
@@ -93,7 +87,7 @@ export function EditCalculationDialog({
           <div className="space-y-2">
             <Label
               htmlFor="edit-name"
-              className={isDark ? "text-gray-200" : "text-gray-700"}
+              className="text-gray-700 dark:text-gray-200"
             >
               Name <span className="text-red-500">*</span>
             </Label>
@@ -112,7 +106,7 @@ export function EditCalculationDialog({
           <div className="space-y-2">
             <Label
               htmlFor="edit-notes"
-              className={isDark ? "text-gray-200" : "text-gray-700"}
+              className="text-gray-700 dark:text-gray-200"
             >
               Notes
             </Label>
@@ -132,11 +126,7 @@ export function EditCalculationDialog({
             type="button"
             onClick={() => onOpenChange(false)}
             disabled={isSaving}
-            className={`px-4 py-2 text-sm font-medium border rounded-md transition-colors ${
-              isDark
-                ? "bg-gray-700 text-white border-gray-600 hover:bg-gray-600"
-                : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-            } disabled:opacity-50`}
+            className="px-4 py-2 text-sm font-medium border rounded-md transition-colors bg-white dark:bg-gray-700 text-gray-700 dark:text-white border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
           >
             Cancel
           </button>
