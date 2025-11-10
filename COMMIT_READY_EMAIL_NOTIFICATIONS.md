@@ -1,6 +1,7 @@
 # Email Notification Feature - Ready to Commit ✅
 
 ## Summary
+
 Complete email notification system for trade news updates with frontend UI integration.
 
 ---
@@ -8,27 +9,33 @@ Complete email notification system for trade news updates with frontend UI integ
 ## Backend Changes
 
 ### New Files Created (7 files):
+
 1. **Notification Entity** - `backend/src/main/java/app/features/notifications/entities/Notification.java`
+
    - JPA entity for storing user notifications
    - Links users (by Clerk ID) to news articles
    - Tracks read/unread status
 
 2. **Notification Repository** - `backend/src/main/java/app/features/notifications/repositories/NotificationRepository.java`
+
    - Database queries for notifications
    - Find by user, filter unread, count methods
 
 3. **Notification Service** - `backend/src/main/java/app/features/notifications/services/NotificationService.java`
+
    - Business logic for notifications
    - Creates notifications for new news articles
    - Triggers email sending
 
 4. **Email Service** - `backend/src/main/java/app/features/notifications/services/EmailService.java`
+
    - Resend API integration (via OkHttp + Gson)
    - Professional HTML email templates
    - Anti-spam headers (SPF, DKIM, reply-to, unsubscribe)
    - Urgency color badges, impact indicators
 
 5. **Notification Controller** - `backend/src/main/java/app/features/notifications/controllers/NotificationController.java`
+
    - REST API endpoints:
      - `GET /api/notifications` - Get all notifications
      - `GET /api/notifications/unread` - Get unread only
@@ -37,6 +44,7 @@ Complete email notification system for trade news updates with frontend UI integ
      - `POST /api/notifications/read-all` - Mark all as read
 
 6. **Notification Response DTO** - `backend/src/main/java/app/features/notifications/dto/NotificationResponse.java`
+
    - Data transfer object for API responses
    - Includes news headline and urgency level
 
@@ -45,17 +53,21 @@ Complete email notification system for trade news updates with frontend UI integ
    - `POST /api/notifications/test/send-single?email={email}` - Send to one user (saves quota)
 
 ### Modified Backend Files:
+
 1. **NewsProcessingService.java**
+
    - Integrated notification creation after news processing
    - Production cron: `@Scheduled(cron = "0 0 9,21 * * *")` - 9 AM & 9 PM
    - Development cron (commented): `@Scheduled(cron = "0 0/2 * * * *")` - Every 2 minutes
    - Calls `notificationService.createNotificationsForNewArticles()`
 
 2. **pom.xml**
+
    - Added OkHttp dependency for HTTP calls
    - Added Gson for JSON parsing
 
 3. **application.yml**
+
    - Email configuration properties:
      ```yaml
      email:
@@ -66,15 +78,18 @@ Complete email notification system for trade news updates with frontend UI integ
      ```
 
 4. **docker-compose.yml**
+
    - Added email environment variables
 
 5. **aws-task-def-backend.json**
+
    - Added secrets for Resend API:
      - RESEND_API_KEY
      - RESEND_FROM_EMAIL
      - EMAIL_ENABLED
 
 6. **.env**
+
    - Added email configuration:
      ```
      RESEND_API_KEY=re_WNBLkBbL_AV9xZL6ikPYKuXZVcutLctmv
@@ -91,7 +106,9 @@ Complete email notification system for trade news updates with frontend UI integ
 ## Frontend Changes
 
 ### New Files Created (2 files):
+
 1. **useNotifications Hook** - `frontend/src/features/notifications/hooks/useNotifications.ts`
+
    - Custom React hook for notification state management
    - Features:
      - Fetch notifications from API
@@ -114,7 +131,9 @@ Complete email notification system for trade news updates with frontend UI integ
      - Scrollbar hidden
 
 ### Modified Frontend Files:
+
 1. **header.tsx**
+
    - Added `NotificationBell` component
    - Placement: Between ThemeToggle and UserButton
    - Only shown when user is signed in
@@ -122,8 +141,13 @@ Complete email notification system for trade news updates with frontend UI integ
 2. **globals.css**
    - Added scrollbar-hide utility:
      ```css
-     .scrollbar-hide::-webkit-scrollbar { display: none; }
-     .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+     .scrollbar-hide::-webkit-scrollbar {
+       display: none;
+     }
+     .scrollbar-hide {
+       -ms-overflow-style: none;
+       scrollbar-width: none;
+     }
      ```
 
 ---
@@ -131,6 +155,7 @@ Complete email notification system for trade news updates with frontend UI integ
 ## Email Features
 
 ### Resend Configuration:
+
 - **Domain**: tariffease.org (verified ✅)
 - **DNS**: Configured in AWS Route 53
   - SPF: `v=spf1 include:_spf.resend.com ~all`
@@ -140,6 +165,7 @@ Complete email notification system for trade news updates with frontend UI integ
 - **Reply-to**: support@tariffease.org
 
 ### Email Template Features:
+
 - Professional HTML design with inline CSS
 - Urgency badges with colors:
   - 🔴 URGENT - Red
@@ -153,6 +179,7 @@ Complete email notification system for trade news updates with frontend UI integ
 - Anti-spam headers (List-Unsubscribe, X-Entity-Ref-ID)
 
 ### API Quota:
+
 - **Free Tier**: 100 emails/day, 3,000/month
 - **Current Usage**: 8 users × 2 daily runs = 16 emails/day = 480 emails/month
 - **Status**: Well within limits ✅
@@ -162,16 +189,19 @@ Complete email notification system for trade news updates with frontend UI integ
 ## Schedule
 
 ### Production (Active):
+
 ```java
 @Scheduled(cron = "0 0 9,21 * * *")  // 9 AM and 9 PM daily
 ```
 
 ### Development (Commented Out):
+
 ```java
 // @Scheduled(cron = "0 0/2 * * * *")  // Every 2 minutes for testing
 ```
 
 To switch to development mode:
+
 1. Comment out production line
 2. Uncomment development line
 3. Restart backend
@@ -181,6 +211,7 @@ To switch to development mode:
 ## Testing
 
 ### Backend Tested ✅:
+
 - Email sending via Resend API
 - Notification creation in database
 - REST API endpoints
@@ -188,6 +219,7 @@ To switch to development mode:
 - Email deliverability (all 8 users received emails)
 
 ### Frontend Tested ✅:
+
 - Bell icon displays correctly
 - Unread count badge shows
 - Dropdown opens/closes
@@ -196,6 +228,7 @@ To switch to development mode:
 - Navigation to news article
 
 ### Not Yet Tested:
+
 - ⏳ Production deployment on AWS ECS
 - ⏳ Scheduled cron job in production
 - ⏳ Auto-mark as read when viewing news article
@@ -207,17 +240,20 @@ To switch to development mode:
 Before deploying to production:
 
 1. **Create AWS Secrets** (see `docs/backend/SETUP_EMAIL_SECRETS.md`):
+
    - [ ] cs203/prod/RESEND_API_KEY
    - [ ] cs203/prod/RESEND_FROM_EMAIL
    - [ ] cs203/prod/EMAIL_ENABLED
 
 2. **Build and Deploy**:
+
    - [ ] Build backend: `./mvnw clean package`
    - [ ] Build Docker image: `docker build -t backend .`
    - [ ] Push to ECR
    - [ ] Update ECS service
 
 3. **Verify Deployment**:
+
    - [ ] Check CloudWatch logs for startup
    - [ ] Test REST API endpoints
    - [ ] Wait for 9 AM/9 PM for scheduled run
@@ -233,10 +269,12 @@ Before deploying to production:
 ## Documentation
 
 Created documentation:
+
 1. **SETUP_EMAIL_SECRETS.md** - AWS Secrets Manager setup guide
 2. **COMMIT_READY_EMAIL_NOTIFICATIONS.md** - This file (commit summary)
 
 Existing documentation updated:
+
 - None (should update feature docs after successful deployment)
 
 ---
