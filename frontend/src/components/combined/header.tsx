@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
 import { ThemeToggle } from '@/components/custom/theme-toggle'
 import { ThemeAwareUserButton } from '@/components/custom/theme-aware-clerk'
+import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { useTheme } from 'next-themes'
 import { usePathname } from 'next/navigation'
 import { LineShadowText } from "@/components/ui/line-shadow-text"
@@ -152,6 +153,7 @@ export function Header() {
                     {isLoaded ? (
                         isSignedIn ? (
                             <div className="flex items-center space-x-3">
+                                <NotificationBell />
                                 <ThemeAwareUserButton />
                             </div>
                         ) : (

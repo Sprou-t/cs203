@@ -22,6 +22,9 @@ public class Application {
 
         SpringApplication app = new SpringApplication(Application.class);
         app.run(args);
+        
+        logger.info("=========CS203 APPLICATION STARTED SUCCESSFULLY!=========");
+        logger.info("=========Backend is now running on: http://localhost:8080=========");
     }
 
     /**

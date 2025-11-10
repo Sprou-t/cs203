@@ -4,6 +4,7 @@ import app.features.newsroom.dto.NewsProcessingResponse;
 import app.features.newsroom.entities.NewsArticle;
 import app.features.newsroom.repositories.NewsArticleRepository;
 import app.features.newsroom.utilities.ImpactDirection;
+import app.features.notifications.services.NotificationService;
 import app.features.tariffs.entities.Country;
 import app.features.tariffs.repositories.CountryRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -18,10 +19,13 @@ import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.ArrayList;
 
 /**
  * Service for processing trade news articles from Perplexity API.
@@ -36,6 +40,7 @@ public class NewsProcessingService {
     private final PerplexityService perplexityService;
     private final NewsArticleRepository newsArticleRepository;
     private final CountryRepository countryRepository;
+    private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
 
     // Track the last time we successfully queried for news
@@ -45,6 +50,7 @@ public class NewsProcessingService {
      * Scheduled job that runs every 12 hours (9 AM and 9 PM).
      * Fetches trade news from Perplexity API and saves new articles to database.
      * 
+     * PRODUCTION: Runs at 9 AM and 9 PM daily
      * Cron expression: "0 0 9,21 * * *"
      * - Second: 0
      * - Minute: 0
@@ -52,12 +58,12 @@ public class NewsProcessingService {
      * - Day: * (every day)
      * - Month: * (every month)
      * - Day of week: * (every day of week)
+     * 
+     * DEVELOPMENT (commented out): Runs every 2 minutes for testing
+     * Cron expression: "0 0/2 * * * *"
      */
-    @Scheduled(cron = "0 0 9,21 * * *")
-
-    
-    // 2 minutes
-    // @Scheduled(cron = "0 0/2 * * * *")
+    @Scheduled(cron = "0 0 9,21 * * *")  // Production: 9 AM and 9 PM
+    // @Scheduled(cron = "0 0/2 * * * *")  // Development: Every 2 minutes
     
     @Transactional
     public void processTradeNews() {
@@ -96,6 +102,7 @@ public class NewsProcessingService {
             int newArticles = 0;
             int duplicates = 0;
             int errors = 0;
+            List<NewsArticle> savedArticles = new ArrayList<>();
 
             // Process each news article
             for (JsonNode newsItem : newsArray) {
@@ -113,7 +120,8 @@ public class NewsProcessingService {
 
                     // Build and save new article
                     NewsArticle article = buildArticleFromJson(newsItem, perplexityId);
-                    newsArticleRepository.save(article);
+                    NewsArticle savedArticle = newsArticleRepository.save(article);
+                    savedArticles.add(savedArticle);
                     newArticles++;
                     
                     log.info("✅ Saved new article: {}", headline);
@@ -121,6 +129,16 @@ public class NewsProcessingService {
                 } catch (Exception e) {
                     log.error("❌ Error processing individual article", e);
                     errors++;
+                }
+            }
+
+            // 📧 Send notifications and emails for new articles
+            if (!savedArticles.isEmpty()) {
+                try {
+                    notificationService.createNotificationsForNewArticles(savedArticles);
+                    log.info("📧 Sent notifications and emails for {} new articles", savedArticles.size());
+                } catch (Exception e) {
+                    log.error("❌ Error sending notifications/emails", e);
                 }
             }
 
