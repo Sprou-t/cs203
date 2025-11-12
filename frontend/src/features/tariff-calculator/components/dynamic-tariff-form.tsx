@@ -280,13 +280,11 @@ export function DynamicTariffForm({
 	// Handle saved product selection
 	const handleProductSelect = useCallback(
 		(product: Product | null) => {
-			console.log("Product selected:", product);
 			setSelectedProduct(product);
 
 			if (product) {
 				// Map product data to form and reset the form with it
 				const formData = mapProductToFormData(product);
-				console.log("Mapped form data:", formData);
 				const preservedImportCountry =
 					watchedValues.importCountry &&
 					watchedValues.importCountry.trim().length > 0
@@ -431,16 +429,12 @@ export function DynamicTariffForm({
 	);
 
 	const handleFormSubmit = (data: DynamicTariffForm) => {
-		console.log("Form submitted with data:", data);
-		console.log("selectedHts:", selectedHts);
-		console.log("quantityReqs:", quantityReqs);
 		clearErrors();
 
 		if (
 			quantityReqs.needsCustomsValue &&
 			(!data.customsValue || data.customsValue.trim() === "")
 		) {
-			console.log("Validation failed: customsValue required");
 			setError("customsValue", {
 				type: "manual",
 				message: "Customs value is required for duty and MPF calculation",
@@ -452,7 +446,6 @@ export function DynamicTariffForm({
 			quantityReqs.needsQuantity1 &&
 			(!data.quantity || data.quantity.trim() === "")
 		) {
-			console.log("Validation failed: quantity required");
 			setError("quantity", {
 				type: "manual",
 				message: `${quantityReqs.quantity1Label} is required`,
@@ -464,7 +457,6 @@ export function DynamicTariffForm({
 			quantityReqs.needsQuantity2 &&
 			(!data.quantity2 || data.quantity2.trim() === "")
 		) {
-			console.log("Validation failed: quantity2 required");
 			setError("quantity2", {
 				type: "manual",
 				message: `${quantityReqs.quantity2Label} is required`,
@@ -472,7 +464,6 @@ export function DynamicTariffForm({
 			return;
 		}
 
-		console.log("Validation passed, calling onSubmit");
 		onSubmit(data);
 	};
 
@@ -521,7 +512,6 @@ export function DynamicTariffForm({
 			quantity2Code: details.quantity2Code,
 			countryCode: importCountry,
 		};
-		console.log("Setting selectedHts:", normalizedHts);
 		setSelectedHts(normalizedHts);
 
 		// Helper to check if quantity code exists (NULL/empty means no quantity needed)
