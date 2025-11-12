@@ -58,3 +58,16 @@ seed:
     enabled: false
   coordinates:
     enabled: false
+    
+app:
+  email:
+    enabled: ${EMAIL_ENABLED:false} # Set to true when email service is configured
+  frontend:
+    url: ${NEXT_PUBLIC_APP_URL:http://localhost:3000} # Frontend URL for email links and redirects
+
+# Resend Email Service Configuration
+resend:
+  api:
+    key: ${RESEND_API_KEY:test-resend-api-key-for-unit-tests}
+  from:
+    email: ${RESEND_FROM_EMAIL:onboarding@resend.dev}
