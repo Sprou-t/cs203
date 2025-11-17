@@ -2,7 +2,6 @@ package app.features.risk.services;
 
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import app.features.risk.config.RiskFactorConfig;
@@ -19,13 +18,16 @@ import app.features.tariffs.entities.HtsCode;
 @Service
 public class RiskClassificationService {
 
-    @Autowired
-    private HtsCodeRiskProfileRepository htsCodeRiskProfileRepository;
-
-    @Autowired
-    private CountryRiskProfileRepository countryRiskProfileRepository;
-
+    private final HtsCodeRiskProfileRepository htsCodeRiskProfileRepository;
+    private final CountryRiskProfileRepository countryRiskProfileRepository;
     private static final RiskFactorConfig riskFactorConfig = RiskFactorConfig.getInstance();
+
+    public RiskClassificationService(
+            HtsCodeRiskProfileRepository htsCodeRiskProfileRepository,
+            CountryRiskProfileRepository countryRiskProfileRepository) {
+        this.htsCodeRiskProfileRepository = htsCodeRiskProfileRepository;
+        this.countryRiskProfileRepository = countryRiskProfileRepository;
+    }
 
     private static final int DEFAULT_RISK_LEVEL = 40; // Default risk level if no specific profile found
 

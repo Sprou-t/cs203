@@ -23,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import app.exceptions.ResourceNotFoundException;
 import app.features.history.dto.*;
 import app.features.history.entities.*;
+import app.features.history.mappers.CalculationHistoryMapper;
 import app.features.history.repositories.*;
 import app.features.tariffs.entities.Country;
 import app.features.tariffs.repositories.CountryRepository;
@@ -43,6 +44,9 @@ public class CalculationHistoryServiceTest {
 
     @Mock
     private CountryRepository countryRepository;
+
+    @Mock
+    private CalculationHistoryMapper mapper;
 
     @InjectMocks
     private CalculationHistoryService calculationHistoryService;
@@ -157,11 +161,78 @@ public class CalculationHistoryServiceTest {
         return calculation;
     }
 
+    private SavedCalculationResponse createMockSavedCalculationResponse() {
+        CalculationBreakdownResponse breakdownResponse = CalculationBreakdownResponse.builder()
+                .id(1L)
+                .goodsValue(new BigDecimal("50000.00"))
+                .adValorem(new BigDecimal("3500.00"))
+                .specificDuty(BigDecimal.ZERO)
+                .otherDuties(BigDecimal.ZERO)
+                .mpf(new BigDecimal("173.20"))
+                .hmf(new BigDecimal("62.50"))
+                .freightCost(new BigDecimal("1200.00"))
+                .insuranceCost(new BigDecimal("294.75"))
+                .build();
+
+        CalculationScenarioResponse scenarioResponse = CalculationScenarioResponse.builder()
+                .id(1L)
+                .scenarioName("China → USA (Sea)")
+                .exportCountryIso3("CHN")
+                .exportCountryName("China")
+                .shippingMethod("sea")
+                .grandTotal(new BigDecimal("55230.45"))
+                .breakdown(breakdownResponse)
+                .build();
+
+        CalculationInputParamsResponse inputParamsResponse = CalculationInputParamsResponse.builder()
+                .id(1L)
+                .quantity(new BigDecimal("100"))
+                .goodsValue(new BigDecimal("50000.00"))
+                .weightKg(500)
+                .volumeCubicMeters(10)
+                .isHazardous(false)
+                .isRefrigerated(false)
+                .isFragile(false)
+                .build();
+
+        return SavedCalculationResponse.builder()
+                .id(1L)
+                .calculationName("Test Calculation")
+                .notes("Test notes")
+                .productName("iPhone 15")
+                .htsCode("8517.12.00")
+                .importCountryIso3("USA")
+                .importCountryName("United States")
+                .scenarios(Arrays.asList(scenarioResponse))
+                .bestScenarioId(1L)
+                .inputParams(inputParamsResponse)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+    }
+
+    private CalculationSummaryResponse createMockCalculationSummaryResponse() {
+        return CalculationSummaryResponse.builder()
+                .id(1L)
+                .calculationName("Test Calculation")
+                .productName("iPhone 15")
+                .htsCode("8517.12.00")
+                .importCountryName("United States")
+                .importCountryIso3("USA")
+                .bestScenarioName("China → USA (Sea)")
+                .bestScenarioTotal(new BigDecimal("55230.45"))
+                .scenarioCount(1)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+    }
+
     @Test
     @DisplayName("saveCalculation - Success")
     void testSaveCalculation_Success() {
         SaveCalculationRequest request = createMockSaveRequest();
         SavedCalculation mockCalculation = createMockSavedCalculation();
+        SavedCalculationResponse mockResponse = createMockSavedCalculationResponse();
 
         when(countryRepository.findByIso3("USA")).thenReturn(Optional.of(usaCountry));
         when(countryRepository.findByIso3("CHN")).thenReturn(Optional.of(chinaCountry));
@@ -172,6 +243,9 @@ public class CalculationHistoryServiceTest {
                 .thenReturn(mockCalculation.getScenarios().get(0));
         when(calculationBreakdownRepository.save(any(CalculationBreakdown.class)))
                 .thenReturn(mockCalculation.getScenarios().get(0).getBreakdown());
+        when(mapper.mapToInputParamsEntity(any(), any())).thenReturn(mockCalculation.getInputParams());
+        when(mapper.mapToBreakdownEntity(any(), any())).thenReturn(mockCalculation.getScenarios().get(0).getBreakdown());
+        when(mapper.mapToSavedCalculationResponse(any(SavedCalculation.class))).thenReturn(mockResponse);
 
         SavedCalculationResponse response = calculationHistoryService.saveCalculation(request, TEST_USER_ID);
 
@@ -206,11 +280,13 @@ public class CalculationHistoryServiceTest {
     @DisplayName("saveCalculation - Export Country Not Found")
     void testSaveCalculation_ExportCountryNotFound() {
         SaveCalculationRequest request = createMockSaveRequest();
+        SavedCalculation mockCalculation = createMockSavedCalculation();
 
         when(countryRepository.findByIso3("USA")).thenReturn(Optional.of(usaCountry));
         when(countryRepository.findByIso3("CHN")).thenReturn(Optional.empty());
-        when(savedCalculationRepository.save(any(SavedCalculation.class))).thenReturn(createMockSavedCalculation());
-        when(calculationInputParamsRepository.save(any())).thenReturn(new CalculationInputParams());
+        when(savedCalculationRepository.save(any(SavedCalculation.class))).thenReturn(mockCalculation);
+        when(calculationInputParamsRepository.save(any())).thenReturn(mockCalculation.getInputParams());
+        when(mapper.mapToInputParamsEntity(any(), any())).thenReturn(mockCalculation.getInputParams());
 
         assertThrows(ResourceNotFoundException.class, () -> {
             calculationHistoryService.saveCalculation(request, TEST_USER_ID);
@@ -221,10 +297,12 @@ public class CalculationHistoryServiceTest {
     @DisplayName("getUserCalculations - Success")
     void testGetUserCalculations_Success() {
         SavedCalculation mockCalculation = createMockSavedCalculation();
+        CalculationSummaryResponse mockSummary = createMockCalculationSummaryResponse();
         Page<SavedCalculation> mockPage = new PageImpl<>(Arrays.asList(mockCalculation));
         Pageable pageable = PageRequest.of(0, 20);
 
         when(savedCalculationRepository.findByClerkUserId(TEST_USER_ID, pageable)).thenReturn(mockPage);
+        when(mapper.mapToCalculationSummaryResponse(any(SavedCalculation.class))).thenReturn(mockSummary);
 
         Page<CalculationSummaryResponse> result = calculationHistoryService.getUserCalculations(TEST_USER_ID,
                 pageable);
@@ -243,6 +321,7 @@ public class CalculationHistoryServiceTest {
         Pageable pageable = PageRequest.of(0, 20);
 
         when(savedCalculationRepository.findByClerkUserId(TEST_USER_ID, pageable)).thenReturn(emptyPage);
+        // No mapper calls needed for empty page
 
         Page<CalculationSummaryResponse> result = calculationHistoryService.getUserCalculations(TEST_USER_ID,
                 pageable);
@@ -257,9 +336,11 @@ public class CalculationHistoryServiceTest {
     @DisplayName("getCalculationById - Success")
     void testGetCalculationById_Success() {
         SavedCalculation mockCalculation = createMockSavedCalculation();
+        SavedCalculationResponse mockResponse = createMockSavedCalculationResponse();
 
         when(savedCalculationRepository.findByIdAndClerkUserId(1L, TEST_USER_ID))
                 .thenReturn(Optional.of(mockCalculation));
+        when(mapper.mapToSavedCalculationResponse(any(SavedCalculation.class))).thenReturn(mockResponse);
 
         SavedCalculationResponse response = calculationHistoryService.getCalculationById(1L, TEST_USER_ID);
 
@@ -291,10 +372,12 @@ public class CalculationHistoryServiceTest {
         request.setNotes("Updated notes");
 
         SavedCalculation mockCalculation = createMockSavedCalculation();
+        SavedCalculationResponse mockResponse = createMockSavedCalculationResponse();
 
         when(savedCalculationRepository.findByIdAndClerkUserId(1L, TEST_USER_ID))
                 .thenReturn(Optional.of(mockCalculation));
         when(savedCalculationRepository.save(any(SavedCalculation.class))).thenReturn(mockCalculation);
+        when(mapper.mapToSavedCalculationResponse(any(SavedCalculation.class))).thenReturn(mockResponse);
 
         SavedCalculationResponse response = calculationHistoryService.updateCalculation(1L, request, TEST_USER_ID);
 

@@ -3,7 +3,6 @@ package app.features.history.controllers;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -41,7 +40,6 @@ public class CalculationHistoryController {
 
     private final CalculationHistoryService calculationHistoryService;
 
-    @Autowired
     public CalculationHistoryController(CalculationHistoryService calculationHistoryService) {
         this.calculationHistoryService = calculationHistoryService;
     }

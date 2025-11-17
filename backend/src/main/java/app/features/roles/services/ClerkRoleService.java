@@ -28,7 +28,6 @@ public class ClerkRoleService {
     private final String clerkApiBaseUrl;
     private final Gson gson;
     
-    @Autowired
     public ClerkRoleService(OkHttpClient clerkHttpClient, String clerkApiBaseUrl) {
         this.httpClient = clerkHttpClient;
         this.clerkApiBaseUrl = clerkApiBaseUrl;

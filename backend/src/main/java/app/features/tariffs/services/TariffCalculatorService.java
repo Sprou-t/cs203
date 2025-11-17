@@ -1,9 +1,12 @@
 package app.features.tariffs.services;
 
+import app.exceptions.InvalidCalculationRequestException;
+import app.exceptions.ResourceNotFoundException;
 import app.features.tariffs.entities.*;
 import app.features.tariffs.repositories.*;
 import app.features.tariffs.dto.CalculateTariffRequest;
 import app.features.tariffs.dto.CalculateTariffResponse;
+import app.features.tariffs.services.strategies.RateCalculationStrategy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,22 +21,26 @@ public class TariffCalculatorService {
     private final HtsCodeRepository htsCodeRepository;
     private final AgreementRepository agreementRepository;
     private final TariffMeasureRepository tariffMeasureRepository;
+    private final TariffRateCalculationService rateCalculationService;
 
-    public TariffCalculatorService(CountryRepository countryRepository,
+    public TariffCalculatorService(
+            CountryRepository countryRepository,
             HtsCodeRepository htsCodeRepository,
             AgreementRepository agreementRepository,
-            TariffMeasureRepository tariffMeasureRepository) {
+            TariffMeasureRepository tariffMeasureRepository,
+            TariffRateCalculationService rateCalculationService) {
         this.countryRepository = countryRepository;
         this.htsCodeRepository = htsCodeRepository;
         this.agreementRepository = agreementRepository;
         this.tariffMeasureRepository = tariffMeasureRepository;
+        this.rateCalculationService = rateCalculationService;
     }
 
     public CalculateTariffResponse calculate(CalculateTariffRequest req) {
         Country importCountry = countryRepository.findByIso3(req.getImportIso3())
-                .orElseThrow(() -> new IllegalArgumentException("Import country not found: " + req.getImportIso3()));
+                .orElseThrow(() -> new ResourceNotFoundException("Import country not found: " + req.getImportIso3()));
         Country exportCountry = countryRepository.findByIso3(req.getExportIso3())
-                .orElseThrow(() -> new IllegalArgumentException("Export country not found: " + req.getExportIso3()));
+                .orElseThrow(() -> new ResourceNotFoundException("Export country not found: " + req.getExportIso3()));
 
         // Try exact match by import country's HTS. If not present, fall back to any HTS
         // with this code
@@ -41,13 +48,13 @@ public class TariffCalculatorService {
         // country-agnostic for demo).
         HtsCode hts = htsCodeRepository.findByHtsCodeAndCountryCode(req.getHtsCode(), importCountry.getIso3())
                 .orElseGet(() -> htsCodeRepository.findByHtsCode(req.getHtsCode()).stream().findFirst()
-                        .orElseThrow(() -> new IllegalArgumentException("HTS not found for " + req.getHtsCode()
+                        .orElseThrow(() -> new ResourceNotFoundException("HTS not found for " + req.getHtsCode()
                                 + " in import country " + importCountry.getIso3())));
         String requestedImportIso = importCountry.getIso3();
         String effectiveImportIso = hts.getCountryCode();
         boolean usedFallback = !requestedImportIso.equalsIgnoreCase(effectiveImportIso);
         if (!usedFallback && requestedImportIso.equalsIgnoreCase(exportCountry.getIso3())) {
-            throw new IllegalArgumentException("Import and export country cannot be the same");
+            throw new InvalidCalculationRequestException("Import and export country cannot be the same");
         }
 
         Integer requestedYear = req.getYear();
@@ -137,78 +144,30 @@ public class TariffCalculatorService {
         BigDecimal specificRate = DeterministicRateAdjuster.apply(measure.getSpecificRate(), multiplier);
         BigDecimal otherRate = DeterministicRateAdjuster.apply(measure.getOtherRate(), multiplier);
 
-        BigDecimal adValPortion = BigDecimal.ZERO.setScale(2);
-        BigDecimal specificPortion = BigDecimal.ZERO.setScale(2);
-        BigDecimal otherPortion = BigDecimal.ZERO.setScale(2);
-
+        // Use strategy pattern to calculate duty portions
         String rtc = measure.getRateTypeCode() != null ? measure.getRateTypeCode().trim() : "";
-
-        // Q1 comes from request.quantity (backward compatible). Q2 is optional.
         BigDecimal q1 = req.getQuantity();
         BigDecimal q2 = req.getQuantity2();
 
-        switch (rtc) {
-            case "0":
-                // Duty free
-                break;
-            case "1":
-                // Specific * Q1
-                specificPortion = multiplyDefaultZero(specificRate, q1);
-                break;
-            case "2":
-                // Specific * Q2
-                specificPortion = multiplyDefaultZero(specificRate, q2);
-                break;
-            case "3":
-                // (Specific * Q1) + (Other * Q2)
-                specificPortion = multiplyDefaultZero(specificRate, q1);
-                otherPortion = multiplyDefaultZero(otherRate, q2);
-                break;
-            case "4":
-                // (Specific * Q1) + (Ad Valorem * Value)
-                specificPortion = multiplyDefaultZero(specificRate, q1);
-                adValPortion = percentage(req.getCustomsValue(), adValRate);
-                break;
-            case "5":
-                // (Specific * Q2) + (Ad Valorem * Value)
-                specificPortion = multiplyDefaultZero(specificRate, q2);
-                adValPortion = percentage(req.getCustomsValue(), adValRate);
-                break;
-            case "6":
-                // (Specific * Q1) + (Other * Q2) + (Ad Valorem * Value)
-                specificPortion = multiplyDefaultZero(specificRate, q1);
-                otherPortion = multiplyDefaultZero(otherRate, q2);
-                adValPortion = percentage(req.getCustomsValue(), adValRate);
-                break;
-            case "7":
-                // Ad Valorem * Value
-                adValPortion = percentage(req.getCustomsValue(), adValRate);
-                break;
-            default:
-                // Fallback to legacy behavior: ad valorem + specific * Q1
-                adValPortion = percentage(req.getCustomsValue(), adValRate);
-                specificPortion = multiplyDefaultZero(specificRate, q1);
-                break;
-        }
+        RateCalculationStrategy.DutyCalculationResult dutyResult = rateCalculationService.calculateDuty(
+                rtc,
+                adValRate,
+                specificRate,
+                otherRate,
+                req.getCustomsValue(),
+                q1,
+                q2
+        );
 
-        BigDecimal total = adValPortion.add(specificPortion).add(otherPortion).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal adValPortion = dutyResult.getAdValoremPortion();
+        BigDecimal specificPortion = dutyResult.getSpecificPortion();
+        BigDecimal otherPortion = dutyResult.getOtherPortion();
+        BigDecimal total = dutyResult.getTotal().setScale(2, RoundingMode.HALF_UP);
 
         return new CalculateTariffResponse(
                 hts.getHtsCode(),
                 agreement.getAgreement(),
                 measure.getRateTypeCode(),
                 req.getCustomsValue(), req.getQuantity(), adValPortion, specificPortion, otherPortion, total);
-    }
-
-    private static BigDecimal percentage(BigDecimal base, BigDecimal rate) {
-        if (rate == null)
-            return BigDecimal.ZERO;
-        return base.multiply(rate).setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private static BigDecimal multiplyDefaultZero(BigDecimal rate, BigDecimal quantity) {
-        if (rate == null || quantity == null)
-            return BigDecimal.ZERO;
-        return rate.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
     }
 }
