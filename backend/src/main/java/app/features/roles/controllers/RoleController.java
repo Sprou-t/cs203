@@ -30,7 +30,6 @@ public class RoleController {
     private final ClerkRoleService clerkRoleService;
     private final RoleApplicationNotificationService notificationService;
     
-    @Autowired
     public RoleController(
         ClerkRoleService clerkRoleService,
         RoleApplicationNotificationService notificationService

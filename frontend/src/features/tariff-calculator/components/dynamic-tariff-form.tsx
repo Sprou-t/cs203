@@ -5,17 +5,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useTheme } from "next-themes";
 import {
-    Package,
-    DollarSign,
-    MapPin,
-    Hash,
-    Info,
-    CheckCircle,
-    AlertCircle,
-    Scale,
-    ArrowRight,
-    ChevronDown,
-    BadgeCheck,
+	Package,
+	DollarSign,
+	MapPin,
+	Hash,
+	Info,
+	CheckCircle,
+	AlertCircle,
+	Scale,
+	ArrowRight,
+	ChevronDown,
+	BadgeCheck,
 } from "lucide-react";
 import { HtsAutocomplete } from "./hts-autocomplete";
 import { CountrySelect } from "@/components/ui/country-select";
@@ -28,85 +28,87 @@ import InteractiveGlobe from "./interactive-globe-wrapper";
 import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
 import { normalizeAgreementName } from "@/lib/agreement-normalizer";
 
-const YEAR_OPTIONS = Array.from({ length: 2025 - 1989 + 1 }, (_, idx) => (2025 - idx).toString());
+const YEAR_OPTIONS = Array.from({ length: 2025 - 1989 + 1 }, (_, idx) =>
+	(2025 - idx).toString(),
+);
 
 // Enhanced schema for dynamic form
 const dynamicTariffSchema = z.object({
-    // Core required fields
-    importCountry: z.string().min(1, "Import country is required"),
-    exportCountry: z.string().optional(),
-    htsCode: z.string().min(1, "HTS code is required"),
-    customsValue: z.string().optional(), // Made optional - conditionally validated
-    tariffYear: z
-        .string()
-        .optional()
-        .refine((value) => !value || /^\d{4}$/.test(value), {
-            message: "Select a valid year",
-        }),
+	// Core required fields
+	importCountry: z.string().min(1, "Import country is required"),
+	exportCountry: z.string().optional(),
+	htsCode: z.string().min(1, "HTS code is required"),
+	customsValue: z.string().optional(), // Made optional - conditionally validated
+	tariffYear: z
+		.string()
+		.optional()
+		.refine((value) => !value || /^\d{4}$/.test(value), {
+			message: "Select a valid year",
+		}),
 
-    // Dynamic quantity fields (optional, shown based on HTS requirements)
-    quantity: z
-        .string()
-        .regex(/^[\d,.]*$/, "Enter a valid number")
-        .optional(),
-    quantity2: z
-        .string()
-        .regex(/^[\d,.]*$/, "Enter a valid number")
-        .optional(),
+	// Dynamic quantity fields (optional, shown based on HTS requirements)
+	quantity: z
+		.string()
+		.regex(/^[\d,.]*$/, "Enter a valid number")
+		.optional(),
+	quantity2: z
+		.string()
+		.regex(/^[\d,.]*$/, "Enter a valid number")
+		.optional(),
 
-    // Optional fields for better HTS suggestions (with length limits for performance)
-    productName: z
-        .string()
-        .max(50, "Product name too long (max 50 characters)")
-        .optional(),
-    productDescription: z
-        .string()
-        .max(200, "Product description too long (max 200 characters)")
-        .optional(),
-    volumeCubicMeters: z.string().optional(),
-    weightKg: z.string().optional(),
+	// Optional fields for better HTS suggestions (with length limits for performance)
+	productName: z
+		.string()
+		.max(50, "Product name too long (max 50 characters)")
+		.optional(),
+	productDescription: z
+		.string()
+		.max(200, "Product description too long (max 200 characters)")
+		.optional(),
+	volumeCubicMeters: z.string().optional(),
+	weightKg: z.string().optional(),
 });
 
 type DynamicTariffForm = z.infer<typeof dynamicTariffSchema>;
 
 interface HtsCodeDetails {
-    htsCode: string;
-    description: string;
-    quantity1Code?: string;
-    quantity2Code?: string;
-    countryCode: string;
+	htsCode: string;
+	description: string;
+	quantity1Code?: string;
+	quantity2Code?: string;
+	countryCode: string;
 }
 
 // Backend API Response interfaces
 interface QuantityRequirement {
-    needsQuantity1: boolean;
-    needsQuantity2: boolean;
-    needsCustomsValue: boolean;
-    quantity1Label: string;
-    quantity2Label: string;
-    quantity1Unit: string;
-    quantity2Unit: string;
-    rateTypeInfo?: string;
+	needsQuantity1: boolean;
+	needsQuantity2: boolean;
+	needsCustomsValue: boolean;
+	quantity1Label: string;
+	quantity2Label: string;
+	quantity1Unit: string;
+	quantity2Unit: string;
+	rateTypeInfo?: string;
 }
 
 interface DynamicTariffFormProps {
-    onSubmit: (data: DynamicTariffForm) => void;
-    initialData?: Partial<DynamicTariffForm>;
+	onSubmit: (data: DynamicTariffForm) => void;
+	initialData?: Partial<DynamicTariffForm>;
 }
 
 const DEFAULT_QUANTITY_REQUIREMENTS: QuantityRequirement = {
-    needsQuantity1: false,
-    needsQuantity2: false,
-    needsCustomsValue: true,
-    quantity1Label: "Primary Quantity",
-    quantity2Label: "Secondary Quantity",
-    quantity1Unit: "units",
-    quantity2Unit: "units",
+	needsQuantity1: false,
+	needsQuantity2: false,
+	needsCustomsValue: true,
+	quantity1Label: "Primary Quantity",
+	quantity2Label: "Secondary Quantity",
+	quantity1Unit: "units",
+	quantity2Unit: "units",
 };
 
 export function DynamicTariffForm({
-    onSubmit,
-    initialData,
+	onSubmit,
+	initialData,
 }: DynamicTariffFormProps) {
     const { resolvedTheme } = useTheme();
     const [isClient, setIsClient] = useState(false);
@@ -1115,6 +1117,6 @@ export function DynamicTariffForm({
           animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
         }
       `}</style>
-        </div>
-    );
+		</div>
+	);
 }

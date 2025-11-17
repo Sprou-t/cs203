@@ -30,7 +30,6 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
 
-    @Autowired
     public AuthController(AuthenticationManager authenticationManager,
             JwtUtils jwtUtils) {
         this.authenticationManager = authenticationManager;

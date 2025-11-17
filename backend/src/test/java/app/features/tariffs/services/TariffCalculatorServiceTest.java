@@ -4,6 +4,7 @@ import app.features.tariffs.dto.CalculateTariffRequest;
 import app.features.tariffs.dto.CalculateTariffResponse;
 import app.features.tariffs.entities.*;
 import app.features.tariffs.repositories.*;
+import app.features.tariffs.services.strategies.RateCalculationStrategy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doAnswer;
 
 public class TariffCalculatorServiceTest {
 
@@ -25,6 +27,7 @@ public class TariffCalculatorServiceTest {
     private HtsCodeRepository htsCodeRepository;
     private AgreementRepository agreementRepository;
     private TariffMeasureRepository tariffMeasureRepository;
+    private TariffRateCalculationService rateCalculationService;
 
     private TariffCalculatorService service;
 
@@ -39,9 +42,10 @@ public class TariffCalculatorServiceTest {
         htsCodeRepository = Mockito.mock(HtsCodeRepository.class);
         agreementRepository = Mockito.mock(AgreementRepository.class);
         tariffMeasureRepository = Mockito.mock(TariffMeasureRepository.class);
+        rateCalculationService = Mockito.mock(TariffRateCalculationService.class);
 
         service = new TariffCalculatorService(countryRepository, htsCodeRepository, agreementRepository,
-                tariffMeasureRepository);
+                tariffMeasureRepository, rateCalculationService);
 
         importCountry = Country.builder().id(1L).iso3("USA").country("United States").build();
         exportCountry = Country.builder().id(2L).iso3("AFG").country("Afghanistan").build();
@@ -70,6 +74,35 @@ public class TariffCalculatorServiceTest {
                 .thenReturn(Optional.of(defaultAgreement));
         when(agreementRepository.findByImportCountry_Iso3AndExportCountry_Iso3("USA", "AFG"))
                 .thenReturn(List.of(defaultAgreement));
+        
+        // Set up the rate calculation service mock to handle all cases dynamically
+        // Use doAnswer to ensure it always matches, even with null values
+        doAnswer(invocation -> {
+            String rateType = invocation.getArgument(0);
+            BigDecimal adValRate = invocation.getArgument(1);
+            BigDecimal specificRate = invocation.getArgument(2);
+            BigDecimal otherRate = invocation.getArgument(3);
+            BigDecimal customsValue = invocation.getArgument(4);
+            BigDecimal q1 = invocation.getArgument(5);
+            BigDecimal q2 = invocation.getArgument(6);
+            
+            // Handle null values
+            if (rateType == null) rateType = "";
+            if (customsValue == null) customsValue = BigDecimal.ZERO;
+            if (q1 == null) q1 = BigDecimal.ZERO;
+            if (q2 == null) q2 = BigDecimal.ZERO;
+            
+            return createMockDutyResult(rateType, adValRate, specificRate, otherRate, 
+                    customsValue, q1, q2);
+        }).when(rateCalculationService).calculateDuty(
+                anyString(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any()
+        );
     }
 
     private CalculateTariffRequest baseRequest() {
@@ -97,8 +130,83 @@ public class TariffCalculatorServiceTest {
     private void stubMeasures(List<TariffMeasure> measures) {
         // Update to match the new service implementation which uses
         // findByHtsCode_HtsCode
-        when(tariffMeasureRepository.findByHtsCode_HtsCode(eq("1013000")))
+        when(tariffMeasureRepository.findByHtsCode_HtsCode(anyString()))
                 .thenReturn(measures);
+    }
+    
+    private RateCalculationStrategy.DutyCalculationResult createMockDutyResult(
+            String rateType, BigDecimal adValRate, BigDecimal specificRate, BigDecimal otherRate,
+            BigDecimal customsValue, BigDecimal q1, BigDecimal q2) {
+        
+        BigDecimal adValPortion = BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal specificPortion = BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal otherPortion = BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+        
+        switch (rateType) {
+            case "0":
+                break;
+            case "1":
+                if (specificRate != null && q1 != null) {
+                    specificPortion = specificRate.multiply(q1).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                break;
+            case "2":
+                if (specificRate != null && q2 != null) {
+                    specificPortion = specificRate.multiply(q2).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                break;
+            case "3":
+                if (specificRate != null && q1 != null) {
+                    specificPortion = specificRate.multiply(q1).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                if (otherRate != null && q2 != null) {
+                    otherPortion = otherRate.multiply(q2).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                break;
+            case "4":
+                if (specificRate != null && q1 != null) {
+                    specificPortion = specificRate.multiply(q1).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                if (adValRate != null && customsValue != null) {
+                    adValPortion = customsValue.multiply(adValRate).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                break;
+            case "5":
+                if (specificRate != null && q2 != null) {
+                    specificPortion = specificRate.multiply(q2).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                if (adValRate != null && customsValue != null) {
+                    adValPortion = customsValue.multiply(adValRate).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                break;
+            case "6":
+                if (specificRate != null && q1 != null) {
+                    specificPortion = specificRate.multiply(q1).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                if (otherRate != null && q2 != null) {
+                    otherPortion = otherRate.multiply(q2).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                if (adValRate != null && customsValue != null) {
+                    adValPortion = customsValue.multiply(adValRate).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                break;
+            case "7":
+                if (adValRate != null && customsValue != null) {
+                    adValPortion = customsValue.multiply(adValRate).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                break;
+            default:
+                // Fallback: ad valorem + specific * Q1
+                if (adValRate != null && customsValue != null) {
+                    adValPortion = customsValue.multiply(adValRate).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                if (specificRate != null && q1 != null) {
+                    specificPortion = specificRate.multiply(q1).setScale(2, java.math.RoundingMode.HALF_UP);
+                }
+                break;
+        }
+        
+        return new RateCalculationStrategy.DutyCalculationResult(adValPortion, specificPortion, otherPortion);
     }
 
     @Test
@@ -280,7 +388,7 @@ public class TariffCalculatorServiceTest {
     void validation_countriesMustExist() {
         when(countryRepository.findByIso3("USA")).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> service.calculate(baseRequest()));
+        assertThrows(app.exceptions.ResourceNotFoundException.class, () -> service.calculate(baseRequest()));
     }
 
     @Test
@@ -433,7 +541,7 @@ public class TariffCalculatorServiceTest {
         when(htsCodeRepository.findByHtsCodeAndCountryCode("1013000", "USA")).thenReturn(Optional.empty());
         when(htsCodeRepository.findByHtsCode("1013000")).thenReturn(List.of());
 
-        assertThrows(IllegalArgumentException.class, () -> service.calculate(baseRequest()));
+        assertThrows(app.exceptions.ResourceNotFoundException.class, () -> service.calculate(baseRequest()));
     }
 
     @Test
@@ -441,7 +549,7 @@ public class TariffCalculatorServiceTest {
     void exportCountryNotFound_throwsException() {
         when(countryRepository.findByIso3("AFG")).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> service.calculate(baseRequest()));
+        assertThrows(app.exceptions.ResourceNotFoundException.class, () -> service.calculate(baseRequest()));
     }
 
     @Test
@@ -449,8 +557,10 @@ public class TariffCalculatorServiceTest {
     void nullHtsCode_throwsException() {
         CalculateTariffRequest req = baseRequest();
         req.setHtsCode(null);
+        when(htsCodeRepository.findByHtsCodeAndCountryCode(null, "USA")).thenReturn(Optional.empty());
+        when(htsCodeRepository.findByHtsCode(null)).thenReturn(List.of());
 
-        assertThrows(IllegalArgumentException.class, () -> service.calculate(req));
+        assertThrows(app.exceptions.ResourceNotFoundException.class, () -> service.calculate(req));
     }
 
     @Test
@@ -458,8 +568,10 @@ public class TariffCalculatorServiceTest {
     void emptyHtsCode_throwsException() {
         CalculateTariffRequest req = baseRequest();
         req.setHtsCode("");
+        when(htsCodeRepository.findByHtsCodeAndCountryCode("", "USA")).thenReturn(Optional.empty());
+        when(htsCodeRepository.findByHtsCode("")).thenReturn(List.of());
 
-        assertThrows(IllegalArgumentException.class, () -> service.calculate(req));
+        assertThrows(app.exceptions.ResourceNotFoundException.class, () -> service.calculate(req));
     }
 
     @Test
@@ -467,8 +579,9 @@ public class TariffCalculatorServiceTest {
     void nullImportIso3_throwsException() {
         CalculateTariffRequest req = baseRequest();
         req.setImportIso3(null);
+        when(countryRepository.findByIso3(null)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> service.calculate(req));
+        assertThrows(app.exceptions.ResourceNotFoundException.class, () -> service.calculate(req));
     }
 
     @Test
@@ -476,8 +589,9 @@ public class TariffCalculatorServiceTest {
     void nullExportIso3_throwsException() {
         CalculateTariffRequest req = baseRequest();
         req.setExportIso3(null);
+        when(countryRepository.findByIso3(null)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> service.calculate(req));
+        assertThrows(app.exceptions.ResourceNotFoundException.class, () -> service.calculate(req));
     }
 
     @Test
